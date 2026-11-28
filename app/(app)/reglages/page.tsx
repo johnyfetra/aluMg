@@ -38,9 +38,9 @@ function Form({ initial, tab }: { initial: Settings; tab: Exclude<CompanyTab, "m
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (patch: Partial<Settings>) => setS((cur) => ({ ...cur, ...patch }));
 
-  const text = (id: string, key: "company" | "address" | "phone" | "email" | "website" | "nif" | "stat" | "signer" | "paymentInfo", label: string, type = "text") => (
+  const text = (id: string, key: "company" | "address" | "phone" | "email" | "website" | "nif" | "stat" | "signer" | "paymentInfo" | "signSupplierLabel" | "signClientLabel", label: string, type = "text", placeholder?: string) => (
     <Field htmlFor={id} label={label}>
-      <input id={id} type={type} className="input" value={s[key]} onChange={(e) => set({ [key]: e.target.value })} />
+      <input id={id} type={type} className="input" placeholder={placeholder} value={s[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
     </Field>
   );
   const numeric = (id: string, key: "tva" | "deposit" | "validityDays" | "minArea" | "kerf", label: string) => (
@@ -48,8 +48,8 @@ function Form({ initial, tab }: { initial: Settings; tab: Exclude<CompanyTab, "m
       <input id={id} type="number" inputMode="decimal" min={0} className="input" value={s[key]} onChange={(e) => set({ [key]: Number(e.target.value) || 0 })} />
     </Field>
   );
-  const upload = (id: string, key: "logo" | "signature") => <FileDrop id={id} onFile={async (f) => set({ [key]: await fileToDataUrl(f) })} />;
-  const preview = (src: string, key: "logo" | "signature") => (
+  const upload = (id: string, key: "logo" | "signature" | "stamp") => <FileDrop id={id} onFile={async (f) => set({ [key]: await fileToDataUrl(f) })} />;
+  const preview = (src: string, key: "logo" | "signature" | "stamp") => (
     <div className="mb-2 flex items-center gap-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="" className="h-16 max-w-48 rounded border border-line bg-white object-contain p-1" />
@@ -88,6 +88,8 @@ function Form({ initial, tab }: { initial: Settings; tab: Exclude<CompanyTab, "m
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
       {tab === "entreprise" && (<>
+      {/* deux colonnes empilées : la carte du bas du devis suit celle de l'entreprise, sans trou sous la plus courte */}
+      <div className="space-y-6">
       <section className="card space-y-4" aria-labelledby="h-co">
         <h2 id="h-co" className="text-lg font-semibold">
           {t("settings.company")}
@@ -113,6 +115,18 @@ function Form({ initial, tab }: { initial: Settings; tab: Exclude<CompanyTab, "m
         </Field>
       </section>
 
+      <section className="card space-y-4" aria-labelledby="h-foot">
+        <h2 id="h-foot" className="text-lg font-semibold">{t("settings.docFoot")}</h2>
+        <Field htmlFor="cgv" label={t("settings.conditions")} hint={t("settings.conditionsHint")}>
+          <textarea id="cgv" className="input min-h-24" maxLength={800} value={s.conditions ?? ""} onChange={(e) => set({ conditions: e.target.value })} />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {text("sgl", "signSupplierLabel", t("settings.signSupplierLabel"), "text", t("pdf.signSupplier"))}
+          {text("scl", "signClientLabel", t("settings.signClientLabel"), "text", t("pdf.signClient"))}
+        </div>
+      </section>
+      </div>
+
       <section className="card space-y-4" aria-labelledby="h-sig">
         <h2 id="h-sig" className="text-lg font-semibold">
           {t("settings.signature")}
@@ -129,7 +143,14 @@ function Form({ initial, tab }: { initial: Settings; tab: Exclude<CompanyTab, "m
         <Field htmlFor="sgu" label={t("settings.signatureUpload")}>
           {upload("sgu", "signature")}
         </Field>
+        <Field htmlFor="stamp" label={t("settings.stamp")} hint={t("settings.stampHint")}>
+          <>
+            {s.stamp && preview(s.stamp, "stamp")}
+            {upload("stamp", "stamp")}
+          </>
+        </Field>
       </section>
+
 
       </>)}
 

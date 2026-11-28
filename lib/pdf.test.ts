@@ -74,3 +74,20 @@ describe("modèles de devis : personnalisation cadrée", () => {
     expect(withDefaults({ company: "X" } as never).docStyle).toEqual(DOC_PRESETS.classique);
   });
 });
+
+describe("bas du devis personnalisé", () => {
+  it("imprime les conditions, les titres de signature et le cachet sous la signature", async () => {
+    spy.texts.length = 0;
+    // PNG 1 × 1 : un cachet minimal valide
+    const stamp = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const s = withDefaults({ ...issuer, email: "", stamp, conditions: "Mode de paiement : 70 % à l'avance\nReste 30 % à la livraison et pose", signSupplierLabel: "Le Responsable", signClientLabel: "Le client", docStyle: { ...DOC_PRESETS.classique, drawings: false } });
+    const doc = await buildQuotePdf(q, s, t, "fr");
+    const text = spy.texts.join("\n");
+    expect(text).toContain("70 % à l'avance");
+    expect(text).toContain("Reste 30 % à la livraison et pose");
+    expect(text).toContain("Le Responsable");
+    expect(text).toContain("Le client");
+    expect(text).not.toContain(fr["pdf.signSupplier"]);
+    expect(doc.getNumberOfPages()).toBeGreaterThan(0);
+  });
+});

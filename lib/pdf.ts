@@ -223,19 +223,29 @@ export async function buildQuotePdf(q: Quote, s: Settings, t: T, locale: Locale)
     (q.warranty ?? 0) > 0 && `${t("svc.warrantyLine")} : ${q.warranty} ${t("svc.months")}`,
     s.paymentInfo && `${t("pdf.payment")} : ${s.paymentInfo}`,
     q.notes && `${t("pdf.notes")} : ${q.notes}`,
+    s.conditions,
     locale === "fr" && t("pdf.words").replace("{w}", amountInWords(ttc)), // montant en lettres (français seulement)
   ].filter(Boolean) as string[];
-  doc.text(doc.splitTextToSize(cond.join("\n"), 100), M, y + 5);
+  const condLines = doc.splitTextToSize(cond.join("\n"), 100);
+  doc.text(condLines, M, y + 5);
 
-  y += 42;
+  // signatures sous les conditions (plus longues si le menuisier en a ajouté) ; avec un cachet, la case du menuisier s'allonge pour le poser sous la signature
+  y = Math.max(y + 42, y + 9 + condLines.length * 3.6);
+  const H = s.stamp ? 56 : 36;
+  if (y + H > 284) {
+    doc.addPage();
+    y = 15;
+  }
   doc.setDrawColor(160, 170, 190).setLineWidth(0.3);
-  doc.roundedRect(M, y, 80, 36, 1.5, 1.5).roundedRect(R - 80, y, 80, 36, 1.5, 1.5);
+  doc.roundedRect(M, y, 80, H, 1.5, 1.5).roundedRect(R - 80, y, 80, H, 1.5, 1.5);
   dark();
   doc.setFont(F, "bold").setFontSize(8.5);
-  doc.text(t("pdf.signSupplier"), M + 3, y + 5);
-  doc.text(doc.splitTextToSize(t("pdf.signClient"), 74), R - 77, y + 5);
+  doc.text(doc.splitTextToSize(s.signSupplierLabel || t("pdf.signSupplier"), 74), M + 3, y + 5);
+  doc.text(doc.splitTextToSize(s.signClientLabel || t("pdf.signClient"), 74), R - 77, y + 5);
   if (s.signature) fit(doc, s.signature, M + 3, y + 8, 50, 20);
   if (s.signer) doc.setFont(F, "normal").text(s.signer, M + 3, y + 33);
+  if (s.stamp) fit(doc, s.stamp, M + 3, y + 35, 44, 19);
+  y += H - 36; // le pied libre se place sous les cases, quelle que soit leur hauteur
   if (st.footer) {
     let fy = y + 44;
     if (fy > 282) {

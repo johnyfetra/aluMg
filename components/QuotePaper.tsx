@@ -194,6 +194,7 @@ export default function QuotePaper({ q, s, t, locale, invoice }: { q: Quote; s: 
               {(q.warranty ?? 0) > 0 && <li>{t("svc.warrantyLine")} : <strong className="text-slate-900">{q.warranty} {t("svc.months")}</strong></li>}
               {s.paymentInfo && <li>{t("pdf.payment")} : {s.paymentInfo}</li>}
               {q.notes && <li>{t("pdf.notes")} : {q.notes}</li>}
+              {s.conditions && <li className="whitespace-pre-line">{s.conditions}</li>}
               {locale === "fr" && <li className="pt-1 italic">{t(invoice ? "inv.words" : "pdf.words").replace("{w}", amountInWords(ttc))}</li>}
             </ul>
           </div>
@@ -215,14 +216,19 @@ export default function QuotePaper({ q, s, t, locale, invoice }: { q: Quote; s: 
 
         {/* signatures */}
         <section className="grid gap-4 break-inside-avoid sm:grid-cols-2">
-          {([[t("pdf.signSupplier"), true], [t("pdf.signClient"), false]] as const).map(([title, mine]) => (
-            <div key={title} className="min-h-32 rounded-lg border border-slate-300 p-4">
+          {([[s.signSupplierLabel || t("pdf.signSupplier"), true], [s.signClientLabel || t("pdf.signClient"), false]] as const).map(([title, mine]) => (
+            <div key={String(mine)} className="min-h-32 rounded-lg border border-slate-300 p-4">
               <p className="text-xs font-bold">{title}</p>
               {mine && s.signature && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={s.signature} alt="" className="mt-2 h-14 object-contain" />
               )}
               {mine && s.signer && <p className="mt-2 text-xs text-slate-600">{s.signer}</p>}
+              {mine && s.stamp && (
+                // cachet de l'entreprise, sous la signature
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={s.stamp} alt="" className="mt-2 h-20 max-w-40 object-contain" />
+              )}
             </div>
           ))}
         </section>

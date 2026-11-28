@@ -538,6 +538,11 @@ export const settingsSchema = z.object({
   logo: dataImage(700_000),
   signature: dataImage(700_000),
   signer: text(120),
+  // bas du devis personnalisable (facultatifs : les anciennes versions de l'application ne les envoient pas)
+  stamp: dataImage(700_000).optional(), // cachet de l'entreprise, imprimé sous la signature
+  conditions: text(800).optional(), // conditions générales, une par ligne, après les conditions de paiement
+  signSupplierLabel: text(60).optional(), // titre de la case de signature du menuisier (défaut : « Le menuisier »)
+  signClientLabel: text(100).optional(), // titre de la case du client (défaut : « Bon pour accord… »)
   tva: z.number().min(0).max(100),
   deposit: z.number().min(0).max(100),
   validityDays: z.number().int().min(1).max(365),
@@ -556,7 +561,7 @@ export const settingsSchema = z.object({
 });
 export type Settings = z.infer<typeof settingsSchema> & { tariffs: Tariffs };
 // Ce que le client voit de l'entreprise sur son devis (les mêmes mentions que sur le PDF) : jamais les tarifs ni les prix d'achat.
-export const ISSUER_KEYS = ["company", "address", "phone", "email", "website", "nif", "stat", "logo", "accent", "paymentInfo", "signature", "signer", "minArea", "tariffUnits", "docStyle"] as const;
+export const ISSUER_KEYS = ["company", "address", "phone", "email", "website", "nif", "stat", "logo", "accent", "paymentInfo", "signature", "signer", "stamp", "conditions", "signSupplierLabel", "signClientLabel", "minArea", "tariffUnits", "docStyle"] as const;
 export type Issuer = Pick<Settings, (typeof ISSUER_KEYS)[number]>;
 
 // Anciens tarifs d'exemple : un compte qui les a gardés n'a pas réglé ses prix (voir calibration dans costing.ts).
@@ -581,6 +586,10 @@ export const DEFAULT_SETTINGS: Settings = {
   logo: "",
   signature: "",
   signer: "",
+  stamp: "",
+  conditions: "",
+  signSupplierLabel: "",
+  signClientLabel: "",
   tva: 20,
   deposit: 50,
   validityDays: 30,

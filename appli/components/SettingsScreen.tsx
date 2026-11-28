@@ -37,9 +37,9 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps -- enregistre à chaque changement
   const set = (patch: Partial<Settings>) => setS((cur) => ({ ...cur, ...patch }));
 
-  const text = (id: string, key: "company" | "address" | "phone" | "email" | "nif" | "stat" | "signer" | "paymentInfo", label: string, type = "text") => (
+  const text = (id: string, key: "company" | "address" | "phone" | "email" | "nif" | "stat" | "signer" | "paymentInfo" | "signSupplierLabel" | "signClientLabel", label: string, type = "text", placeholder?: string) => (
     <Field htmlFor={id} label={label}>
-      <input id={id} type={type} className="input" value={s[key]} onChange={(e) => set({ [key]: e.target.value })} />
+      <input id={id} type={type} className="input" placeholder={placeholder} value={s[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
     </Field>
   );
   const numeric = (id: string, key: "tva" | "deposit" | "validityDays" | "minArea" | "kerf" | "minMarginPct", label: string) => (
@@ -47,7 +47,7 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
       <input id={id} type="number" inputMode="decimal" min={0} className="input" value={s[key]} onChange={(e) => set({ [key]: Number(e.target.value) || 0 })} />
     </Field>
   );
-  const image = (id: string, key: "logo" | "signature") => (
+  const image = (id: string, key: "logo" | "signature" | "stamp") => (
     <>
       {s[key] && (
         <div className="mb-2 flex items-center gap-3">
@@ -93,6 +93,15 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
             {s.signature && image("sgu", "signature")}
             <p className="text-sm font-medium">{t("settings.signatureDraw")}</p>
             <SignaturePad onSave={(signature) => set({ signature })} />
+            <Field htmlFor="stamp" label={t("settings.stamp")} hint={t("settings.stampHint")}>{image("stamp", "stamp")}</Field>
+          </section>
+          <section className="card space-y-4">
+            <h2 className="text-lg font-semibold">{t("settings.docFoot")}</h2>
+            <Field htmlFor="cgv" label={t("settings.conditions")} hint={t("settings.conditionsHint")}>
+              <textarea id="cgv" className="input min-h-24" maxLength={800} value={s.conditions ?? ""} onChange={(e) => set({ conditions: e.target.value })} />
+            </Field>
+            {text("sgl", "signSupplierLabel", t("settings.signSupplierLabel"), "text", t("pdf.signSupplier"))}
+            {text("scl", "signClientLabel", t("settings.signClientLabel"), "text", t("pdf.signClient"))}
           </section>
         </>
       )}
