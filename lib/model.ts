@@ -587,7 +587,8 @@ export const DEFAULT_SETTINGS: Settings = {
   signature: "",
   signer: "",
   stamp: "",
-  conditions: "",
+  // conditions courantes proposées d'emblée (le menuisier les modifie ou les efface) ; acompte, solde, délai et garantie sont déjà imprimés à part
+  conditions: "Mode de paiement : 70 % à l'avance, 30 % à la livraison et pose.",
   signSupplierLabel: "",
   signClientLabel: "",
   tva: 20,
