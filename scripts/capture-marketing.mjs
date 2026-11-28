@@ -20,7 +20,8 @@ try {
     const status = await page.evaluate(async (r) => (await fetch(`/api/auth/demo-${r}`, { method: "POST" })).status, role);
     if (status !== 200) throw new Error(`connexion démo ${role} : ${status}`);
   };
-  const firstId = (api) => page.evaluate(async (u) => (await (await fetch(u)).json())[0]?.id, api);
+  // /api/quotes renvoie des devis, /api/client/quotes des { quote } : on accepte les deux formes
+  const firstId = (api) => page.evaluate(async (u) => { const [x] = await (await fetch(u)).json(); return x?.id ?? x?.quote?.id; }, api);
   const shoot = async (name, path, viewport) => {
     await page.setViewport(viewport);
     for (const theme of ["light", "dark"]) {
