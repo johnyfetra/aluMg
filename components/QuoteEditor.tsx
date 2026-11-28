@@ -144,7 +144,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
   }, [contacts, existing]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fiche client : résumé compact une fois renseignée ; le formulaire ne s'ouvre que pour ajouter ou modifier.
   const clientReady = q.client.name.trim().length > 0;
-  const linked = !!q.client.accountId || contacts.some((c) => c.account && c.email && c.email === q.client.email.trim().toLowerCase());
+  const linked = !!q.client.accountId || contacts.some((c) => c.account && c.email && c.email === (q.client.email ?? "").trim().toLowerCase());
   const facts = ([[t("editor.project"), q.project], [t("editor.clientAddress"), q.client.address], [t("editor.delay"), q.delay], [t("svc.warranty"), q.warranty ? `${q.warranty} ${t("svc.months")}` : ""], [t("editor.notes"), q.notes]] as [string, string][]).filter(([, v]) => v.trim());
   const [directory, setDirectory] = useState(false);
   // client choisi dans l'annuaire de la plateforme : son nom et son compte ; ses coordonnées restent privées (le compte est retrouvé par le serveur à l'envoi)
@@ -231,7 +231,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
   const [note, setNote] = useState("");
   const act = async (type: "send" | "decline") => {
     if (type === "decline" && !(await ask({ message: t("editor.confirmDecline"), tone: "danger", confirmLabel: t("editor.decline") }))) return;
-    if (type === "send" && !q.clientId && !q.client.accountId && !q.client.email.trim()) return setMsg({ ok: false, text: t("editor.needEmail") });
+    if (type === "send" && !q.clientId && !q.client.accountId && !(q.client.email ?? "").trim()) return setMsg({ ok: false, text: t("editor.needEmail") });
     const saved = await persist();
     if (!saved) return;
     try {
