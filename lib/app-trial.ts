@@ -3,7 +3,9 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "./db";
 
-// Essai de l'application Android locale : le premier appel d'un appareil fixe le début de l'essai, les suivants le relisent.
+// Essai de 14 jours des versions 1.10 et antérieures de l'application Android locale (les suivantes se connectent au compte, voir lib/app-account.ts).
+// Gardé tant que ces versions circulent : sans cette route, elles resteraient bloquées sur l'écran d'activation.
+// Le premier appel d'un appareil fixe le début de l'essai, les suivants le relisent.
 // La date vient du serveur : changer l'heure du téléphone ou réinstaller l'application ne relance rien.
 export const TRIAL_DAYS = 14;
 export const trialSchema = z.object({ device: z.string().trim().min(8).max(128) });
