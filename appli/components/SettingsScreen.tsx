@@ -11,6 +11,7 @@ import { type Locale, useI18n } from "@/lib/i18n";
 import { fileToDataUrl } from "@/lib/image";
 import { SURCHARGES, type Settings, TARIFF_KEYS, type TariffUnit } from "@/lib/model";
 import { setTheme, useTheme } from "@/lib/theme";
+import { logout, useAccount } from "../lib/account";
 import { useSettings } from "../lib/store";
 import Community from "./Community";
 
@@ -24,6 +25,7 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
   const theme = useTheme();
   const toast = useToast();
   const { save } = useSettings();
+  const saved = useAccount();
   const [s, setS] = useState(settings);
   const [tab, setTab] = useState<Tab>(TABS.find((x) => x === initialTab) ?? "company");
   const first = useRef(true);
@@ -201,6 +203,13 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
           <Choice name="lang" legend={t("app.language")} value={APP_LOCALES.includes(locale) ? locale : "fr"} options={APP_LOCALES.map((l) => ({ value: l, label: l === "fr" ? "Français" : "English" }))} onChange={setLocale} />
           <Choice name="theme" legend={t("theme.toggle")} value={theme} options={[{ value: "light", label: t("theme.light") }, { value: "dark", label: t("theme.dark") }]} onChange={setTheme} />
           <p className="text-sm text-muted">{t("app.local")}</p>
+          {saved && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-medium">{t("app.account.connected").replace("{name}", saved.account.name)}</p>
+              {/* les devis restent dans le téléphone ; l'app redemande la connexion */}
+              <button type="button" className="btn-secondary" onClick={logout}>{t("app.account.logout")}</button>
+            </div>
+          )}
           <Community />
         </section>
       )}

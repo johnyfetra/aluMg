@@ -31,7 +31,7 @@ export function blankQuote(settings: Settings, quotes: Quote[], line: Line): Quo
   };
 }
 
-export default function QuoteList({ quotes }: { quotes: Quote[] }) {
+export default function QuoteList({ quotes, canCreate }: { quotes: Quote[]; canCreate: () => Promise<boolean> }) {
   const { t, locale } = useI18n();
   const ask = useConfirm();
   const { save, remove } = useQuotes();
@@ -39,7 +39,8 @@ export default function QuoteList({ quotes }: { quotes: Quote[] }) {
   const needle = query.trim().toLowerCase();
   const list = quotes.filter((q) => !needle || `${q.number} ${q.client.name} ${q.project}`.toLowerCase().includes(needle)).sort((a, b) => b.date.localeCompare(a.date));
 
-  const duplicate = (q: Quote) => {
+  const duplicate = async (q: Quote) => {
+    if (!(await canCreate())) return; // une copie compte comme un nouveau devis
     const copy = { ...q, id: crypto.randomUUID(), number: nextNumber(quotes), date: new Date().toISOString() };
     save(copy);
     go("devis", { id: copy.id });

@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ExternalLink, Moon, Sun, FileText, Plus, RefreshCw, Settings2, Wifi } from "lucide-react";
+import { ArrowLeft, Moon, Sun, FileText, Plus, Settings2 } from "lucide-react";
 import { useEffect } from "react";
 import { LogoMark } from "@/components/Logo";
 import { useI18n } from "@/lib/i18n";
@@ -7,17 +7,15 @@ import { setTheme, useTheme } from "@/lib/theme";
 import type { WorkType } from "@/lib/model";
 import { go, href, useRoute } from "../lib/route";
 import { useQuotes, useSettings } from "../lib/store";
-import { useTrial } from "../lib/trial";
+import { refreshAccount, useAccount, WEB_HOME } from "../lib/account";
 import Editor from "./Editor";
 import Preview from "./Preview";
 import QuoteList, { blankQuote } from "./QuoteList";
 import SettingsScreen from "./SettingsScreen";
 import WorkPicker, { lineOf } from "@/components/quote/WorkPicker";
 import WorkshopScreen from "./WorkshopScreen";
-
-// Application web : là où l'essai mène (compte menuisier, mêmes devis, envoi au client).
-export const WEB_HOME = "https://alumg.vercel.app";
-export const WEB_SIGNUP = `${WEB_HOME}/inscription?role=menuisier`;
+import Login from "./Login";
+import { PlanChip, useQuoteGate } from "./Plan";
 
 // Cadre de l'application : barre du haut, écran courant, barre d'onglets en bas (pouce).
 export default function AppShell() {
@@ -25,7 +23,8 @@ export default function AppShell() {
   const { screen, params } = useRoute();
   const { settings } = useSettings();
   const { quotes, save } = useQuotes();
-  const trial = useTrial();
+  const saved = useAccount();
+  const gate = useQuoteGate();
   const theme = useTheme();
   const id = params.get("id") ?? "";
   // nouvel écran : on repart du haut (la navigation par ancre garderait la position de l'écran précédent)
@@ -38,12 +37,13 @@ export default function AppShell() {
     const native = (window as { AluMgPrint?: { print: (title: string) => void } }).AluMgPrint;
     if (native) window.print = () => native.print(document.title);
   }, []);
-  if (!settings || !quotes || trial.state === "loading") return <Splash />; // prérendu et premier contrôle de l'essai
-  if (trial.state === "ended") return <TrialEnded />;
-  if (trial.state === "activate") return <Activate retry={trial.retry} />;
-  const left = trial.left;
+  // compte relu à chaque ouverture quand il y a du réseau (abonnement, suspension) ; hors ligne, le dernier connu reste valable
+  useEffect(() => void refreshAccount(), []);
+  if (!settings || !quotes || saved === undefined) return <Splash />; // prérendu
+  if (!saved) return <Login settings={settings} />;
   // le devis n'est créé qu'une fois l'ouvrage choisi : pas de devis vide laissé dans la liste
-  const create = (w: WorkType) => {
+  const create = async (w: WorkType) => {
+    if (!(await gate(saved.account.freeQuotes))) return;
     const q = blankQuote(settings, quotes, lineOf(w, settings));
     save(q);
     go("devis", { id: q.id });
@@ -66,7 +66,7 @@ export default function AppShell() {
           <LogoMark size={24} />
           <span className="truncate text-sm font-bold">AluMg <span className="font-medium text-muted">Devis</span></span>
         </a>
-        <a href={WEB_SIGNUP} target="_blank" rel="noopener" title={t("app.trialLeft").replace("{n}", String(left))} className="ml-auto whitespace-nowrap rounded-full bg-warn/15 px-2.5 py-1 text-xs font-semibold text-warn">{t("app.trialShort").replace("{n}", String(left))}</a>
+        <PlanChip saved={saved} />
         <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={t("theme.toggle")} title={t("theme.toggle")} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2/70">
           {theme === "dark" ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
         </button>
@@ -97,7 +97,7 @@ export default function AppShell() {
         ) : screen === "reglages" ? (
           <SettingsScreen settings={settings} initialTab={params.get("tab")} />
         ) : (
-          <QuoteList quotes={quotes} />
+          <QuoteList quotes={quotes} canCreate={() => gate(saved.account.freeQuotes)} />
         )}
       </main>
       {/* nouveau devis depuis la liste (ailleurs il cacherait des champs) : au-dessus de la barre d'onglets, à droite (pouce), la page garde une marge en bas pour ne rien cacher */}
@@ -113,38 +113,6 @@ export default function AppShell() {
         ))}
       </nav>
     </div>
-  );
-}
-
-// Fin de l'essai : plus d'accès à l'outil, seulement le chemin vers l'application web (le lien externe s'ouvre dans le navigateur du téléphone).
-function TrialEnded() {
-  const { t } = useI18n();
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
-      <LogoMark size={56} />
-      <h1 className="text-2xl font-bold">{t("app.trialEndTitle")}</h1>
-      <p className="leading-7 text-muted">{t("app.trialEndText")}</p>
-      <a href={WEB_SIGNUP} target="_blank" rel="noopener" className="btn-primary !min-h-12 !px-6">
-        {t("app.goWeb")}
-        <ExternalLink size={17} aria-hidden />
-      </a>
-    </main>
-  );
-}
-
-// Premier lancement sans réseau : l'essai s'active une seule fois en ligne (il est attaché au téléphone, pas à l'installation).
-function Activate({ retry }: { retry: () => void }) {
-  const { t } = useI18n();
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-5 px-6 text-center">
-      <Wifi size={48} aria-hidden className="text-primary" />
-      <h1 className="text-2xl font-bold">{t("app.activateTitle")}</h1>
-      <p className="leading-7 text-muted">{t("app.activateText")}</p>
-      <button type="button" className="btn-primary !min-h-12 !px-6" onClick={retry}>
-        <RefreshCw size={17} aria-hidden />
-        {t("app.activateRetry")}
-      </button>
-    </main>
   );
 }
 
