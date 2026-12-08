@@ -63,7 +63,7 @@ export default function AppShell() {
       <header className="sticky top-0 z-30 px-2 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] print:hidden">
         <div className="liquid flex h-11 items-center gap-2 rounded-full pl-3 pr-1.5">
         <a href={WEB_HOME} target="_blank" rel="noopener" className="flex min-w-0 items-center gap-2">
-          <LogoMark size={24} />
+          <LogoMark size={19} />
           <span className="truncate text-sm font-bold">AluMg <span className="font-medium text-muted">Devis</span></span>
         </a>
         <PlanChip saved={saved} />
