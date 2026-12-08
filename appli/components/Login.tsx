@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import type { Settings } from "@/lib/model";
 import { fillCompany, login, WEB_SIGNUP } from "../lib/account";
 import { useSettings } from "../lib/store";
-import Community from "./Community";
+import { SUPPORT_PHONE_DISPLAY, supportUrl } from "@/lib/support";
 
 const ERRORS = ["invalid_credentials", "not_menuisier", "suspended", "rate_limited", "offline"] as const;
 
@@ -58,11 +58,14 @@ export default function Login({ settings }: { settings: Settings }) {
           {busy ? t("common.loading") : t("app.login.submit")}
         </button>
       </form>
-      <a href={WEB_SIGNUP} target="_blank" rel="noopener" className="btn-secondary !min-h-12 w-full">
-        {t("app.login.signup")}
-        <ExternalLink size={16} aria-hidden />
-      </a>
-      <Community />
+      {/* sous le formulaire, deux liens discrets : l'inscription (sur le site) et l'aide (WhatsApp) ; Messenger reste dans les réglages */}
+      <div className="flex flex-col items-center gap-3 text-sm">
+        <a href={WEB_SIGNUP} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-semibold text-primary">
+          {t("app.login.signup")}
+          <ExternalLink size={14} aria-hidden />
+        </a>
+        <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener" className="text-muted">{t("support.contact")} · {SUPPORT_PHONE_DISPLAY}</a>
+      </div>
     </main>
   );
 }
