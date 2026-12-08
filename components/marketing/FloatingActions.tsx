@@ -1,8 +1,7 @@
 "use client";
-import { ArrowRight, CalendarCheck, MessageCircle, Send, X } from "lucide-react";
-import Link from "next/link";
+import { MessageCircle, Send, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ChatButton from "../ChatButton";
 import { Field } from "../ui";
 import { ApiError, request, useSession } from "@/lib/client";
@@ -12,15 +11,13 @@ import { isPhone } from "@/lib/phone";
 
 const KEY = "alumg.contact"; // nom et numéro retenus dans ce navigateur, pour ne pas les retaper
 
-// Boutons flottants de la vitrine : « Demander une démo » (après le premier écran, masqué quand le calendrier est visible) et bulle de discussion.
+// Bulle de discussion flottante de la vitrine.
 // Un visiteur donne son nom et son numéro avant d'écrire ; un compte connecté écrit dans son fil avec l'équipe (messagerie).
 export default function FloatingActions() {
   const { locale } = useI18n();
   const c = marketing[locale];
   const path = usePathname();
   const { data: me } = useSession();
-  const [scrolled, setScrolled] = useState(false);
-  const [demoInView, setDemoInView] = useState(false);
   const [open, setOpen] = useState(false);
   // le formulaire n'est rendu qu'après un clic : lire le navigateur ici ne crée pas d'écart avec le rendu serveur
   const [form, setForm] = useState(() => {
@@ -33,16 +30,6 @@ export default function FloatingActions() {
   });
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(scrollY > innerHeight * 0.6);
-    onScroll();
-    addEventListener("scroll", onScroll, { passive: true });
-    const demo = document.getElementById("demo");
-    const io = demo && new IntersectionObserver(([e]) => setDemoInView(e.isIntersecting), { threshold: 0.15 });
-    if (demo) io?.observe(demo);
-    return () => { removeEventListener("scroll", onScroll); io?.disconnect(); };
-  }, [path]);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const phoneBad = form.phone.trim() !== "" && !isPhone(form.phone);
@@ -61,21 +48,8 @@ export default function FloatingActions() {
     }
   };
 
-  const showDemo = scrolled && !demoInView && !open;
   return (
     <>
-      <Link
-        href="/#demo"
-        aria-hidden={!showDemo}
-        tabIndex={showDemo ? 0 : -1}
-        data-on={showDemo || undefined}
-        className="fab-demo fixed left-1/2 z-40 inline-flex min-h-12 items-center gap-2.5 whitespace-nowrap rounded-full py-1.5 pl-1.5 pr-4 text-sm font-semibold text-on-accent"
-      >
-        <span aria-hidden className="fab-demo-icon grid size-9 shrink-0 place-items-center rounded-full bg-white text-[#155fa8] shadow-sm"><CalendarCheck size={17} /></span>
-        <span className="min-w-0 truncate">{c.demoHero}</span>
-        <ArrowRight size={16} aria-hidden className="fab-demo-arrow shrink-0" />
-      </Link>
-
       {open && (
         <section role="dialog" aria-label={c.chatTitle} className="fab-panel fixed inset-x-3 z-40 flex max-h-[calc(100dvh-8rem)] flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[22rem]">
           <header className="flex shrink-0 items-start justify-between gap-3 bg-(--side-bg) px-5 py-4 text-(--side-fg)">

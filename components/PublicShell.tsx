@@ -28,7 +28,7 @@ const navLinks = (c: (typeof marketing)[Locale]) => [["/application", c.app, Lay
 
 function PublicNavigation() {
   const { locale, t } = useI18n(); const c = marketing[locale]; const path = usePathname();
-  return <nav aria-label={t("nav.main")} className="flex items-center gap-1 text-sm">{navLinks(c).map(([href,label,Icon])=><Link key={href} href={href} aria-current={path === href || path.startsWith(href+"/") ? "page" : undefined} className={href === "/telecharger" ? "ml-2 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-accent/15 py-1.5 pl-1.5 pr-4 font-semibold text-ink ring-1 ring-accent/50 transition-colors hover:bg-accent/25 aria-[current=page]:bg-accent/30" : "nav-link relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 font-medium text-muted transition-colors hover:bg-black/5 hover:text-ink aria-[current=page]:bg-primary/12 aria-[current=page]:font-semibold aria-[current=page]:text-primary dark:hover:bg-white/10"}>{href === "/telecharger" && <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent text-on-accent"><Icon size={14} /></span>}{label}</Link>)}</nav>;
+  return <nav aria-label={t("nav.main")} className="flex items-center gap-1 text-sm">{navLinks(c).map(([href,label])=><Link key={href} href={href} aria-current={path === href || path.startsWith(href+"/") ? "page" : undefined} className={"nav-link relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 font-medium text-muted transition-colors hover:bg-black/5 hover:text-ink aria-[current=page]:bg-primary/12 aria-[current=page]:font-semibold aria-[current=page]:text-primary dark:hover:bg-white/10"}>{label}</Link>)}</nav>;
 }
 
 // Thème : un bouton qui bascule (en-tête des visiteurs non connectés ; connecté, il est dans le menu du compte).
@@ -47,23 +47,17 @@ function GlassControls() {
   </div>;
 }
 
-// Menu burger : sous 1280 px la barre de liens ne tient plus. Le panneau descend comme un volet roulant et reprend le langage du métier :
-// cadre de profilé aluminium, cotes de plan, numéros de référence, poignée en laiton, lame finale de volet. Fermé par Échap, un clic à côté, un clic sur un lien ou un retour au grand écran.
+// Menu burger : sous 1280 px la barre de liens ne tient plus. Fermé par Échap, un clic à côté, un clic sur un lien ou un retour au grand écran.
 // Langue, thème et connexion y sont repris sur petit écran, où l'en-tête n'a plus la place de les afficher.
 function PanelLinks({ onNavigate }: { onNavigate: () => void }) {
   const { locale, t } = useI18n(); const c = marketing[locale]; const path = usePathname();
   const links = navLinks(c); const app = links[links.length - 1]; const pages = links.slice(0, -1); const AppIcon = app[2];
   const here = (href: string) => path === href || path.startsWith(href + "/");
   return <nav aria-label={t("nav.main")}>
-    {/* cote de plan : un trait avec deux repères, comme sur un dessin d'exécution */}
-    <p className="menu-item mb-1 flex items-center gap-2 px-3 pt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted" style={{ "--i": 0 } as CSSProperties}>
-      <span aria-hidden className="h-3 w-px bg-line" /><span aria-hidden className="h-px w-2 bg-line" />{c.explore}<span aria-hidden className="h-px flex-1 bg-line" /><span aria-hidden className="h-3 w-px bg-line" />
-    </p>
     <ul>{pages.map(([href, label, Icon], n) => <li key={href} className="menu-item" style={{ "--i": n + 1 } as CSSProperties}>
       <Link href={href} onClick={onNavigate} aria-current={here(href) ? "page" : undefined} className="group relative flex min-h-14 items-center gap-3 rounded-2xl pl-6 pr-4 text-[15px] font-medium text-muted transition-colors hover:bg-black/5 hover:text-ink aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-ink dark:hover:bg-white/10">
         {/* poignée de fenêtre : apparaît au survol, reste sur la page courante */}
         <span aria-hidden className="absolute left-2 top-1/2 h-6 w-1 -translate-x-1 -translate-y-1/2 rounded-full bg-accent opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-70 group-aria-[current=page]:translate-x-0 group-aria-[current=page]:opacity-100" />
-        <span aria-hidden className="w-5 font-mono text-[11px] tabular-nums text-muted/80">{String(n + 1).padStart(2, "0")}</span>
         <Icon size={18} aria-hidden className="shrink-0" /><span className="flex-1">{label}</span>
         <ChevronRight size={16} aria-hidden className="shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
       </Link></li>)}</ul>
@@ -114,8 +108,6 @@ function MobileMenu({ myHref }: { myHref: string | null }) {
             <span className="text-sm font-medium"><span className="block">{t("support.contact")}</span><span className="block text-xs font-normal text-muted/80">{t("support.via")} · {SUPPORT_PHONE_DISPLAY}</span></span>
           </a>
         </div>
-        {/* lame finale du volet, avec sa poignée */}
-        <div aria-hidden className="mx-auto mt-1.5 grid h-3 w-[calc(100%-1.5rem)] place-items-center rounded-b-xl rounded-t-sm bg-[repeating-linear-gradient(to_bottom,color-mix(in_srgb,var(--text)_14%,transparent)_0_1px,transparent_1px_4px)]"><span className="h-1 w-10 rounded-full bg-accent/70" /></div>
       </div>
     </>}
   </div>;
@@ -131,9 +123,8 @@ export default function PublicShell({ children }: { children: ReactNode }) {
           <HomeLink aria-label={`AluMg, ${c.home}`} className="shrink-0"><Brand /></HomeLink>
           <div className="hidden xl:block"><Suspense fallback={null}><PublicNavigation /></Suspense></div>
           {/* l'essentiel seulement : connecté, l'espace, la cloche et le compte (langue et thème dans son menu) ; sinon la langue, la connexion et l'inscription */}
-          <div className="flex items-center gap-1 sm:gap-2">{me ? <><Link href={homeFor(me.role)} className="btn-primary hidden !min-h-10 !rounded-full !px-5 sm:inline-flex">{t("pub.myspace")}<ArrowUpRight size={15} aria-hidden /></Link><NotificationBell /><UserMenu prefs /></> : <><div className="hidden items-center gap-1 sm:flex"><LangMenu compact /><ThemeToggle /></div><Link href="/connexion" className="hidden rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:text-ink sm:inline-flex">{t("pub.login")}</Link><Link href="/inscription" className="btn-accent hidden !rounded-full !px-5 md:inline-flex">{c.start}<ArrowUpRight size={15} aria-hidden /></Link></>}<Link href="/telecharger" aria-label={c.getApp} data-tooltip={c.getApp} className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-sm transition hover:brightness-105 xl:hidden"><Smartphone size={18} aria-hidden /></Link><MobileMenu myHref={me ? homeFor(me.role) : null} /></div>
+          <div className="flex items-center gap-1 sm:gap-2">{me ? <><Link href={homeFor(me.role)} className="btn-primary hidden !min-h-10 !rounded-full !px-5 sm:inline-flex">{t("pub.myspace")}<ArrowUpRight size={15} aria-hidden /></Link><NotificationBell /><UserMenu prefs /></> : <><div className="hidden items-center gap-1 sm:flex"><LangMenu compact /><ThemeToggle /></div><Link href="/connexion" className="hidden rounded-full px-4 py-2 text-sm font-semibold text-muted transition-colors hover:text-ink sm:inline-flex">{t("pub.login")}</Link><Link href="/inscription" className="btn-accent hidden !rounded-full !px-5 md:inline-flex">{c.start}<ArrowUpRight size={15} aria-hidden /></Link></>}<MobileMenu myHref={me ? homeFor(me.role) : null} /></div>
         </div>
-        <span aria-hidden className="nav-meter pointer-events-none absolute inset-x-8 bottom-0 h-0.5 origin-left rounded-full bg-accent" />
       </div>
     </header>
     <main id="main" className="vitrine min-w-0 flex-1">{children}</main>
