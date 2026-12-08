@@ -18,10 +18,11 @@ const eslintConfig = defineConfig([
     ".claude/**",
     // Coque Android (Capacitor) : sous-projet séparé, ses fichiers générés ne sont pas du code de l'application web.
     "mobile/**",
-    // Application locale : export statique et coque Android générés.
+    // Application locale : export statique et coques Android et iOS générés.
     "appli/.next/**",
     "appli/out/**",
     "appli/android/**",
+    "appli/ios/**",
     "appli/node_modules/**",
   ]),
   // Le navigateur ne doit jamais embarquer les modules serveur (base de données, sessions, API) : seuls les `import type` sont permis.

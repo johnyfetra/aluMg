@@ -1,4 +1,5 @@
 "use client";
+import { Capacitor } from "@capacitor/core";
 import { ArrowLeft, MessageCircle, PenLine, Printer, Share2 } from "lucide-react";
 import { useState } from "react";
 import QuotePaper from "@/components/QuotePaper";
@@ -34,9 +35,12 @@ export default function Preview({ quote, settings }: { quote: Quote; settings: S
           <ArrowLeft size={18} aria-hidden />
         </a>
         <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{q.number}</h1>
-        <button type="button" className="btn-secondary !min-h-10 !px-2.5" onClick={() => window.print()} aria-label={t("app.print")} title={t("app.print")}>
-          <Printer size={18} aria-hidden />
-        </button>
+        {/* iOS : pas d'impression dans le WebView, la feuille de partage du PDF propose « Imprimer » */}
+        {Capacitor.getPlatform() !== "ios" && (
+          <button type="button" className="btn-secondary !min-h-10 !px-2.5" onClick={() => window.print()} aria-label={t("app.print")} title={t("app.print")}>
+            <Printer size={18} aria-hidden />
+          </button>
+        )}
         <button type="button" className="btn-secondary !min-h-10 !px-2.5" disabled={busy} onClick={() => pdf()} aria-label={t("app.sharePdf")} title={t("app.sharePdf")}>
           <Share2 size={18} aria-hidden />
         </button>
