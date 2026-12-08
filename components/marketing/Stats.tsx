@@ -33,18 +33,18 @@ function CountUp({ to }: { to: number }) {
   return <span ref={ref}>{n}</span>;
 }
 
-// Chiffres réels de la plateforme, tirés de l'annuaire public : rien d'inventé. Posés sous le titre du hero ; la ligne garde sa hauteur pendant le chargement.
+// Chiffres réels de la plateforme, tirés de l'annuaire public : rien d'inventé. Posés sous la photo d'accueil ; la ligne garde sa hauteur pendant le chargement.
 export default function Stats() {
   const { locale } = useI18n();
   const c = marketing[locale];
   const { data } = useDirectorySummary();
   const stats = data?.total ? [[data.total, c.statPros], [data.works, c.statWorks], [data.completed, c.statDone]] as const : [];
   return (
-    <ul className="grid min-h-[4.75rem] grid-cols-3 gap-4 sm:flex sm:min-h-10 sm:flex-wrap sm:gap-x-8 sm:gap-y-2">
+    <ul className="grid min-h-[4.75rem] grid-cols-3 gap-4 sm:gap-10">
       {stats.map(([n, label]) => (
-        <li key={label} className="sm:flex sm:items-baseline sm:gap-2">
-          <span className="block font-[family-name:var(--font-display)] text-3xl tabular-nums sm:text-4xl"><CountUp to={n} /></span>
-          <span className="block text-xs leading-5 text-white/75 sm:text-sm">{label}</span>
+        <li key={label} className="border-t border-line pt-4">
+          <span className="block text-3xl font-semibold tabular-nums tracking-[-0.03em] sm:text-4xl"><CountUp to={n} /></span>
+          <span className="mt-1 block text-xs leading-5 text-muted sm:text-sm">{label}</span>
         </li>
       ))}
     </ul>

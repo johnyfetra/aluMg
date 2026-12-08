@@ -33,3 +33,7 @@ Photos issues de [Pexels](https://www.pexels.com) (licence Pexels : usage gratui
 - https://www.pexels.com/photo/31487468/
 - https://www.pexels.com/photo/31817163/
 - https://www.pexels.com/photo/32367382/
+
+## Accueil du site
+
+`public/brand/hero-baie.webp` et `hero-baie-mobile.webp` : photo Pexels 31817163 (licence Pexels), recadrée et convertie en WebP.
