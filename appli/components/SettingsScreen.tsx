@@ -12,6 +12,7 @@ import { fileToDataUrl } from "@/lib/image";
 import { SURCHARGES, type Settings, TARIFF_KEYS, type TariffUnit } from "@/lib/model";
 import { setTheme, useTheme } from "@/lib/theme";
 import { logout, useAccount } from "../lib/account";
+import { href } from "../lib/route";
 import { useSettings } from "../lib/store";
 import Community from "./Community";
 
@@ -203,11 +204,17 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
           <Choice name="lang" legend={t("app.language")} value={APP_LOCALES.includes(locale) ? locale : "fr"} options={APP_LOCALES.map((l) => ({ value: l, label: l === "fr" ? "Français" : "English" }))} onChange={setLocale} />
           <Choice name="theme" legend={t("theme.toggle")} value={theme} options={[{ value: "light", label: t("theme.light") }, { value: "dark", label: t("theme.dark") }]} onChange={setTheme} />
           <p className="text-sm text-muted">{t("app.local")}</p>
-          {saved && (
+          {saved ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-medium">{t("app.account.connected").replace("{name}", saved.account.name)}</p>
-              {/* les devis restent dans le téléphone ; l'app redemande la connexion */}
+              {/* les devis restent dans le téléphone */}
               <button type="button" className="btn-secondary" onClick={logout}>{t("app.account.logout")}</button>
+            </div>
+          ) : (
+            // connexion facultative : elle sert à l'abonnement
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">{t("app.account.none")}</p>
+              <a href={href("connexion")} className="btn-secondary">{t("app.login.submit")}</a>
             </div>
           )}
           <Community />

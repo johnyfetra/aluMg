@@ -8,6 +8,7 @@ import type { WorkType } from "@/lib/model";
 import { go, href, useRoute } from "../lib/route";
 import { useQuotes, useSettings } from "../lib/store";
 import { refreshAccount, useAccount, WEB_HOME } from "../lib/account";
+import { refreshLicence, seeNow } from "../lib/licence";
 import Editor from "./Editor";
 import Preview from "./Preview";
 import QuoteList, { blankQuote } from "./QuoteList";
@@ -15,7 +16,7 @@ import SettingsScreen from "./SettingsScreen";
 import WorkPicker, { lineOf } from "@/components/quote/WorkPicker";
 import WorkshopScreen from "./WorkshopScreen";
 import Login from "./Login";
-import { PlanChip, useQuoteGate } from "./Plan";
+import { PlanChip, useQuoteGate, useTrialNotice } from "./Plan";
 
 // Cadre de l'application : barre du haut, écran courant, barre d'onglets en bas (pouce).
 export default function AppShell() {
@@ -25,6 +26,7 @@ export default function AppShell() {
   const { quotes, save } = useQuotes();
   const saved = useAccount();
   const gate = useQuoteGate();
+  useTrialNotice();
   const theme = useTheme();
   const id = params.get("id") ?? "";
   // nouvel écran : on repart du haut (la navigation par ancre garderait la position de l'écran précédent)
@@ -37,13 +39,18 @@ export default function AppShell() {
     const native = (window as { AluMgPrint?: { print: (title: string) => void } }).AluMgPrint;
     if (native) window.print = () => native.print(document.title);
   }, []);
-  // compte relu à chaque ouverture quand il y a du réseau (abonnement, suspension) ; hors ligne, le dernier connu reste valable
-  useEffect(() => void refreshAccount(), []);
+  // compte et licence relus à l'ouverture et à chaque retour du réseau (données mobiles, Wi-Fi) ; hors ligne, le dernier contrôle reste valable
+  useEffect(() => {
+    const check = () => void Promise.all([refreshAccount(), refreshLicence()]);
+    seeNow();
+    check();
+    window.addEventListener("online", check);
+    return () => window.removeEventListener("online", check);
+  }, []);
   if (!settings || !quotes || saved === undefined) return <Splash />; // prérendu
-  if (!saved) return <Login settings={settings} />;
   // le devis n'est créé qu'une fois l'ouvrage choisi : pas de devis vide laissé dans la liste
   const create = async (w: WorkType) => {
-    if (!(await gate(saved.account.freeQuotes))) return;
+    if (!(await gate())) return;
     const q = blankQuote(settings, quotes, lineOf(w, settings));
     save(q);
     go("devis", { id: q.id });
@@ -66,7 +73,7 @@ export default function AppShell() {
           <LogoMark size={19} />
           <span className="truncate text-sm font-bold">AluMg <span className="font-medium text-muted">Devis</span></span>
         </a>
-        <PlanChip saved={saved} />
+        <PlanChip />
         <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={t("theme.toggle")} title={t("theme.toggle")} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2/70">
           {theme === "dark" ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
         </button>
@@ -94,10 +101,12 @@ export default function AppShell() {
             </div>
             <WorkPicker onPick={create} />
           </div>
+        ) : screen === "connexion" ? (
+          <Login settings={settings} />
         ) : screen === "reglages" ? (
           <SettingsScreen settings={settings} initialTab={params.get("tab")} />
         ) : (
-          <QuoteList quotes={quotes} canCreate={() => gate(saved.account.freeQuotes)} />
+          <QuoteList quotes={quotes} canCreate={gate} />
         )}
       </main>
       {/* nouveau devis depuis la liste (ailleurs il cacherait des champs) : au-dessus de la barre d'onglets, à droite (pouce), la page garde une marge en bas pour ne rien cacher */}

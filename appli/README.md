@@ -2,9 +2,8 @@
 
 Application Android **hors ligne** : devis, vue 3D, PDF personnalisé et partagé, gain par ouvrage et total, besoin en profilés, bon de commande et plan de coupe, prix au m² ou au mètre linéaire par type d'ouvrage, français et anglais, thème clair et sombre.
 
-Compte : le menuisier se connecte **une fois** à son compte AluMg dans l'app (`lib/account.ts`, routes `/api/app/login` et `/api/app/me`) ; ensuite tout marche hors ligne. Pas de compte : le bouton ouvre l'inscription sur le site. Le jeton est une session du compte : réinitialiser le mot de passe ou suspendre le compte le révoque à la prochaine connexion au réseau.
-
-Formule : **10 devis créés par mois** en gratuit (`APP_FREE_QUOTES`, `lib/app-account.ts`), compteur tenu dans le téléphone ; un abonnement payé (`/abonnement`, `users.paid_until`) lève la limite. Contact : message à l'équipe (lu dans `/admin/messages-site`), Messenger, WhatsApp.
+Accès : l'application marche **sans compte et sans connexion**, gratuite et sans limite, tant que l'interrupteur « Licence de l'application AluMg Devis » du tableau de bord `/admin` est éteint (table `site_config`, clé `app_licence`).
+Allumé : dès que le téléphone a du réseau (ouverture, retour des données mobiles), l'app interroge `POST /api/app/licence` ; l'essai d'**un mois** (30 jours) de ce téléphone commence (date tenue par le serveur, `lib/app-trial.ts`), l'app prévient une fois puis affiche les jours restants. Essai fini : les devis existants restent consultables et partageables, la création demande l'abonnement payé sur le site (`/abonnement`, `users.paid_until`), rattaché en se connectant au compte dans Réglages (`lib/account.ts`, routes `/api/app/login` et `/api/app/me`). Logique côté app : `lib/licence.ts`. Contact : message à l'équipe (compte connecté, lu dans `/admin/messages-site`), Messenger, WhatsApp.
 
 - Export statique de Next.js (`output: "export"`), qui réutilise `lib/` et `components/` du site (racine Turbopack = dépôt).
 - Une seule page, navigation par l'ancre (`lib/route.ts`) : le serveur local de Capacitor ne sert que des fichiers.
