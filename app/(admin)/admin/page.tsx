@@ -4,6 +4,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/Feedback";
+import AppLicenceSwitch from "@/components/admin/AppLicenceSwitch";
 import { Choice } from "@/components/ui";
 import type { AdminStats, Unit } from "@/lib/admin";
 import { useAdminStats } from "@/lib/client";
@@ -65,6 +66,7 @@ export default function AdminDashboard() {
         <h1 className="text-2xl font-bold">{t("nav.group.admin")}</h1>
         <p className="text-muted">{t("admin.subtitle")}</p>
       </div>
+      <AppLicenceSwitch />
       {error ? <ErrorState retry={() => mutate()} /> : isLoading || !data ? <LoadingState /> : (
         <>
           <section aria-labelledby="h-kpi" className="space-y-3">

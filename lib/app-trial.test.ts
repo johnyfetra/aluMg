@@ -15,3 +15,22 @@ describe("essai de l'application locale", () => {
     expect(deviceHash("android-id-1")).not.toContain("android-id-1");
   });
 });
+
+const { checkLicence, licenceOn, setLicence, LICENCE_TRIAL_DAYS } = await import("./app-trial");
+const { createUser } = await import("./repo");
+
+describe("licence de l'application AluMg Devis", () => {
+  it("éteinte par défaut : aucun essai n'est ouvert", async () => {
+    expect(await licenceOn()).toBe(false);
+    expect(await checkLicence("android-id-9")).toMatchObject({ enforced: false });
+  });
+  it("allumée : un mois d'essai, compté à part de l'ancien essai de 14 jours ; éteinte de nouveau, l'app redevient libre", async () => {
+    const admin = (await createUser("licence-admin@alumg.local", "Admin", "x", "admin", ""))!;
+    await setLicence({ id: admin, name: "Admin" }, true);
+    const r = await checkLicence("android-id-1", new Date("2026-12-14T08:00:00Z"));
+    expect(r).toMatchObject({ enforced: true, days: LICENCE_TRIAL_DAYS, startedAt: "2026-12-14T08:00:00.000Z" });
+    expect(LICENCE_TRIAL_DAYS).toBe(30);
+    await setLicence({ id: admin, name: "Admin" }, false);
+    expect(await checkLicence("android-id-1")).toMatchObject({ enforced: false });
+  });
+});

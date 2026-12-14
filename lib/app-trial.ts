@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { type Actor, audit } from "./admin";
 import { getDb, schema } from "./db";
 
 // Essai de 14 jours des versions 1.10 et antérieures de l'application Android locale (les suivantes se connectent au compte, voir lib/app-account.ts).
@@ -21,4 +22,32 @@ export async function checkTrial(device: string, now = new Date()) {
     .onConflictDoUpdate({ target: t.device, set: { lastSeen: now, checks: sql`${t.checks} + 1` } })
     .returning({ startedAt: t.startedAt });
   return { startedAt: row.startedAt.toISOString(), now: now.toISOString(), days: TRIAL_DAYS };
+}
+
+// Licence de l'application AluMg Devis (1.12 et suivantes) : gratuite sans limite tant que l'équipe n'a pas activé l'interrupteur de l'administration.
+// Activé : chaque appareil a LICENCE_TRIAL_DAYS jours d'essai à partir de son premier contrôle en ligne, puis l'abonnement du site (users.paid_until) est demandé.
+// Ligne d'essai distincte de celle des versions 1.10 (préfixe « licence| ») : un ancien essai déjà écoulé ne compte pas.
+export const LICENCE_TRIAL_DAYS = 30; // un mois
+const LICENCE_KEY = "app_licence";
+
+export async function licenceOn() {
+  const db = await getDb();
+  const [row] = await db.select({ value: schema.siteConfig.value }).from(schema.siteConfig).where(eq(schema.siteConfig.key, LICENCE_KEY));
+  return row?.value === true;
+}
+
+export async function setLicence(actor: Actor, on: boolean) {
+  const db = await getDb();
+  const c = schema.siteConfig;
+  await db.transaction(async (tx) => {
+    await tx.insert(c).values({ key: LICENCE_KEY, value: on }).onConflictDoUpdate({ target: c.key, set: { value: on, updatedAt: new Date() } });
+    await audit(tx, actor, on ? "licence_on" : "licence_off", { id: null, label: "AluMg Devis" });
+  });
+  return { on };
+}
+
+export async function checkLicence(device: string, now = new Date()) {
+  if (!(await licenceOn())) return { enforced: false as const, now: now.toISOString() };
+  const t = await checkTrial(`licence|${device}`, now);
+  return { ...t, enforced: true as const, days: LICENCE_TRIAL_DAYS };
 }

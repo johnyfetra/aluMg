@@ -511,6 +511,13 @@ export const appTrials = pgTable("app_trials", {
   checks: integer("checks").notNull().default(1),
 });
 
+// Réglages globaux décidés par l'équipe, une ligne par clé. « app_licence » : l'application AluMg Devis passe à l'essai de 7 jours puis demande l'abonnement.
+export const siteConfig = pgTable("site_config", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const visits = pgTable(
   "visits",
   {

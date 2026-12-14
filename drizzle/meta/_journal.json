@@ -225,6 +225,13 @@
       "when": 1795720064441,
       "tag": "0031_essai_app",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797277806594,
+      "tag": "0032_licence_app",
+      "breakpoints": true
     }
   ]
 }
