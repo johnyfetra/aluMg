@@ -1,4 +1,5 @@
 "use client";
+import { BlueprintGrid, ProfileSection } from "./marketing/Decor";
 import FloatingActions from "./marketing/FloatingActions";
 import VisitBeacon from "./marketing/VisitBeacon";
 import Brand from "./Brand";
@@ -131,7 +132,10 @@ export default function PublicShell({ children }: { children: ReactNode }) {
     </header>
     <main id="main" className="vitrine min-w-0 flex-1">{children}</main>
     <Suspense fallback={null}><FloatingActions /><VisitBeacon /></Suspense>
-    <footer className="border-t border-line bg-bg pb-20 sm:pb-0">
+    <footer className="relative isolate overflow-hidden border-t border-line bg-bg pb-20 sm:pb-0">
+      {/* décor du pied de page : quadrillage de calque et coupe de profilé qui déborde du coin, pâles, sous le contenu */}
+      <BlueprintGrid className="-z-10 text-ink opacity-[.04]" />
+      <ProfileSection className="pointer-events-none absolute -bottom-6 -right-8 -z-10 w-40 text-ink opacity-[.10] sm:w-56 lg:-bottom-10 lg:right-6 lg:w-80" />
       <div className="public-container grid gap-8 py-10 md:grid-cols-[2fr_1fr_1fr] md:gap-10 md:py-14">
         <div className="flex flex-col items-center text-center md:items-start md:text-left">
           <HomeLink><Brand /></HomeLink>

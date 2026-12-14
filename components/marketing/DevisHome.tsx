@@ -7,12 +7,18 @@ import { useI18n } from "@/lib/i18n";
 import { devisCopy } from "@/lib/marketing-devis";
 import { DEFAULT_SETTINGS, type WorkType } from "@/lib/model";
 import { supportUrl } from "@/lib/support";
+import { BlueprintGrid, CasementElevation, CornerBracket, Crosshair, LouvreDetail, MiterCorner, ProfileSection, ShutterDetail, SlidingElevation } from "./Decor";
 import Reveal from "./Reveal";
 
 // Accueil centré sur l'application AluMg Devis : le problème du menuisier (devis rapide, imprimable, 3D), puis le téléchargement.
 // Même grammaire que l'ancien accueil (MarketingHome, gardé pour la future partie client) : sections numérotées, filets fins, orange réservé à l'action.
 const APK = "/downloads/AluMg-Devis.apk";
 const DEMO_WORKS: WorkType[] = ["fenetre", "porte", "naco", "roulant"];
+
+// Décor : un dessin technique par section, même règle sur toutes les tailles d'écran.
+// Téléphone et tablette : dans le coin haut droit, pâle, sous le texte. Grand écran : dans la colonne gauche restée vide sous le numéro de section.
+const DRAWING = "pointer-events-none absolute right-5 top-6 -z-10 w-20 text-ink opacity-[.13] sm:right-8 sm:w-28 lg:left-12 lg:right-auto lg:top-32 lg:w-44 lg:opacity-[.18]";
+const MARK = "pointer-events-none absolute size-5 text-ink opacity-30";
 
 function SectionHead({ n, label, title, intro }: { n: string; label: string; title: string; intro?: string }) {
   return (
@@ -80,7 +86,14 @@ function Demo3D() {
           <button key={w} type="button" aria-pressed={w === work} onClick={() => setWork(w)} className="rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-ink aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary">{workLabel(w, t)}</button>
         ))}
       </div>
-      {line ? <Viewer3DLoader key={work} line={line} compact={compact} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
+      <div className="relative">
+        {line ? <Viewer3DLoader key={work} line={line} compact={compact} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
+        {/* repères de calage aux quatre coins de la vue, dans la gouttière */}
+        <Crosshair className={`${MARK} -left-2.5 -top-2.5`} />
+        <Crosshair className={`${MARK} -right-2.5 -top-2.5`} />
+        <Crosshair className={`${MARK} -bottom-2.5 -left-2.5`} />
+        <Crosshair className={`${MARK} -bottom-2.5 -right-2.5`} />
+      </div>
       <p className="mt-3 text-sm text-muted">{c.threeHint}</p>
     </div>
   );
@@ -90,8 +103,10 @@ export default function DevisHome() {
   const { t, locale } = useI18n(); const c = devisCopy[locale];
   const faq = [[c.q1, c.a1], [c.q2, c.a2], [c.q3, c.a3], [c.q4, c.a4]];
   return (
-    <div className="home">
-      <section className="public-container pb-16 pt-10 sm:pt-16 lg:pb-24" aria-labelledby="home-title">
+    <div className="home overflow-x-clip">
+      <section className="public-container relative isolate pb-16 pt-10 sm:pt-16 lg:pb-24" aria-labelledby="home-title">
+        <BlueprintGrid className="-z-10 text-ink opacity-[.05]" />
+        <ProfileSection className="pointer-events-none absolute right-5 top-4 -z-10 w-28 text-ink opacity-20 sm:right-8 sm:w-40 lg:right-12 lg:top-8 lg:w-60" />
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
           <div className="lg:col-span-7">
             <p className="text-sm font-medium text-muted">{c.eyebrow}</p>
@@ -112,22 +127,26 @@ export default function DevisHome() {
         </figure>
       </section>
 
-      <section id="fonctions" className="public-container scroll-mt-28 pb-20 sm:pb-28">
+      <section id="fonctions" className="public-container relative isolate scroll-mt-28 pb-20 sm:pb-28">
+        <CasementElevation className={DRAWING} />
         <SectionHead n="01" label={c.problemLabel} title={c.problemTitle} intro={c.problemIntro} />
         <Points items={[[c.f1, c.f1d], [c.f2, c.f2d], [c.f3, c.f3d]]} />
       </section>
 
-      <section id="3d" className="public-container scroll-mt-28 pb-20 sm:pb-28">
+      <section id="3d" className="public-container relative isolate scroll-mt-28 pb-20 sm:pb-28">
         <SectionHead n="02" label={c.threeLabel} title={c.threeTitle} intro={c.threeIntro} />
         <Demo3D />
       </section>
 
-      <section className="public-container pb-20 sm:pb-28">
+      <section className="public-container relative isolate pb-20 sm:pb-28">
+        <LouvreDetail className={DRAWING} />
         <SectionHead n="03" label={c.offlineLabel} title={c.offlineTitle} />
         <Points items={[[c.o1, c.o1d], [c.o2, c.o2d], [c.o3, c.o3d]]} />
       </section>
 
-      <section id="tarif" className="cv scroll-mt-28 bg-(--side-bg-2) text-white">
+      <section id="tarif" className="cv relative isolate scroll-mt-28 overflow-hidden bg-(--side-bg-2) text-white">
+        <BlueprintGrid className="-z-10 text-white opacity-[.05]" />
+        <SlidingElevation className="pointer-events-none absolute -bottom-4 right-3 -z-10 w-36 text-white opacity-15 sm:right-8 sm:w-52 lg:right-12 lg:w-72" />
         <div className="public-container py-20 sm:py-28">
           <div className="grid gap-6 border-t border-white/20 pt-6 lg:grid-cols-12 lg:gap-10">
             <p className="text-sm font-medium text-white/70 lg:col-span-3"><span className="text-white">04</span> <span aria-hidden>—</span> {c.priceLabel}</p>
@@ -140,7 +159,8 @@ export default function DevisHome() {
         </div>
       </section>
 
-      <section id="telecharger" className="public-container scroll-mt-28 py-20 sm:py-28">
+      <section id="telecharger" className="public-container relative isolate scroll-mt-28 py-20 sm:py-28">
+        <MiterCorner className={DRAWING} />
         <SectionHead n="05" label={c.installLabel} title={c.installTitle} />
         <Reveal as="ol" stagger className="mt-10 grid gap-8 sm:mt-12 md:grid-cols-3 md:gap-6 lg:ml-[calc(25%+0.625rem)] lg:gap-10">
           {[[c.s1, c.s1d], [c.s2, c.s2d], [c.s3, c.s3d]].map(([title, desc], i) => (
@@ -158,7 +178,8 @@ export default function DevisHome() {
         </div>
       </section>
 
-      <section className="faq public-container pb-20 sm:pb-28">
+      <section className="faq public-container relative isolate pb-20 sm:pb-28">
+        <ShutterDetail className={DRAWING} />
         <SectionHead n="06" label={c.faqLabel} title={c.faqTitle} />
         <div className="mt-12 border-t border-line lg:ml-[calc(25%+0.625rem)]">
           {faq.map(([q, a]) => (
@@ -173,7 +194,8 @@ export default function DevisHome() {
         </div>
       </section>
 
-      <section className="public-container pb-20 sm:pb-28">
+      <section className="public-container relative isolate pb-20 sm:pb-28">
+        <CornerBracket className="pointer-events-none absolute right-5 top-4 -z-10 w-16 text-ink opacity-[.15] sm:right-8 sm:w-20 lg:right-12 lg:top-0 lg:w-28" />
         <div className="grid gap-8 border-t border-line pt-10 lg:grid-cols-12 lg:items-end">
           <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-5xl lg:col-span-7">{c.finalTitle}</h2>
           <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
