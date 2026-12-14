@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowUp, ArrowUpRight, ChevronRight, Images, LayoutGrid, MessageCircle, Moon, Smartphone, Sun, Users } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Box, ChevronRight, LayoutGrid, MessageCircle, Moon, Smartphone, Sun, Tag } from "lucide-react";
 import { LangMenu, ThemeSwitch, UserMenu } from "./Controls";
 import IconButton from "./IconButton";
 import NotificationBell from "./NotificationBell";
@@ -15,6 +15,7 @@ import { homeFor, usePublicSocial, useSession } from "@/lib/client";
 import SocialIcon from "./SocialIcon";
 import { LOCALES, type Locale, useI18n } from "@/lib/i18n";
 import { marketing } from "@/lib/marketing";
+import { devisCopy } from "@/lib/marketing-devis";
 import { SUPPORT_PHONE_DISPLAY, supportUrl } from "@/lib/support";
 
 // Le logo mène à l'accueil ; déjà sur l'accueil, il remonte en haut de page (un lien vers la page courante ne fait rien de lui-même).
@@ -23,12 +24,13 @@ function HomeLink({ className, ...rest }: Omit<React.ComponentProps<typeof Link>
   return <Link href="/" className={className} onClick={(e) => { if (location.pathname === "/") { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); } }} {...rest} />;
 }
 
-// Liens de la vitrine, partagés par la barre du haut, le menu burger et le pied de page. Le dernier mène au téléchargement de l'application Android.
-const navLinks = (c: (typeof marketing)[Locale]) => [["/application", c.app, LayoutGrid], ["/menuisiers", c.joiners, Users], ["/realisations-menuiserie", c.gallery, Images], ["/telecharger", c.getApp, Smartphone]] as const;
+// Liens de la vitrine, partagés par la barre du haut, le menu burger et le pied de page : les sections de l'accueil AluMg Devis, le dernier mène au téléchargement.
+// Les pages de la place de marché (/application, /menuisiers, /realisations-menuiserie) restent en ligne sans lien, en attendant la partie client.
+const navLinks = (d: (typeof devisCopy)[Locale]) => [["/#fonctions", d.navFeatures, LayoutGrid], ["/#3d", d.nav3d, Box], ["/#tarif", d.navPrice, Tag], ["/#telecharger", d.navInstall, Smartphone]] as const;
 
 function PublicNavigation() {
-  const { locale, t } = useI18n(); const c = marketing[locale]; const path = usePathname();
-  return <nav aria-label={t("nav.main")} className="flex items-center gap-1 text-sm">{navLinks(c).map(([href,label])=><Link key={href} href={href} aria-current={path === href || path.startsWith(href+"/") ? "page" : undefined} className={"nav-link relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 font-medium text-muted transition-colors hover:bg-black/5 hover:text-ink aria-[current=page]:bg-primary/12 aria-[current=page]:font-semibold aria-[current=page]:text-primary dark:hover:bg-white/10"}>{label}</Link>)}</nav>;
+  const { locale, t } = useI18n(); const path = usePathname();
+  return <nav aria-label={t("nav.main")} className="flex items-center gap-1 text-sm">{navLinks(devisCopy[locale]).map(([href,label])=><Link key={href} href={href} aria-current={path === href || path.startsWith(href+"/") ? "page" : undefined} className={"nav-link relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 font-medium text-muted transition-colors hover:bg-black/5 hover:text-ink aria-[current=page]:bg-primary/12 aria-[current=page]:font-semibold aria-[current=page]:text-primary dark:hover:bg-white/10"}>{label}</Link>)}</nav>;
 }
 
 // Thème : un bouton qui bascule (en-tête des visiteurs non connectés ; connecté, il est dans le menu du compte).
@@ -51,7 +53,7 @@ function GlassControls() {
 // Langue, thème et connexion y sont repris sur petit écran, où l'en-tête n'a plus la place de les afficher.
 function PanelLinks({ onNavigate }: { onNavigate: () => void }) {
   const { locale, t } = useI18n(); const c = marketing[locale]; const path = usePathname();
-  const links = navLinks(c); const app = links[links.length - 1]; const pages = links.slice(0, -1); const AppIcon = app[2];
+  const links = navLinks(devisCopy[locale]); const app = links[links.length - 1]; const pages = links.slice(0, -1); const AppIcon = app[2];
   const here = (href: string) => path === href || path.startsWith(href + "/");
   return <nav aria-label={t("nav.main")}>
     <ul>{pages.map(([href, label, Icon], n) => <li key={href} className="menu-item" style={{ "--i": n + 1 } as CSSProperties}>
@@ -148,7 +150,7 @@ export default function PublicShell({ children }: { children: ReactNode }) {
         </div>
         {/* mobile : deux colonnes centrées séparées par un filet vertical ; bureau : colonnes à plat dans la grille */}
         <div className="grid grid-cols-2 divide-x divide-line border-y border-line py-8 text-center md:contents md:divide-x-0 md:border-0 md:py-0 md:text-left">
-          <nav aria-label={c.explore} className="px-3 md:px-0"><h2 className="eyebrow">{c.explore}</h2><ul className="mt-5 space-y-3 text-sm">{navLinks(c).map(([href,label])=><li key={href}><Link href={href} className="text-muted hover:text-primary hover:underline">{label}</Link></li>)}</ul></nav>
+          <nav aria-label={c.explore} className="px-3 md:px-0"><h2 className="eyebrow">{c.explore}</h2><ul className="mt-5 space-y-3 text-sm">{navLinks(devisCopy[locale]).map(([href,label])=><li key={href}><Link href={href} className="text-muted hover:text-primary hover:underline">{label}</Link></li>)}</ul></nav>
           <nav aria-label={c.account} className="px-3 md:px-0"><h2 className="eyebrow">{c.account}</h2><ul className="mt-5 space-y-3 text-sm">{[["/connexion",t("pub.login")],["/inscription?role=client",c.client],["/inscription?role=menuisier",c.pro]].map(([href,label])=><li key={href}><Link href={href} className="text-muted hover:text-primary hover:underline">{label}</Link></li>)}<li><a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" title={`WhatsApp ${SUPPORT_PHONE_DISPLAY}`} className="inline-flex items-center gap-1.5 text-muted hover:text-primary hover:underline"><MessageCircle size={14} aria-hidden />{t("support.contact")}</a></li></ul></nav>
         </div>
         <div className="flex flex-col items-center gap-3 text-xs text-muted md:col-span-3 md:flex-row md:justify-between md:border-t md:border-line md:pt-6">

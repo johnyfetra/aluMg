@@ -1,0 +1,181 @@
+"use client";
+import { ArrowRight, ChevronDown, MessageCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Viewer3DLoader from "@/components/Viewer3DLoader";
+import { lineOf, workLabel } from "@/components/quote/WorkPicker";
+import { useI18n } from "@/lib/i18n";
+import { devisCopy } from "@/lib/marketing-devis";
+import { DEFAULT_SETTINGS, type WorkType } from "@/lib/model";
+import { supportUrl } from "@/lib/support";
+import Reveal from "./Reveal";
+
+// Accueil centré sur l'application AluMg Devis : le problème du menuisier (devis rapide, imprimable, 3D), puis le téléchargement.
+// Même grammaire que l'ancien accueil (MarketingHome, gardé pour la future partie client) : sections numérotées, filets fins, orange réservé à l'action.
+const APK = "/downloads/AluMg-Devis.apk";
+const DEMO_WORKS: WorkType[] = ["fenetre", "porte", "naco", "roulant"];
+
+function SectionHead({ n, label, title, intro }: { n: string; label: string; title: string; intro?: string }) {
+  return (
+    <Reveal variant="fade" className="grid gap-6 border-t border-line pt-6 lg:grid-cols-12 lg:gap-10">
+      <p className="text-sm font-medium text-muted lg:col-span-3"><span className="tabular-nums text-ink">{n}</span> <span aria-hidden>—</span> {label}</p>
+      <div className="lg:col-span-9">
+        <h2 className="max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.75rem]">{title}</h2>
+        {intro && <p className="mt-5 max-w-xl leading-7 text-muted">{intro}</p>}
+      </div>
+    </Reveal>
+  );
+}
+
+// Logos Android et Apple (Simple Icons, CC0) : lucide n'a pas de logos de marque.
+const ANDROID = "M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z";
+const APPLE = "M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701";
+const Logo = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor" aria-hidden><path d={d} /></svg>;
+
+// Android : l'APK du site. iPhone : pas encore publié, le bouton demande à être prévenu sur WhatsApp.
+function DownloadButtons() {
+  const { locale } = useI18n(); const c = devisCopy[locale];
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <a href={APK} download className="btn-accent !min-h-12 !rounded-full !px-6"><Logo d={ANDROID} />{c.download}</a>
+      <a href={supportUrl(c.iphoneMsg)} target="_blank" rel="noopener" className="btn-secondary !min-h-12 !rounded-full !px-6"><Logo d={APPLE} />{c.iphone}</a>
+    </div>
+  );
+}
+
+// Trois idées en colonnes, sous l'en-tête de section.
+function Points({ items }: { items: [string, string][] }) {
+  return (
+    <dl className="mt-12 grid gap-10 sm:grid-cols-3 lg:ml-[calc(25%+0.625rem)]">
+      {items.map(([k, v]) => (
+        <div key={k} className="border-t border-ink pt-5"><dt className="text-lg font-semibold">{k}</dt><dd className="mt-2 text-[15px] leading-7 text-muted">{v}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+// La vraie vue 3D de l'application, sur un ouvrage par défaut au choix.
+function Demo3D() {
+  const { t, locale } = useI18n(); const c = devisCopy[locale];
+  const [work, setWork] = useState<WorkType>("fenetre");
+  // three.js (~1 Mo) chargé seulement quand la section approche de l'écran : l'accueil s'ouvre vite même en 3G
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  // ouvrage construit seulement côté navigateur : son identifiant aléatoire (crypto.randomUUID) bloquerait le prérendu de l'accueil
+  const line = useMemo(() => (near ? lineOf(work, DEFAULT_SETTINGS) : null), [near, work]);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "600px" });
+    if (box.current) io.observe(box.current);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={box} className="mt-12 lg:ml-[calc(25%+0.625rem)]">
+      <div role="group" aria-label={c.threeLabel} className="mb-4 flex flex-wrap gap-2">
+        {DEMO_WORKS.map((w) => (
+          <button key={w} type="button" aria-pressed={w === work} onClick={() => setWork(w)} className="rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-ink aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary">{workLabel(w, t)}</button>
+        ))}
+      </div>
+      {line ? <Viewer3DLoader key={work} line={line} /> : <div className="h-[440px] rounded-xl bg-surface-2" aria-hidden />}
+      <p className="mt-3 text-sm text-muted">{c.threeHint}</p>
+    </div>
+  );
+}
+
+export default function DevisHome() {
+  const { t, locale } = useI18n(); const c = devisCopy[locale];
+  const faq = [[c.q1, c.a1], [c.q2, c.a2], [c.q3, c.a3], [c.q4, c.a4]];
+  return (
+    <div className="home">
+      <section className="public-container pb-16 pt-10 sm:pt-16 lg:pb-24" aria-labelledby="home-title">
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
+          <div className="lg:col-span-7">
+            <p className="text-sm font-medium text-muted">{c.eyebrow}</p>
+            <h1 id="home-title" className="mt-5 text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1] tracking-[-0.045em]">{c.title} <span className="block text-muted">{c.titleEnd}</span></h1>
+          </div>
+          <div className="lg:col-span-5 lg:pb-2">
+            <p className="max-w-md leading-7 text-muted">{c.intro}</p>
+            <div className="mt-7"><DownloadButtons /></div>
+            <a href="#3d" className="mt-4 inline-flex items-center gap-1.5 font-semibold text-ink underline-offset-4 hover:underline">{c.see3d}<ArrowRight size={16} aria-hidden /></a>
+            <p className="mt-3 text-sm text-muted">{c.meta}</p>
+          </div>
+        </div>
+        <figure className="mt-12 sm:mt-16">
+          <picture>
+            <source media="(max-width: 640px)" srcSet="/brand/hero-baie-mobile.webp" />
+            <img src="/brand/hero-baie.webp" alt={c.heroAlt} width={2000} height={1335} fetchPriority="high" decoding="async" className="aspect-[4/3] w-full rounded-2xl object-cover sm:aspect-[21/9]" />
+          </picture>
+        </figure>
+      </section>
+
+      <section id="fonctions" className="public-container scroll-mt-28 pb-20 sm:pb-28">
+        <SectionHead n="01" label={c.problemLabel} title={c.problemTitle} intro={c.problemIntro} />
+        <Points items={[[c.f1, c.f1d], [c.f2, c.f2d], [c.f3, c.f3d]]} />
+      </section>
+
+      <section id="3d" className="public-container scroll-mt-28 pb-20 sm:pb-28">
+        <SectionHead n="02" label={c.threeLabel} title={c.threeTitle} intro={c.threeIntro} />
+        <Demo3D />
+      </section>
+
+      <section className="public-container pb-20 sm:pb-28">
+        <SectionHead n="03" label={c.offlineLabel} title={c.offlineTitle} />
+        <Points items={[[c.o1, c.o1d], [c.o2, c.o2d], [c.o3, c.o3d]]} />
+      </section>
+
+      <section id="tarif" className="cv scroll-mt-28 bg-(--side-bg-2) text-white">
+        <div className="public-container py-20 sm:py-28">
+          <div className="grid gap-6 border-t border-white/20 pt-6 lg:grid-cols-12 lg:gap-10">
+            <p className="text-sm font-medium text-white/70 lg:col-span-3"><span className="text-white">04</span> <span aria-hidden>—</span> {c.priceLabel}</p>
+            <div className="lg:col-span-9">
+              <h2 className="max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.75rem]">{c.priceTitle}</h2>
+              <p className="mt-5 max-w-xl leading-7 text-white/75">{c.priceText}</p>
+              <div className="mt-8"><DownloadButtons /></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="telecharger" className="public-container scroll-mt-28 py-20 sm:py-28">
+        <SectionHead n="05" label={c.installLabel} title={c.installTitle} />
+        <Reveal as="ol" stagger className="mt-12 grid gap-10 sm:grid-cols-3 lg:ml-[calc(25%+0.625rem)]">
+          {[[c.s1, c.s1d], [c.s2, c.s2d], [c.s3, c.s3d]].map(([title, desc], i) => (
+            <li key={title} className="border-t border-ink pt-5">
+              <span className="text-sm tabular-nums text-muted">0{i + 1}</span>
+              <h3 className="mt-3 text-lg font-semibold">{title}</h3>
+              <p className="mt-2 text-[15px] leading-7 text-muted">{desc}</p>
+            </li>
+          ))}
+        </Reveal>
+        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 lg:ml-[calc(25%+0.625rem)]">
+          <DownloadButtons />
+          <span className="text-sm text-muted">{c.meta}</span>
+          <a href={`${APK}.sha256`} className="text-xs text-muted underline underline-offset-2 hover:text-ink">{c.hash}</a>
+        </div>
+      </section>
+
+      <section className="faq public-container pb-20 sm:pb-28" aria-labelledby="faq-title">
+        <SectionHead n="06" label={c.faqLabel} title={c.faqTitle} />
+        <div className="mt-12 border-t border-line lg:ml-[calc(25%+0.625rem)]">
+          {faq.map(([q, a]) => (
+            <details key={q} className="group border-b border-line">
+              <summary className="flex list-none items-center gap-4 py-5 font-medium [&::-webkit-details-marker]:hidden">
+                <span className="flex-1 group-hover:text-primary">{q}</span>
+                <ChevronDown size={18} aria-hidden className="shrink-0 text-muted transition-transform duration-300 group-open:rotate-180" />
+              </summary>
+              <p className="pb-6 text-[15px] leading-7 text-muted">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="public-container pb-20 sm:pb-28">
+        <div className="grid gap-8 border-t border-line pt-10 lg:grid-cols-12 lg:items-end">
+          <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-5xl lg:col-span-7">{c.finalTitle}</h2>
+          <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
+            <DownloadButtons />
+            <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener" className="btn-secondary !min-h-12 !rounded-full !px-6"><MessageCircle size={17} aria-hidden />{c.help}</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
