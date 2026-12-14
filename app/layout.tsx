@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
+import DevLogin from "@/components/DevLogin";
 import { ToastProvider } from "@/components/Toast";
 import { I18nProvider } from "@/lib/i18n";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <I18nProvider>
           <ConfirmProvider>
             <ToastProvider>{children}</ToastProvider>
+            {process.env.NODE_ENV !== "production" && <DevLogin />}
           </ConfirmProvider>
         </I18nProvider>
       </body>
