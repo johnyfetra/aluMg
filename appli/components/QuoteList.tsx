@@ -1,6 +1,6 @@
 "use client";
 import { Copy, Search, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { fmt } from "@/lib/calc";
 import { DATE_LOCALE, useI18n } from "@/lib/i18n";
@@ -36,7 +36,11 @@ export default function QuoteList({ quotes, canCreate }: { quotes: Quote[]; canC
   const { save, remove } = useQuotes();
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
-  const list = quotes.filter((q) => !needle || `${q.number} ${q.client.name} ${q.project}`.toLowerCase().includes(needle)).sort((a, b) => b.date.localeCompare(a.date));
+  // total de chaque devis calculé une fois par changement de liste ou de recherche, pas à chaque rendu
+  const list = useMemo(
+    () => quotes.filter((q) => !needle || `${q.number} ${q.client.name} ${q.project}`.toLowerCase().includes(needle)).sort((a, b) => b.date.localeCompare(a.date)).map((q) => ({ q, ttc: totals(q).ttc })),
+    [quotes, needle],
+  );
 
   const duplicate = async (q: Quote) => {
     if (!(await canCreate())) return; // une copie compte comme un nouveau devis
@@ -50,8 +54,7 @@ export default function QuoteList({ quotes, canCreate }: { quotes: Quote[]; canC
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{t("nav.quotes")}</h1>
-      <p className="text-xs text-muted">{t("app.local")}</p>
+      <h1 className="text-2xl font-bold">{t("nav.quotes")} {quotes.length > 0 && <span className="text-base font-medium text-muted">({quotes.length})</span>}</h1>
       {quotes.length > 3 && (
         <label className="relative block">
           <span className="sr-only">{t("quotes.search")}</span>
@@ -65,19 +68,22 @@ export default function QuoteList({ quotes, canCreate }: { quotes: Quote[]; canC
           <button type="button" className="btn-primary" onClick={() => go("nouveau")}>{t("quotes.emptyCta")}</button>
         </div>
       ) : (
-        <ul className="space-y-2.5">
-          {list.map((q) => (
-            <li key={q.id} className="card flex items-center gap-3 !p-3.5">
-              <a href={href("devis", { id: q.id })} className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{q.client.name || t("editor.titleNew")}</p>
-                <p className="truncate text-xs text-muted">{[q.number, new Date(q.date).toLocaleDateString(DATE_LOCALE[locale]), q.project].filter(Boolean).join(" · ")}</p>
-                <p className="mt-0.5 text-sm font-bold tabular-nums text-primary">{fmt(totals(q).ttc)} {t("common.currency")}</p>
+        // une ligne par devis : client et total sur la première, numéro, date et chantier dessous ; actions discrètes à droite
+        <ul className="space-y-2">
+          {list.map(({ q, ttc }) => (
+            <li key={q.id} className="card flex items-center gap-1 !py-2.5 !pl-3.5 !pr-1.5">
+              <a href={href("devis", { id: q.id })} className="min-w-0 flex-1 py-0.5">
+                <span className="flex items-baseline gap-2">
+                  <span className="min-w-0 flex-1 truncate font-semibold">{q.client.name || t("editor.titleNew")}</span>
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-primary">{fmt(ttc)} {t("common.currency")}</span>
+                </span>
+                <span className="block truncate text-xs text-muted">{[q.number, new Date(q.date).toLocaleDateString(DATE_LOCALE[locale]), q.project].filter(Boolean).join(" · ")}</span>
               </a>
-              <button type="button" className="btn-secondary !min-h-10 !px-2.5" aria-label={`${t("quotes.duplicate")} ${q.number}`} onClick={() => duplicate(q)}>
-                <Copy size={16} aria-hidden />
+              <button type="button" className="grid size-10 shrink-0 place-items-center rounded-full text-muted active:bg-surface-2" aria-label={`${t("quotes.duplicate")} ${q.number}`} title={t("quotes.duplicate")} onClick={() => duplicate(q)}>
+                <Copy size={17} aria-hidden />
               </button>
-              <button type="button" className="btn-secondary !min-h-10 !px-2.5 text-danger" aria-label={`${t("common.delete")} ${q.number}`} onClick={() => del(q)}>
-                <Trash2 size={16} aria-hidden />
+              <button type="button" className="grid size-10 shrink-0 place-items-center rounded-full text-danger active:bg-danger/10" aria-label={`${t("common.delete")} ${q.number}`} title={t("common.delete")} onClick={() => del(q)}>
+                <Trash2 size={17} aria-hidden />
               </button>
             </li>
           ))}

@@ -79,7 +79,8 @@ export default function AppShell() {
         </button>
         </div>
       </header>
-      <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${screen === "list" ? "pb-40" : "pb-24"}`}>
+      {/* écrans d'un devis (édition, atelier, aperçu) : pas de barre d'onglets, l'éditeur a sa propre barre d'actions en bas */}
+      <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${screen === "list" ? "pb-40" : needsQuote && screen !== "devis" ? "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" : "pb-24"}`}>
         {needsQuote && !quote ? (
           <p className="card">
             {t("editor.notFound")}{" "}
@@ -113,14 +114,14 @@ export default function AppShell() {
       {screen === "list" && <button type="button" onClick={() => go("nouveau")} aria-label={t("nav.new")} title={t("nav.new")} className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-40 grid size-14 place-items-center rounded-full bg-primary text-on-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_24px_-6px_rgb(0_0_0/0.45)] transition-transform active:scale-95 print:hidden">
         <Plus size={28} strokeWidth={2.5} aria-hidden />
       </button>}
-      <nav aria-label={t("nav.main")} className="liquid fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto grid w-[min(20rem,calc(100%-1.5rem))] grid-cols-2 gap-1 rounded-full p-1 print:hidden">
+      {!needsQuote && <nav aria-label={t("nav.main")} className="liquid fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto grid w-[min(20rem,calc(100%-1.5rem))] grid-cols-2 gap-1 rounded-full p-1 print:hidden">
         {tabs.map(({ to, label, Icon, on }) => (
           <a key={to} href={href(to)} aria-current={on ? "page" : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-colors ${on ? "bg-primary/15 text-primary" : "text-muted"}`}>
             <Icon size={20} aria-hidden />
             {label}
           </a>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }

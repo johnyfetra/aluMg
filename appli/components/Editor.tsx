@@ -105,13 +105,6 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
           <ArrowLeft size={18} aria-hidden />
         </button>
         <h1 className="min-w-0 flex-1 truncate text-xl font-bold">{q.number}</h1>
-        <button type="button" className="btn-secondary !min-h-10 !px-2.5" aria-label="PDF" title="PDF" onClick={() => needClient(() => go("apercu", { id: q.id }))}>
-          <Eye size={18} aria-hidden />
-        </button>
-        <button type="button" className="btn-primary !min-h-10" onClick={() => needClient(finish, true)}>
-          <Check size={16} aria-hidden />
-          {t("common.save")}
-        </button>
       </div>
 
       {/* fiche client repliée : seul le nom est obligatoire, il est demandé au moment du PDF ou de la sortie */}
@@ -189,7 +182,7 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
 
       <ServicesEditor services={q.services ?? []} onChange={(services) => setQ((c) => ({ ...c, services }))} prices={settings.servicePrices} t={t} locked={false} />
 
-      <section className="card space-y-2 !p-4" aria-label="Total">
+      <section id="q-total" className="card scroll-mt-20 space-y-2 !p-4" aria-label="Total">
         <p className="text-xs text-muted">{t(q.terms.tva > 0 ? "editor.totalTtc" : "editor.totalPlain")}</p>
         <p className="text-3xl font-bold tabular-nums text-primary">{fmt(sums.ttc)} <span className="text-base font-semibold">{cur}</span></p>
         <dl className="space-y-1.5 border-t border-line pt-2 text-sm">
@@ -233,10 +226,21 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
         </span>
       </a>
 
-      <button type="button" className="btn-primary !min-h-12 w-full" onClick={() => needClient(finish, true)}>
-        <Check size={18} aria-hidden />
-        {t("app.saveQuote")}
-      </button>
+      {/* barre du bas, sous le pouce : total toujours visible, PDF et enregistrement à un geste (remplace la barre d'onglets sur cet écran) */}
+      <div className="liquid fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto flex w-[min(40rem,calc(100%-1rem))] items-center gap-1.5 rounded-full p-1.5 pl-4 print:hidden">
+        <a href="#q-total" onClick={(e) => { e.preventDefault(); document.getElementById("q-total")?.scrollIntoView({ behavior: "smooth" }); }} className="min-w-0 flex-1 leading-tight">
+          <span className="block text-[11px] text-muted">{t(q.terms.tva > 0 ? "editor.totalTtc" : "editor.totalPlain")}</span>
+          <span className="block truncate font-bold tabular-nums text-primary">{fmt(sums.ttc)} {cur}</span>
+        </a>
+        <button type="button" className="btn-secondary !min-h-11 shrink-0 !rounded-full !px-3.5" aria-label={t("app.sharePdf")} onClick={() => needClient(() => go("apercu", { id: q.id }))}>
+          <Eye size={17} aria-hidden />
+          PDF
+        </button>
+        <button type="button" className="btn-primary !min-h-11 shrink-0 !rounded-full !px-4" onClick={() => needClient(finish, true)}>
+          <Check size={17} aria-hidden />
+          {t("common.save")}
+        </button>
+      </div>
 
       {ask && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/35 sm:items-center sm:justify-center" onClick={() => setAsk(null)} onKeyDown={(e) => e.key === "Escape" && setAsk(null)}>
