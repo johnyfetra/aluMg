@@ -334,6 +334,7 @@ export const fr = {
   "pdf.cutGlass": "Vitrages",
   "pdf.cutPanels": "Panneaux pleins",
   "pdf.page": "Page",
+  "pdf.madeWith": "Réalisé avec AluMg",
   "cat.garde-corps": "Garde-corps",
   "cat.cloison": "Cloison vitrée",
   "opening.oscillo": "oscillo-battante",

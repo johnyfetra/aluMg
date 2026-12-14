@@ -24,6 +24,13 @@ function fit(doc: jsPDF, img: string, x: number, y: number, maxW: number, maxH: 
 }
 
 // Construit le PDF (sans le télécharger) : testable sous Node.
+// Logo AluMg (public/brand/mark.svg, cadre 4..28) tracé en vectoriel : net à tout zoom, sans image à charger. x, y : coin haut gauche, size en mm.
+function logoMark(doc: jsPDF, x: number, y: number, size: number) {
+  const u = size / 24;
+  doc.setFillColor(26, 116, 199).rect(x, y, 8 * u, 24 * u, "F").rect(x + 8 * u, y + 16 * u, 16 * u, 8 * u, "F");
+  doc.setFillColor(255, 159, 67).rect(x + 12 * u, y, 12 * u, 12 * u, "F");
+}
+
 export async function buildQuotePdf(q: Quote, s: Settings, t: T, locale: Locale) {
   const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
   const accent = rgb(s.accent);
@@ -265,6 +272,12 @@ export async function buildQuotePdf(q: Quote, s: Settings, t: T, locale: Locale)
     gray();
     doc.text([s.company, s.nif && `NIF ${s.nif}`, s.stat && `STAT ${s.stat}`].filter(Boolean).join("  ·  "), M, 291);
     doc.text(`${t("pdf.page")} ${i}/${pages}`, R, 291, { align: "right" });
+    // mention discrète de l'outil, à gauche du numéro de page, plus pâle que le reste du pied, précédée du logo AluMg
+    const page = doc.getTextWidth(`${t("pdf.page")} ${i}/${pages}`);
+    const made = `${t("pdf.madeWith")}  ·  `;
+    doc.setTextColor(170, 176, 188).setFontSize(6.5).text(made, R - page, 291, { align: "right" });
+    logoMark(doc, R - page - doc.getTextWidth(made) - 3.2, 288.6, 2.5);
+    gray();
   }
 
   return doc;

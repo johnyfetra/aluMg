@@ -59,6 +59,10 @@ describe("modèles de devis : personnalisation cadrée", () => {
     expect(none).not.toMatch(/Total HT|TVA|Total TTC/);
     expect(none).toMatch(/^Total$/m);
   });
+  it("chaque page porte la mention discrète AluMg", async () => {
+    const { text, pages } = await printed(DOC_PRESETS.classique);
+    expect(text.match(/Réalisé avec AluMg/g)?.length).toBe(pages);
+  });
   it("le pied de page libre s'ajoute sans retirer de mention", async () => {
     const { text } = await printed({ footer: "Merci de votre confiance." });
     expect(text).toContain("Merci de votre confiance.");

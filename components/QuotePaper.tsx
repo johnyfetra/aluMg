@@ -233,6 +233,11 @@ export default function QuotePaper({ q, s, t, locale, invoice }: { q: Quote; s: 
           ))}
         </section>
         {st.footer && <p className="whitespace-pre-line border-t border-slate-200 pt-4 text-center text-xs text-slate-500">{st.footer}</p>}
+        {/* même mention discrète que le pied du PDF (lib/pdf.ts) : l'impression depuis l'aperçu la garde aussi */}
+        <p className="flex items-center justify-end gap-1 text-[9px] text-slate-400">
+          <svg viewBox="4 4 24 24" className="size-2.5" aria-hidden><path d="M4 4h8v16h16v8H4z" fill="#1A74C7" /><path d="M16 4h12v12H16z" fill="#FF9F43" /></svg>
+          {t("pdf.madeWith")}
+        </p>
       </div>
     </article>
   );

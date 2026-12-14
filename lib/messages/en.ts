@@ -334,6 +334,7 @@ export const en: Messages = {
   "pdf.cutGlass": "Glass panes",
   "pdf.cutPanels": "Solid panels",
   "pdf.page": "Page",
+  "pdf.madeWith": "Made with AluMg",
   "cat.garde-corps": "Railing",
   "cat.cloison": "Glass partition",
   "opening.oscillo": "tilt-and-turn",

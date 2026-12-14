@@ -336,6 +336,7 @@ export const mg: Messages = {
   "pdf.cutGlass": "Fitaratra",
   "pdf.cutPanels": "Takelaka feno",
   "pdf.page": "Pejy",
+  "pdf.madeWith": "Natao tamin'ny AluMg",
   "cat.garde-corps": "Garde-corps",
   "cat.cloison": "Cloison fitaratra",
   "opening.oscillo": "oscillo-battant",
