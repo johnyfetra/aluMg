@@ -1,6 +1,6 @@
 "use client";
 import { ArrowLeft, Check, ChevronDown, Eye, Plus, Ruler, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ServicesEditor from "@/components/ServicesEditor";
 import { useToast } from "@/components/Toast";
 import { LineCard } from "@/components/quote/LineCard";
@@ -14,6 +14,8 @@ import { totals } from "@/lib/totals";
 import { go, href } from "../lib/route";
 import { useQuotes } from "../lib/store";
 import WorkPicker, { lineOf, patchLine } from "@/components/quote/WorkPicker";
+
+const valid = (l: Line) => lineSchema.safeParse(l).success;
 
 // Éditeur de devis de l'application : client, ouvrages (configuration, 2D/3D, prix et gain), prestations, totaux et gain total.
 // Chaque modification est enregistrée dans le téléphone ; le bouton « Enregistrer » le confirme et ramène à la liste.
@@ -88,11 +90,11 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
   );
   const num = (v: string) => Number(v) || 0;
 
-  const valid = (l: Line) => lineSchema.safeParse(l).success;
-  const live = q.lines.filter(valid);
+  // calculs lourds (plan de coupe, gain) refaits seulement quand les ouvrages ou les conditions changent, pas à chaque lettre du nom du client
+  const live = useMemo(() => q.lines.filter(valid), [q.lines]);
   const sums = totals({ lines: live, terms: q.terms, discount: q.discount, services: q.services });
-  const plan = simulate(live, initSim(settings.market), settings.kerf);
-  const margin = live.length ? quoteMargin({ ...q, lines: live }, marginBasis(settings), plan.allCost) : null;
+  const plan = useMemo(() => simulate(live, initSim(settings.market), settings.kerf), [live, settings]);
+  const margin = useMemo(() => (live.length ? quoteMargin({ lines: live, terms: q.terms, discount: q.discount, services: q.services, status: q.status, lineReviews: q.lineReviews }, marginBasis(settings), plan.allCost) : null), [live, q.terms, q.discount, q.services, q.status, q.lineReviews, settings, plan.allCost]);
   const marks = lineMarks(q.lines);
   const cur = t("common.currency");
 
