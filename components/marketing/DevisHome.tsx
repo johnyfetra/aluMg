@@ -36,8 +36,8 @@ function DownloadButtons() {
   const { locale } = useI18n(); const c = devisCopy[locale];
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <a href={APK} download className="btn-accent !min-h-12 !rounded-full !px-6"><Logo d={ANDROID} />{c.download}</a>
-      <a href={supportUrl(c.iphoneMsg)} target="_blank" rel="noopener" className="btn-secondary !min-h-12 !rounded-full !px-6"><Logo d={APPLE} />{c.iphone}</a>
+      <a href={APK} download className="btn-accent !min-h-12 flex-1 justify-center whitespace-nowrap !rounded-full !px-5 sm:flex-none sm:!px-6"><Logo d={ANDROID} />{c.download}</a>
+      <a href={supportUrl(c.iphoneMsg)} target="_blank" rel="noopener" className="btn-secondary !min-h-12 flex-1 justify-center whitespace-nowrap !rounded-full !px-5 sm:flex-none sm:!px-6"><Logo d={APPLE} />{c.iphone}</a>
     </div>
   );
 }
@@ -45,7 +45,7 @@ function DownloadButtons() {
 // Trois idées en colonnes, sous l'en-tête de section.
 function Points({ items }: { items: [string, string][] }) {
   return (
-    <dl className="mt-12 grid gap-10 sm:grid-cols-3 lg:ml-[calc(25%+0.625rem)]">
+    <dl className="mt-10 grid gap-8 sm:mt-12 md:grid-cols-3 md:gap-6 lg:ml-[calc(25%+0.625rem)] lg:gap-10">
       {items.map(([k, v]) => (
         <div key={k} className="border-t border-ink pt-5"><dt className="text-lg font-semibold">{k}</dt><dd className="mt-2 text-[15px] leading-7 text-muted">{v}</dd></div>
       ))}
@@ -60,21 +60,27 @@ function Demo3D() {
   // three.js (~1 Mo) chargé seulement quand la section approche de l'écran : l'accueil s'ouvre vite même en 3G
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  // téléphone : vue compacte (le canvas capte le doigt, une vue haute empêcherait de faire défiler la page)
+  const [compact, setCompact] = useState(false);
   // ouvrage construit seulement côté navigateur : son identifiant aléatoire (crypto.randomUUID) bloquerait le prérendu de l'accueil
   const line = useMemo(() => (near ? lineOf(work, DEFAULT_SETTINGS) : null), [near, work]);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "600px" });
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      setCompact(matchMedia("(max-width: 639px)").matches);
+      setNear(true);
+    }, { rootMargin: "600px" });
     if (box.current) io.observe(box.current);
     return () => io.disconnect();
   }, []);
   return (
-    <div ref={box} className="mt-12 lg:ml-[calc(25%+0.625rem)]">
+    <div ref={box} className="mt-10 sm:mt-12 lg:ml-[calc(25%+0.625rem)]">
       <div role="group" aria-label={c.threeLabel} className="mb-4 flex flex-wrap gap-2">
         {DEMO_WORKS.map((w) => (
           <button key={w} type="button" aria-pressed={w === work} onClick={() => setWork(w)} className="rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-ink aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary">{workLabel(w, t)}</button>
         ))}
       </div>
-      {line ? <Viewer3DLoader key={work} line={line} /> : <div className="h-[440px] rounded-xl bg-surface-2" aria-hidden />}
+      {line ? <Viewer3DLoader key={work} line={line} compact={compact} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
       <p className="mt-3 text-sm text-muted">{c.threeHint}</p>
     </div>
   );
@@ -136,7 +142,7 @@ export default function DevisHome() {
 
       <section id="telecharger" className="public-container scroll-mt-28 py-20 sm:py-28">
         <SectionHead n="05" label={c.installLabel} title={c.installTitle} />
-        <Reveal as="ol" stagger className="mt-12 grid gap-10 sm:grid-cols-3 lg:ml-[calc(25%+0.625rem)]">
+        <Reveal as="ol" stagger className="mt-10 grid gap-8 sm:mt-12 md:grid-cols-3 md:gap-6 lg:ml-[calc(25%+0.625rem)] lg:gap-10">
           {[[c.s1, c.s1d], [c.s2, c.s2d], [c.s3, c.s3d]].map(([title, desc], i) => (
             <li key={title} className="border-t border-ink pt-5">
               <span className="text-sm tabular-nums text-muted">0{i + 1}</span>
@@ -152,7 +158,7 @@ export default function DevisHome() {
         </div>
       </section>
 
-      <section className="faq public-container pb-20 sm:pb-28" aria-labelledby="faq-title">
+      <section className="faq public-container pb-20 sm:pb-28">
         <SectionHead n="06" label={c.faqLabel} title={c.faqTitle} />
         <div className="mt-12 border-t border-line lg:ml-[calc(25%+0.625rem)]">
           {faq.map(([q, a]) => (
