@@ -392,7 +392,8 @@ export function LineCard({
   // Slides : l'aperçu et les onglets restent collés sous la barre de l'application pendant qu'on règle ; on passe d'une section à l'autre par onglet ou balayage.
   const tabs: Sec[] = clientMode ? ["config", "size", "finish"] : ["config", "size", "finish", "price"];
   const tabTitle: Record<Sec, string> = { config: t("editor.sectionConfig"), size: t("editor.sectionSizePlace"), finish: t("editor.sectionFinish"), price: t("editor.sectionPrice") };
-  const tabShort: Record<Sec, string> = { ...tabTitle, size: t("editor.sectionSize") };
+  // libellés courts : quatre cases tiennent sur la largeur d'un téléphone
+  const tabShort: Record<Sec, string> = { ...tabTitle, config: t("editor.tab.config"), size: t("editor.tab.size") };
   const at = tabs.indexOf(tab);
   const move = (d: number) => setTab(tabs[Math.min(tabs.length - 1, Math.max(0, at + d))]);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -406,7 +407,7 @@ export function LineCard({
         <div className="flex items-center gap-1.5">
           <div role="tablist" aria-label={t("editor.lines")} className="grid min-w-0 flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
             {tabs.map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 min-w-0 rounded-xl px-1 text-[11px] font-semibold leading-tight ${tab === k ? "bg-primary text-on-primary" : "border border-line text-muted hover:text-ink"}`}>
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 min-w-0 rounded-xl px-1 text-[11px] font-semibold leading-tight [overflow-wrap:anywhere] ${tab === k ? "bg-primary text-on-primary" : "border border-line text-muted hover:text-ink"}`}>
                 {tabShort[k]}
               </button>
             ))}

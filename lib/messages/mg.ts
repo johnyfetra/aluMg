@@ -895,6 +895,8 @@ export const mg: Messages = {
   "editor.sectionSize": "Refy",
   "editor.sectionFinish": "Famaranana",
   "editor.sectionPrice": "Vidiny",
+  "editor.tab.config": "Rafitra",
+  "editor.tab.size": "Refy",
   "editor.leafConfig": "Vavahady (kaody sy andraikitra)",
   "editor.shortcuts": "Fanamorana haingana",
   "editor.mark": "Kaody",

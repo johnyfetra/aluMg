@@ -893,6 +893,8 @@ export const en: Messages = {
   "editor.sectionSize": "Dimensions",
   "editor.sectionFinish": "Finishes",
   "editor.sectionPrice": "Price",
+  "editor.tab.config": "Setup",
+  "editor.tab.size": "Size",
   "editor.leafConfig": "Leaves (mark and function)",
   "editor.shortcuts": "Shortcuts",
   "editor.mark": "Mark",

@@ -893,6 +893,8 @@ export const fr = {
   "editor.sectionSize": "Dimensions",
   "editor.sectionFinish": "Finitions",
   "editor.sectionPrice": "Prix",
+  "editor.tab.config": "Config",
+  "editor.tab.size": "Mesures",
   "editor.leafConfig": "Vantaux (repère et fonction)",
   "editor.shortcuts": "Raccourcis",
   "editor.mark": "Repère",
