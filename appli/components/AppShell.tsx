@@ -9,6 +9,7 @@ import { go, href, useRoute } from "../lib/route";
 import { useQuotes, useSettings } from "../lib/store";
 import { refreshAccount, useAccount, WEB_HOME } from "../lib/account";
 import { refreshLicence, seeNow } from "../lib/licence";
+import { appReady, checkUpdate } from "../lib/update";
 import Editor from "./Editor";
 import Preview from "./Preview";
 import QuoteList, { blankQuote } from "./QuoteList";
@@ -40,8 +41,10 @@ export default function AppShell() {
     if (native) window.print = () => native.print(document.title);
   }, []);
   // compte et licence relus à l'ouverture et à chaque retour du réseau (données mobiles, Wi-Fi) ; hors ligne, le dernier contrôle reste valable
+  // et nouvelle version du contenu téléchargée en arrière-plan (lib/update.ts)
   useEffect(() => {
-    const check = () => void Promise.all([refreshAccount(), refreshLicence()]);
+    appReady();
+    const check = () => void Promise.all([refreshAccount(), refreshLicence(), checkUpdate()]);
     seeNow();
     check();
     window.addEventListener("online", check);
