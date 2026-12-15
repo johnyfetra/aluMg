@@ -285,23 +285,23 @@ export function LineCard({
   );
   const toggles = (
           <div role="group" aria-label={t("editor.preview")} className={`flex gap-0.5 rounded-full border border-line p-0.5 ${slides ? "min-w-0 flex-1 [&>button]:flex-1 [&>button]:justify-center [&>button]:whitespace-nowrap" : ""}`}>
-            <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")} className={`flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium ${view === "2d" ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
+            <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")} className={`flex min-h-9 items-center gap-1 rounded-full px-2.5 text-xs font-medium ${view === "2d" ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
               <ImageIcon size={13} aria-hidden />
               {t("viewer.show2d")}
             </button>
-            <button type="button" aria-pressed={view === "3d"} disabled={!valid} onClick={() => setView("3d")} className={`flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium disabled:opacity-50 ${view === "3d" ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
+            <button type="button" aria-pressed={view === "3d"} disabled={!valid} onClick={() => setView("3d")} className={`flex min-h-9 items-center gap-1 rounded-full px-2.5 text-xs font-medium disabled:opacity-50 ${view === "3d" ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
               <Box size={13} aria-hidden />
               {t("viewer.show3d")}
             </button>
             {(cat === "fenetre" || cat === "porte") && (
-              <button type="button" aria-pressed={view === "section"} disabled={!valid} onClick={() => setView("section")} className={`flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium disabled:opacity-50 ${view === "section" ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
+              <button type="button" aria-pressed={view === "section"} disabled={!valid} onClick={() => setView("section")} className={`flex min-h-9 items-center gap-1 rounded-full px-2.5 text-xs font-medium disabled:opacity-50 ${view === "section" ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
                 <Ruler size={13} aria-hidden />
                 {t("viewer.showSection")}
               </button>
             )}
           </div>
   );
-  const ICON_BTN = "grid size-8 shrink-0 place-items-center rounded-full border border-line text-muted hover:bg-surface-2 hover:text-ink";
+  const ICON_BTN = "grid size-10 shrink-0 place-items-center rounded-full border border-line text-muted hover:bg-surface-2 hover:text-ink";
   // big : plein écran, l'illustration prend toute la place disponible
   const stage = (big: boolean) =>
     view === "section" && valid && (cat === "fenetre" || cat === "porte") ? (
@@ -400,13 +400,13 @@ export function LineCard({
     <SecCtx.Provider value={sec}>
       <div className="min-w-0 space-y-3">
         {/* aperçu et titres des sections restent collés en haut : on voit toujours où l'on est et on change de section sans remonter */}
-        <div className="sticky top-[calc(var(--head,3.4rem)+env(safe-area-inset-top))] liquid z-10 -mx-3 -mt-3 space-y-2 !rounded-none border-x-0 border-t-0 px-3 pb-2 pt-2.5">
+        <div className="sticky top-[calc(var(--head,3.4rem)+env(safe-area-inset-top))] liquid z-10 -mx-3 -mt-3 space-y-2.5 !rounded-none border-x-0 border-t-0 px-3 pb-2.5 pt-2.5">
         {!mini && preview}
-        {/* sections sur une ligne ; le chevron replie l'aperçu pour laisser la place aux réglages */}
+        {/* une case par section, 40 px au doigt, libellé entier (deux lignes sur petit écran) ; le chevron replie l'aperçu pour laisser la place aux réglages */}
         <div className="flex items-center gap-1.5">
-          <div role="tablist" aria-label={t("editor.lines")} className="grid min-w-0 flex-1 gap-0.5 rounded-full border border-line p-0.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+          <div role="tablist" aria-label={t("editor.lines")} className="grid min-w-0 flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
             {tabs.map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-8 min-w-0 truncate rounded-full px-1.5 text-xs font-semibold ${tab === k ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-10 min-w-0 rounded-xl px-1 text-[11px] font-semibold leading-tight ${tab === k ? "bg-primary text-on-primary" : "border border-line text-muted hover:text-ink"}`}>
                 {tabShort[k]}
               </button>
             ))}
