@@ -51,6 +51,13 @@ export default function AppShell() {
     return () => window.removeEventListener("online", check);
   }, []);
   if (!settings || !quotes || saved === undefined) return <Splash />; // prérendu
+  // connexion obligatoire une seule fois (internet requis) ; ensuite le compte est gardé dans le téléphone et l'app marche hors ligne
+  if (saved === null)
+    return (
+      <main className="mx-auto min-h-dvh w-full max-w-3xl px-2.5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1rem)]">
+        <Login settings={settings} />
+      </main>
+    );
   // le devis n'est créé qu'une fois l'ouvrage choisi : pas de devis vide laissé dans la liste
   const create = async (w: WorkType) => {
     if (!(await gate())) return;

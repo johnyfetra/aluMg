@@ -2,7 +2,7 @@
 
 Application Android **hors ligne** : devis, vue 3D, PDF personnalisé et partagé, gain par ouvrage et total, besoin en profilés, bon de commande et plan de coupe, prix au m² ou au mètre linéaire par type d'ouvrage, français et anglais, thème clair et sombre.
 
-Accès : l'application marche **sans compte et sans connexion**, gratuite et sans limite, tant que l'interrupteur « Licence de l'application AluMg Devis » du tableau de bord `/admin` est éteint (table `site_config`, clé `app_licence`).
+Accès : connexion au compte AluMg menuisier demandée **une seule fois**, au premier lancement (il faut internet ; jeton valable 365 jours, gardé dans le téléphone). Ensuite l'application marche **sans connexion**, gratuite et sans limite, tant que l'interrupteur « Licence de l'application AluMg Devis » du tableau de bord `/admin` est éteint (table `site_config`, clé `app_licence`).
 Allumé : dès que le téléphone a du réseau (ouverture, retour des données mobiles), l'app interroge `POST /api/app/licence` ; l'essai d'**un mois** (30 jours) de ce téléphone commence (date tenue par le serveur, `lib/app-trial.ts`), l'app prévient une fois puis affiche les jours restants. Essai fini : les devis existants restent consultables et partageables, la création demande l'abonnement payé sur le site (`/abonnement`, `users.paid_until`), rattaché en se connectant au compte dans Réglages (`lib/account.ts`, routes `/api/app/login` et `/api/app/me`). Logique côté app : `lib/licence.ts`. Contact : message à l'équipe (compte connecté, lu dans `/admin/messages-site`), Messenger, WhatsApp.
 
 - Export statique de Next.js (`output: "export"`), qui réutilise `lib/` et `components/` du site (racine Turbopack = dépôt).

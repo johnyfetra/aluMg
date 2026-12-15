@@ -6,13 +6,14 @@ import { Field } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import type { Settings } from "@/lib/model";
 import { fillCompany, login, WEB_SIGNUP } from "../lib/account";
-import { go, href } from "../lib/route";
+import { go } from "../lib/route";
 import { useSettings } from "../lib/store";
 import { SUPPORT_PHONE_DISPLAY, supportUrl } from "@/lib/support";
 
 const ERRORS = ["invalid_credentials", "not_menuisier", "suspended", "rate_limited", "offline"] as const;
 
-// Connexion facultative au compte AluMg (depuis les réglages) : elle rattache l'abonnement payé sur le site. Les devis du téléphone sont gardés.
+// Connexion au compte AluMg menuisier, demandée une seule fois au premier lancement (il faut internet) ; ensuite tout marche hors ligne.
+// Elle rattache aussi l'abonnement payé sur le site. Les devis du téléphone sont gardés.
 // Pas encore de compte : l'inscription s'ouvre sur le site, puis le menuisier revient se connecter ici.
 export default function Login({ settings }: { settings: Settings }) {
   const { t } = useI18n();
@@ -31,7 +32,7 @@ export default function Login({ settings }: { settings: Settings }) {
       try {
         save(fillCompany(settings, account)); // entête des devis préremplie avec le compte
       } catch {} // stockage plein : la connexion reste valable, l'entête se remplit à la main
-      go("reglages", { tab: "app" });
+      go("list");
     } catch (err) {
       const code = err instanceof Error ? err.message : "";
       setError(t(`app.login.err.${ERRORS.find((x) => x === code) ?? "offline"}`));
@@ -42,7 +43,6 @@ export default function Login({ settings }: { settings: Settings }) {
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 py-4">
-      <a href={href("reglages", { tab: "app" })} className="self-start text-sm text-muted">{t("common.back")}</a>
       <div className="flex flex-col items-center gap-3 text-center">
         <LogoMark size={44} />
         <h1 className="text-2xl font-bold">{t("app.login.title")}</h1>
