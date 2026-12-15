@@ -400,9 +400,9 @@ export function LineCard({
   const slidesBody = (
     <SecCtx.Provider value={sec}>
       <div className="min-w-0 space-y-3">
-        {/* aperçu et titres des sections restent collés en haut : on voit toujours où l'on est et on change de section sans remonter */}
-        <div className="sticky top-[calc(var(--head,3.4rem)+env(safe-area-inset-top))] liquid z-10 -mx-3 -mt-3 space-y-2.5 !rounded-none border-x-0 border-t-0 px-3 pb-2.5 pt-2.5">
+        {/* l'aperçu défile avec la page (on le remonte pour voir tout le détail de la section) ; seuls les onglets restent collés en haut */}
         {!mini && preview}
+        <div className="sticky top-[calc(var(--head,3.4rem)+env(safe-area-inset-top))] liquid z-10 -mx-3 !rounded-none border-x-0 border-t-0 px-3 py-2">
         {/* une case par section, 40 px au doigt, libellé entier (deux lignes sur petit écran) ; le chevron replie l'aperçu pour laisser la place aux réglages */}
         <div className="flex items-center gap-1.5">
           <div role="tablist" aria-label={t("editor.lines")} className="grid min-w-0 flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
