@@ -18,6 +18,12 @@ Allumé : dès que le téléphone a du réseau (ouverture, retour des données m
 Copie l'APK et son empreinte dans `public/downloads/` (page `/telecharger` du site). Développement dans un navigateur : `./node_modules/.bin/next dev appli` depuis la racine.
 À chaque version diffusée, augmenter `versionCode` et `versionName` dans `android/app/build.gradle`.
 
+## Mise à jour automatique (sans nouvel APK)
+
+    cd appli && ./publish-update.sh
+
+Zippe l'export dans `public/downloads/appli/` et écrit `latest.json` ; une fois le site déployé, chaque téléphone connecté télécharge le contenu en arrière-plan (`lib/update.ts`, plugin `@capgo/capacitor-updater` en mode manuel, sans service Capgo) et l'active au prochain lancement. Somme SHA-256 vérifiée ; un contenu qui ne démarre pas est annulé. Un changement natif (MainActivity, plugin) demande encore un APK : relever alors `MIN_NATIVE` dans le script. Les APK antérieurs à la 1.12 n'ont pas le plugin : une dernière installation manuelle est nécessaire.
+
 ## Version iOS
 
 Projet Xcode dans `ios/` (Capacitor 6, paquets Swift : ni CocoaPods ni `pod install`). Même identifiant `mg.alumg.devis`, iOS 16.4 minimum (Tailwind v4 demande Safari 16.4), version alignée sur Android (`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` dans `ios/App/App.xcodeproj/project.pbxproj`).

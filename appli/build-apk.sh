@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 [ -f ../mobile/keystore.properties ] || { echo "mobile/keystore.properties introuvable : la version signée ne peut pas être construite" >&2; exit 1; }
-(cd .. && ./node_modules/.bin/next build appli)
+# même version de contenu dans l'APK et sur le site : le téléphone ne retélécharge pas ce qu'il a déjà
+./publish-update.sh
 npx cap sync android
 (cd android && ./gradlew --no-daemon assembleRelease)
 # servi par le site (page /telecharger), avec son empreinte
