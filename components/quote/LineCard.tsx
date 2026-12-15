@@ -1,7 +1,8 @@
 "use client";
 import { FinishSwatch, GlassSwatch } from "../Swatch";
-import { Box, CheckCircle2, ChevronDown, Copy, MessageSquareWarning, PauseCircle, Minus, Plus, Image as ImageIcon, Ruler, Trash2 } from "lucide-react";
+import { Box, CheckCircle2, ChevronDown, Copy, MessageSquareWarning, PauseCircle, Maximize2, Minus, Plus, Image as ImageIcon, Ruler, Trash2, X } from "lucide-react";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import LineComments from "../LineComments";
 import Viewer3DLoader from "../Viewer3DLoader";
 import InfoTip, { type HelpTerm } from "../InfoTip";
@@ -44,6 +45,8 @@ export function LineCard({
   slides?: boolean; // téléphone (application locale) : aperçu fixé en haut, une section de réglages à la fois, au doigt
 }) {
   const [view, setView] = useState<"2d" | "3d" | "section">("2d");
+  const [full, setFull] = useState(false); // illustration en plein écran
+  const [mini, setMini] = useState(false); // téléphone : aperçu replié, plus de place pour la section en cours
   // toutes les sections sont visibles et repliables ; seule « Configuration » est ouverte au départ (le reste se déplie à la demande)
   const [shut, setShut] = useState<Set<Sec>>(() => new Set<Sec>(["size", "finish", "price"]));
   const [tab, setTab] = useState<Sec>("config");
@@ -280,12 +283,8 @@ export function LineCard({
             <p className="text-xs text-muted">{t("editor.unitHint")}</p>
           </Panel>
   );
-  const preview = (
-        <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          {/* téléphone : pas de titre, les trois vues prennent toute la largeur */}
-          {!slides && <p className="text-xs text-muted">{view === "3d" ? t("viewer.title") : t("editor.preview")}</p>}
-          <div role="group" aria-label={t("editor.preview")} className={`flex gap-0.5 rounded-full border border-line p-0.5 ${slides ? "w-full [&>button]:flex-1 [&>button]:justify-center [&>button]:whitespace-nowrap" : ""}`}>
+  const toggles = (
+          <div role="group" aria-label={t("editor.preview")} className={`flex gap-0.5 rounded-full border border-line p-0.5 ${slides ? "min-w-0 flex-1 [&>button]:flex-1 [&>button]:justify-center [&>button]:whitespace-nowrap" : ""}`}>
             <button type="button" aria-pressed={view === "2d"} onClick={() => setView("2d")} className={`flex min-h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium ${view === "2d" ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
               <ImageIcon size={13} aria-hidden />
               {t("viewer.show2d")}
@@ -301,16 +300,46 @@ export function LineCard({
               </button>
             )}
           </div>
+  );
+  const ICON_BTN = "grid size-8 shrink-0 place-items-center rounded-full border border-line text-muted hover:bg-surface-2 hover:text-ink";
+  // big : plein écran, l'illustration prend toute la place disponible
+  const stage = (big: boolean) =>
+    view === "section" && valid && (cat === "fenetre" || cat === "porte") ? (
+      <div className={big ? "h-full overflow-auto rounded-xl bg-white [&_svg]:h-full [&_svg]:w-full" : ""}><SectionView line={l} /></div>
+    ) : view === "3d" && valid ? (
+      <Viewer3DLoader line={l} compact={slides || big} height={big ? "calc(100dvh - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))" : undefined} />
+    ) : sk ? (
+      <div role="img" aria-label={`${lineTitle(l, t)} ${l.width} × ${l.height} mm`} className={`flex justify-center rounded-xl bg-white p-2 ${big ? "h-full [&>svg]:h-full [&>svg]:w-full" : slides ? "[&>svg]:h-[18vh] [&>svg]:w-auto" : ""}`} dangerouslySetInnerHTML={{ __html: sk.svg }} />
+    ) : (
+      <div className="h-44 rounded-xl bg-surface-2" />
+    );
+  const preview = (
+        <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          {/* téléphone : pas de titre, les trois vues prennent toute la largeur */}
+          {!slides && <p className="text-xs text-muted">{view === "3d" ? t("viewer.title") : t("editor.preview")}</p>}
+          <div className={`flex items-center gap-1.5 ${slides ? "w-full" : ""}`}>
+            {toggles}
+            <button type="button" className={ICON_BTN} onClick={() => setFull(true)} aria-label={t("viewer.fullscreen")} data-tooltip={t("viewer.fullscreen")}>
+              <Maximize2 size={14} aria-hidden />
+            </button>
+          </div>
         </div>
-        {view === "section" && valid && (cat === "fenetre" || cat === "porte") ? (
-          <SectionView line={l} />
-        ) : view === "3d" && valid ? (
-          <Viewer3DLoader line={l} compact={slides} />
-        ) : sk ? (
-          <div role="img" aria-label={`${lineTitle(l, t)} ${l.width} × ${l.height} mm`} className={`flex justify-center rounded-xl bg-white p-2 ${slides ? "[&>svg]:h-[18vh] [&>svg]:w-auto" : ""}`} dangerouslySetInnerHTML={{ __html: sk.svg }} />
-        ) : (
-          <div className="h-44 rounded-xl bg-surface-2" />
-        )}
+        {stage(false)}
+        {full &&
+          // portail : le bandeau collant (flou d'arrière-plan) piégerait un « fixed » à l'intérieur
+          createPortal(
+            <div role="dialog" aria-modal="true" aria-label={t("editor.preview")} onKeyDown={(e) => e.key === "Escape" && setFull(false)} className="fixed inset-0 z-[150] flex flex-col gap-2 bg-bg p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-center gap-1.5">
+                <div className="flex min-w-0 flex-1 [&>div]:w-full [&>div>button]:flex-1 [&>div>button]:justify-center">{toggles}</div>
+                <button type="button" autoFocus className={ICON_BTN} onClick={() => setFull(false)} aria-label={t("viewer.close")}>
+                  <X size={16} aria-hidden />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1">{stage(true)}</div>
+            </div>,
+            document.body,
+          )}
         </div>
   );
   const actions = (
@@ -363,6 +392,7 @@ export function LineCard({
   // Slides : l'aperçu et les onglets restent collés sous la barre de l'application pendant qu'on règle ; on passe d'une section à l'autre par onglet ou balayage.
   const tabs: Sec[] = clientMode ? ["config", "size", "finish"] : ["config", "size", "finish", "price"];
   const tabTitle: Record<Sec, string> = { config: t("editor.sectionConfig"), size: t("editor.sectionSizePlace"), finish: t("editor.sectionFinish"), price: t("editor.sectionPrice") };
+  const tabShort: Record<Sec, string> = { ...tabTitle, size: t("editor.sectionSize") };
   const at = tabs.indexOf(tab);
   const move = (d: number) => setTab(tabs[Math.min(tabs.length - 1, Math.max(0, at + d))]);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -371,15 +401,19 @@ export function LineCard({
       <div className="min-w-0 space-y-3">
         {/* aperçu et titres des sections restent collés en haut : on voit toujours où l'on est et on change de section sans remonter */}
         <div className="sticky top-[calc(var(--head,3.4rem)+env(safe-area-inset-top))] liquid z-10 -mx-3 -mt-3 space-y-2 !rounded-none border-x-0 border-t-0 px-3 pb-2 pt-2.5">
-        {preview}
-        {/* une colonne par section : tout reste visible sur un téléphone, rien ne déborde */}
-        <div role="tablist" aria-label={t("editor.lines")} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-          {tabs.map((k, i) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center text-[11px] font-semibold leading-tight ${tab === k ? "bg-primary text-on-primary" : "border border-line text-muted"}`}>
-              <span className={`grid size-5 place-items-center rounded-full text-[11px] ${tab === k ? "bg-on-primary/20" : "bg-surface-2"}`}>{i + 1}</span>
-              {tabTitle[k]}
-            </button>
-          ))}
+        {!mini && preview}
+        {/* sections sur une ligne ; le chevron replie l'aperçu pour laisser la place aux réglages */}
+        <div className="flex items-center gap-1.5">
+          <div role="tablist" aria-label={t("editor.lines")} className="grid min-w-0 flex-1 gap-0.5 rounded-full border border-line p-0.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+            {tabs.map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-8 min-w-0 truncate rounded-full px-1.5 text-xs font-semibold ${tab === k ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
+                {tabShort[k]}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={ICON_BTN} aria-expanded={!mini} onClick={() => setMini((m) => !m)} aria-label={t(mini ? "editor.previewShow" : "editor.previewHide")}>
+            <ChevronDown size={16} aria-hidden className={`transition-transform ${mini ? "" : "rotate-180"}`} />
+          </button>
         </div>
         </div>
         <div
