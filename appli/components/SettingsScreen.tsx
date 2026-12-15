@@ -15,6 +15,7 @@ import { logout, useAccount } from "../lib/account";
 import { href } from "../lib/route";
 import { useSettings } from "../lib/store";
 import Community from "./Community";
+import UpdatePanel from "./UpdatePanel";
 
 const TABS = ["company", "prices", "suppliers", "pdf", "app"] as const;
 type Tab = (typeof TABS)[number];
@@ -220,6 +221,7 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
           <Community />
         </section>
       )}
+      {tab === "app" && <UpdatePanel />}
     </div>
   );
 }
