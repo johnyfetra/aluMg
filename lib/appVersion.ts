@@ -13,3 +13,11 @@ export const updateAvailable = (ua: string) => {
   const v = installedAppVersion(ua);
   return v !== null && v < ANDROID_APP.versionCode;
 };
+
+// Système du visiteur, pour ne proposer que le téléchargement qui lui sert. iPadOS se présente comme un Mac : on le reconnaît à l'écran tactile.
+// null : ordinateur ou système inconnu (les deux boutons restent).
+export function mobileOs(ua: string, touchPoints = 0): "android" | "ios" | null {
+  if (/Android/i.test(ua)) return "android";
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return "ios";
+  return null;
+}

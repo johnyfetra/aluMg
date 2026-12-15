@@ -1,8 +1,9 @@
 "use client";
 import { ArrowRight, ChevronDown, MessageCircle } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Viewer3DLoader from "@/components/Viewer3DLoader";
 import { lineOf, workLabel } from "@/components/quote/WorkPicker";
+import { mobileOs } from "@/lib/appVersion";
 import { useI18n } from "@/lib/i18n";
 import { devisCopy } from "@/lib/marketing-devis";
 import { DEFAULT_SETTINGS, type WorkType } from "@/lib/model";
@@ -38,12 +39,16 @@ const APPLE = "M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4
 const Logo = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor" aria-hidden><path d={d} /></svg>;
 
 // Android : l'APK du site. iPhone : pas encore publié, le bouton demande à être prévenu sur WhatsApp.
+// Téléphone reconnu : seul son bouton reste ; ordinateur (et prérendu) : les deux.
+const noop = () => () => {};
+const useOs = () => useSyncExternalStore(noop, () => mobileOs(navigator.userAgent, navigator.maxTouchPoints), () => null);
 function DownloadButtons() {
   const { locale } = useI18n(); const c = devisCopy[locale];
+  const os = useOs();
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <a href={APK} download className="btn-accent !min-h-12 flex-1 justify-center whitespace-nowrap !rounded-full !px-5 sm:flex-none sm:!px-6"><Logo d={ANDROID} />{c.download}</a>
-      <a href={supportUrl(c.iphoneMsg)} target="_blank" rel="noopener" className="btn-secondary !min-h-12 flex-1 justify-center whitespace-nowrap !rounded-full !px-5 sm:flex-none sm:!px-6"><Logo d={APPLE} />{c.iphone}</a>
+      {os !== "ios" && <a href={APK} download className="btn-accent !min-h-12 flex-1 justify-center whitespace-nowrap !rounded-full !px-5 sm:flex-none sm:!px-6"><Logo d={ANDROID} />{c.download}</a>}
+      {os !== "android" && <a href={supportUrl(c.iphoneMsg)} target="_blank" rel="noopener" className="btn-secondary !min-h-12 flex-1 justify-center whitespace-nowrap !rounded-full !px-5 sm:flex-none sm:!px-6"><Logo d={APPLE} />{c.iphone}</a>}
     </div>
   );
 }
@@ -101,6 +106,7 @@ function Demo3D() {
 
 export default function DevisHome() {
   const { t, locale } = useI18n(); const c = devisCopy[locale];
+  const ios = useOs() === "ios"; // l'APK ne sert à rien sur iPhone : ni sa version ni son empreinte
   const faq = [[c.q1, c.a1], [c.q2, c.a2], [c.q3, c.a3], [c.q4, c.a4]];
   return (
     <div className="home overflow-x-clip">
@@ -116,7 +122,7 @@ export default function DevisHome() {
             <p className="max-w-md leading-7 text-muted">{c.intro}</p>
             <div className="mt-7"><DownloadButtons /></div>
             <a href="#3d" className="mt-4 inline-flex items-center gap-1.5 font-semibold text-ink underline-offset-4 hover:underline">{c.see3d}<ArrowRight size={16} aria-hidden /></a>
-            <p className="mt-3 text-sm text-muted">{c.meta}</p>
+            {!ios && <p className="mt-3 text-sm text-muted">{c.meta}</p>}
           </div>
         </div>
         <figure className="mt-12 sm:mt-16">
@@ -173,8 +179,8 @@ export default function DevisHome() {
         </Reveal>
         <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 lg:ml-[calc(25%+0.625rem)]">
           <DownloadButtons />
-          <span className="text-sm text-muted">{c.meta}</span>
-          <a href={`${APK}.sha256`} className="text-xs text-muted underline underline-offset-2 hover:text-ink">{c.hash}</a>
+          {!ios && <span className="text-sm text-muted">{c.meta}</span>}
+          {!ios && <a href={`${APK}.sha256`} className="text-xs text-muted underline underline-offset-2 hover:text-ink">{c.hash}</a>}
         </div>
       </section>
 
