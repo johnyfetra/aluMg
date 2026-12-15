@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
-import AndroidDownload from "@/components/marketing/AndroidDownload";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Application Android · AluMg", description: "Téléchargez l’application AluMg pour Android : vos devis, messages et notifications, compatible avec les anciens téléphones (Android 5.1 et plus)." };
-export default function DownloadPage() { return <AndroidDownload />; }
+// Pour l'instant, seule l'application AluMg Devis est proposée (accueil, section « Télécharger ») ; la page de l'app en ligne (AndroidDownload) reste de côté.
+export default function DownloadPage() {
+  redirect("/#telecharger");
+}
