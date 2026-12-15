@@ -7,7 +7,7 @@ import { setTheme, useTheme } from "@/lib/theme";
 import type { WorkType } from "@/lib/model";
 import { go, href, useRoute } from "../lib/route";
 import { useQuotes, useSettings } from "../lib/store";
-import { refreshAccount, useAccount, WEB_HOME } from "../lib/account";
+import { refreshAccount, useAccount } from "../lib/account";
 import { refreshLicence, seeNow } from "../lib/licence";
 import { appReady, checkUpdate } from "../lib/update";
 import Editor from "./Editor";
@@ -79,7 +79,8 @@ export default function AppShell() {
     <div className="flex min-h-dvh flex-col" style={{ "--head": "3.5rem" } as React.CSSProperties}>
       <header className="sticky top-0 z-30 px-2 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] print:hidden">
         <div className="liquid flex h-11 items-center gap-2 rounded-full pl-3 pr-1.5">
-        <a href={WEB_HOME} target="_blank" rel="noopener" className="flex min-w-0 items-center gap-2">
+        {/* logo : retour à l'accueil de l'app (liste des devis) */}
+        <a href={href("list")} className="flex min-w-0 items-center gap-2">
           <LogoMark size={19} />
           <span className="truncate text-sm font-bold">AluMg <span className="font-medium text-muted">Devis</span></span>
         </a>
