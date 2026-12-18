@@ -459,14 +459,57 @@ aside :focus-visible {
 }
 #h-port, #h-about, #h-rev { scroll-margin-top: 10rem; }
 
-/* Barre de navigation flottante en verre dépoli : flou, saturation et reflet en haut, comme une vitre posée sur la page. */
-.glass-nav {
-  background: color-mix(in srgb, var(--surface) 64%, transparent);
+/* Barre de la vitrine : vitre dépolie resserrée (état par défaut, et seul état sans animations liées au défilement).
+   Avec elles, en haut de page la barre est pleine largeur et transparente, puis se resserre en vitre sur les 140 premiers pixels. */
+.pub-nav {
+  max-width: 74rem;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(1.7);
   backdrop-filter: blur(24px) saturate(1.7);
-  border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.1), 0 20px 50px -20px rgb(0 0 0 / 0.5);
+  border: 1px solid var(--liquid-edge);
+  box-shadow: inset 0 1px 0 var(--liquid-hi), inset 0 -1px 0 var(--liquid-lo), var(--liquid-shadow);
 }
+.pub-progress { display: none; }
+@keyframes nav-settle {
+  from { max-width: 86rem; background-color: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@supports (animation-timeline: scroll()) {
+  .pub-nav { animation: nav-settle linear both; animation-timeline: scroll(root); animation-range: 0 140px; }
+  .pub-progress { display: block; position: absolute; inset-inline: 2rem; bottom: -1px; height: 2px; background: var(--accent); clip-path: polygon(0 0, 100% 0, calc(100% - 2px) 100%, 2px 100%); transform-origin: left; animation: nav-progress linear both; animation-timeline: scroll(root); }
+}
+@media (prefers-reduced-transparency: reduce) { .pub-nav { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* Rails de la barre (liens, langue + thème) : une glissière creuse, comme le dormant d'un coulissant. */
+.rail { position: relative; display: flex; align-items: center; padding: 0.25rem; border-radius: 9999px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 2px rgb(11 42 77 / 0.06); }
+/* Vantail d'un rail : glisse d'une position à l'autre avec la courbe d'atelier ; coupe d'onglet orange dessous. */
+.rail-sash {
+  position: absolute; left: 0; top: 0.25rem; bottom: 0.25rem; border-radius: 9999px;
+  background: var(--surface); box-shadow: 0 1px 2px rgb(11 42 77 / 0.12), 0 4px 12px -4px rgb(11 42 77 / 0.18);
+  transition: transform 0.55s var(--ease-slide), width 0.55s var(--ease-slide), opacity 0.25s ease;
+}
+.rail-sash::after { content: ""; position: absolute; inset-inline: 30%; bottom: 0; height: 2px; background: var(--accent); clip-path: polygon(0 0, 100% 0, calc(100% - 2px) 100%, 2px 100%); }
+[data-theme="dark"] .rail-sash { background: color-mix(in srgb, var(--surface) 70%, white 8%); }
+/* Thème : soleil et lune superposés, l'un pivote et s'efface quand l'autre arrive. */
+.theme-btn { position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; color: var(--muted); transition: color 0.2s, background-color 0.2s; }
+.theme-btn:hover { color: var(--text); background: var(--surface); }
+.theme-btn svg { grid-area: 1 / 1; transition: transform 0.5s var(--ease-slide), opacity 0.3s ease; }
+.theme-sun { opacity: 0; transform: rotate(-90deg) scale(0.4); }
+[data-theme="dark"] .theme-sun { opacity: 1; transform: none; }
+[data-theme="dark"] .theme-moon { opacity: 0; transform: rotate(90deg) scale(0.4); }
+/* Appel à l'action de la barre : pilule orange, la flèche dans une pastille sombre qui pivote vers l'avant au survol. */
+.cta-pill {
+  align-items: center; gap: 0.75rem; height: 2.75rem; padding-inline: 1.25rem 0.3125rem; border-radius: 9999px; white-space: nowrap;
+  background: var(--accent); color: var(--on-accent); font-size: 0.875rem; font-weight: 600; letter-spacing: -0.005em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 22px -12px color-mix(in srgb, var(--accent) 60%, transparent);
+  transition: box-shadow 0.3s var(--ease-out), transform 0.2s var(--ease-out), filter 0.2s;
+}
+.cta-pill:hover { filter: brightness(1.04); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 28px -10px color-mix(in srgb, var(--accent) 75%, transparent); }
+.cta-pill:active { transform: scale(0.98); }
+.cta-pill.is-primary { --accent: var(--primary); --on-accent: var(--on-primary); }
+.cta-knob { display: grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: 9999px; background: var(--on-accent); color: var(--accent); transition: transform 0.45s var(--ease-slide); }
+.cta-pill:hover .cta-knob, .cta-pill:focus-visible .cta-knob { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .rail-sash, .theme-btn svg, .cta-knob { transition: none; } }
+
 /* Verre liquide (couche de navigation et de contrôle, jamais le contenu) : vitre translucide qui laisse passer la page floutée,
    liseré lumineux en haut, ombre douce. `.liquid-strong` : plus opaque, pour les fenêtres posées sur du texte. */
 .liquid, .liquid-strong {
@@ -497,12 +540,6 @@ aside :focus-visible {
 @media (prefers-reduced-transparency: reduce) {
   .liquid, .liquid-strong { --liquid-tint: 100%; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-/* Onglet actif : une coupe d'onglet, le biseau à 45° d'un assemblage de profilés ; au survol, la coupe se dessine à moitié. */
-.nav-link::after { content: ""; position: absolute; inset-inline: 1rem; bottom: 3px; height: 3px; background: var(--muted); opacity: 0.55; clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 3px 100%); transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--ease-out); }
-.nav-link:hover::after { transform: scaleX(0.5); }
-.nav-link[aria-current="page"]::after { background: var(--accent); opacity: 1; transform: scaleX(1); }
-@media (prefers-reduced-motion: reduce) { .nav-link::after { transition: none; } }
-
 /* Fond des conversations : une trame discrète d'outils et d'ouvrages de menuiserie (fenêtre, équerre, mètre, profilé…), comme le papier peint d'une messagerie. */
 .chat-bg { background-image: url(/brand/chat-pattern-light.svg); background-size: 640px; }
 [data-theme="dark"] .chat-bg { background-image: url(/brand/chat-pattern-dark.svg); }
