@@ -317,7 +317,7 @@ export function LineCard({
     view === "section" && valid && (cat === "fenetre" || cat === "porte") ? (
       <div className={big ? "h-full overflow-auto rounded-xl bg-white [&_svg]:h-full [&_svg]:w-full" : ""}><SectionView line={l} /></div>
     ) : view === "3d" && valid ? (
-      <Viewer3DLoader line={l} compact={slides || big} height={big ? "calc(100dvh - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))" : undefined} />
+      <Viewer3DLoader line={l} onChange={locked ? undefined : onChange} hideFinishes={settings.market.off?.finishes} compact={slides || big} height={big ? "calc(100dvh - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))" : undefined} />
     ) : sk ? (
       <div role="img" aria-label={`${lineTitle(l, t)} ${l.width} × ${l.height} mm`} className={`flex justify-center rounded-xl bg-white p-2 ${big ? "h-full [&>svg]:h-full [&>svg]:w-full" : slides ? "[&>svg]:h-[18vh] [&>svg]:w-auto" : ""}`} dangerouslySetInnerHTML={{ __html: sk.svg }} />
     ) : (

@@ -2,11 +2,11 @@
 import { ArrowRight, ChevronDown, MessageCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Viewer3DLoader from "@/components/Viewer3DLoader";
-import { lineOf, workLabel } from "@/components/quote/WorkPicker";
+import { lineOf, patchLine, workLabel } from "@/components/quote/WorkPicker";
 import { mobileOs } from "@/lib/appVersion";
 import { useI18n } from "@/lib/i18n";
 import { devisCopy } from "@/lib/marketing-devis";
-import { DEFAULT_SETTINGS, type WorkType } from "@/lib/model";
+import { DEFAULT_SETTINGS, type Line, type WorkType } from "@/lib/model";
 import { supportUrl } from "@/lib/support";
 import { BlueprintGrid, CasementElevation, CornerBracket, Crosshair, LouvreDetail, MiterCorner, ProfileSection, ShutterDetail, SlidingElevation } from "./Decor";
 import Reveal from "./Reveal";
@@ -74,7 +74,10 @@ function Demo3D() {
   // téléphone : vue compacte (le canvas capte le doigt, une vue haute empêcherait de faire défiler la page)
   const [compact, setCompact] = useState(false);
   // ouvrage construit seulement côté navigateur : son identifiant aléatoire (crypto.randomUUID) bloquerait le prérendu de l'accueil
-  const line = useMemo(() => (near ? lineOf(work, DEFAULT_SETTINGS) : null), [near, work]);
+  const base = useMemo(() => (near ? lineOf(work, DEFAULT_SETTINGS) : null), [near, work]);
+  // réglages faits dans la vue (ouverture, taille standard, couleur) : gardés tant qu'on reste sur le même type d'ouvrage
+  const [edited, setEdited] = useState<{ work: WorkType; line: Line } | null>(null);
+  const line = edited?.work === work ? edited.line : base;
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
@@ -86,13 +89,14 @@ function Demo3D() {
   }, []);
   return (
     <div ref={box} className="mt-10 sm:mt-12 lg:ml-[calc(25%+0.625rem)]">
-      <div role="group" aria-label={c.threeLabel} className="mb-4 flex flex-wrap gap-2">
+      {/* téléphone : une seule rangée qui défile, comme les réglages sous la vue */}
+      <div role="group" aria-label={c.threeLabel} className="no-scrollbar mb-3 flex gap-2 overflow-x-auto overscroll-x-contain pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)] sm:mb-4 sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]">
         {DEMO_WORKS.map((w) => (
-          <button key={w} type="button" aria-pressed={w === work} onClick={() => setWork(w)} className="rounded-full border border-line px-4 py-2 text-sm font-medium transition-colors hover:border-ink aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary">{workLabel(w, t)}</button>
+          <button key={w} type="button" aria-pressed={w === work} onClick={() => setWork(w)} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-[13px] font-medium sm:px-4 sm:py-2 sm:text-sm transition-colors hover:border-ink aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary">{workLabel(w, t)}</button>
         ))}
       </div>
       <div className="relative">
-        {line ? <Viewer3DLoader key={work} line={line} compact={compact} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
+        {line ? <Viewer3DLoader key={work} line={line} compact={compact} presets onChange={(p) => setEdited({ work, line: patchLine(line, p, DEFAULT_SETTINGS) })} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
         {/* repères de calage aux quatre coins de la vue, dans la gouttière */}
         <Crosshair className={`${MARK} -left-2.5 -top-2.5`} />
         <Crosshair className={`${MARK} -right-2.5 -top-2.5`} />

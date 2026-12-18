@@ -137,8 +137,10 @@ const DOOR_SIZES: readonly StdSize[] = [
   ...[1400, 1600, 1800, 2000].map((w) => ({ w, h: 2100, leaves: 2 })),
 ];
 const SLIDING_DOOR_SIZES: readonly StdSize[] = [[1500, 2], [1800, 2], [2000, 2], [2400, 3], [3000, 3], [3600, 4]].map(([w, leaves]) => ({ w, h: 2100, leaves }));
+// Volet roulant : baies de fenêtre et de porte-fenêtre courantes (à faire valider par des menuisiers).
+const SHUTTER_SIZES: readonly StdSize[] = [[1000, 1200], [1200, 1200], [1500, 1500], [1800, 2200], [2400, 2200]].map(([w, h]) => ({ w, h }));
 export const standardSizes = (l: Pick<Line, "category" | "opening">): readonly StdSize[] =>
-  l.category === "fenetre" ? WINDOW_SIZES : l.category === "porte" ? (l.opening === "ouvrant" ? DOOR_SIZES : l.opening === "coulissant" ? SLIDING_DOOR_SIZES : []) : [];
+  l.category === "fenetre" ? WINDOW_SIZES : l.category === "porte" ? (l.opening === "ouvrant" ? DOOR_SIZES : l.opening === "coulissant" ? SLIDING_DOOR_SIZES : []) : l.category === "volet" ? SHUTTER_SIZES : [];
 // Séries de profilé courantes à Madagascar (fournisseur FDC et ateliers) : suggestions, la saisie reste libre.
 export const SERIES_HINTS: Record<"coulissant" | "ouvrant", readonly string[]> = { coulissant: ["K56", "K56 Max"], ouvrant: ["T55", "T55 Max"] };
 

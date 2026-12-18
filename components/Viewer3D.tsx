@@ -10,7 +10,9 @@ import { DORMANT_SLIDING, SASH, scaledSection } from "@/lib/joinery/profiles";
 import { fromEngine } from "@/lib/joinery/units";
 import { QUALITIES, QUALITY, type Quality, type QualitySettings, readQuality, saveQuality } from "@/lib/joinery/quality";
 import { useI18n } from "@/lib/i18n";
-import { FINISHES, type Line, leafMarks, leafMotion, splitOf } from "@/lib/model";
+import { FINISHES, type FinishId, HIDDEN_OPENINGS, type Line, OPENINGS_BY_CATEGORY, leafMarks, leafMotion, splitOf, standardSizes } from "@/lib/model";
+import { cap } from "./quote/line";
+import { FinishSwatch } from "./Swatch";
 import { rnd, type Room, type Stage, Surroundings } from "./Stage3D";
 
 export type { Stage };
@@ -856,6 +858,73 @@ function WallPicker({ value, onChange }: { value: string; onChange: (hex: string
   );
 }
 
+// Réglages de l'ouvrage depuis la vue 3D : ouverture, tailles standard d'un toucher, largeur et hauteur libres (validées à la sortie du champ ou avec Entrée), couleur du profilé.
+export type Work = Partial<Pick<Line, "width" | "height" | "finish" | "opening" | "leaves">>;
+function Size({ label, value, onCommit }: { label: string; value: number; onCommit: (mm: number) => void }) {
+  const commit = (e: { currentTarget: HTMLInputElement }) => {
+    const n = Math.round(Number(e.currentTarget.value));
+    const mm = Number.isFinite(n) && n > 0 ? Math.min(6000, Math.max(200, n)) : value;
+    e.currentTarget.value = String(mm);
+    if (mm !== value) onCommit(mm);
+  };
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="text-muted">{label}</span>
+      {/* non contrôlé, recréé quand la valeur change ailleurs : la saisie en cours (« 1 », « 12 »…) ne redessine pas l'ouvrage à chaque touche */}
+      <input key={value} type="number" inputMode="numeric" min={200} max={6000} step={10} defaultValue={value} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="input !min-h-9 w-24 tabular-nums" />
+    </label>
+  );
+}
+const CHIP = "shrink-0 rounded-full border border-line font-medium tabular-nums hover:bg-surface-2 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary";
+// téléphone : une rangée par réglage, qui défile au doigt sans barre visible ; le fondu à droite montre qu'il y a la suite
+const SCROLL_ROW = "no-scrollbar flex-nowrap overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]";
+// openings : choix de l'ouverture (seulement quand le changement passe par patchLine, qui remet les vantaux en ordre) ; free : saisie libre des cotes.
+function WorkPicker({ v, hide = [], onChange, compact, openings, free }: { v: Viewable; hide?: readonly FinishId[]; onChange: (p: Work) => void; compact: boolean; openings: boolean; free: boolean }) {
+  const { t } = useI18n();
+  const ops = openings ? OPENINGS_BY_CATEGORY[v.category].filter((o) => !HIDDEN_OPENINGS.includes(o) || o === v.opening) : [];
+  const std = standardSizes(v);
+  const row = `flex items-center ${compact ? `gap-1.5 py-1 pl-1 pr-6 ${SCROLL_ROW}` : "flex-wrap gap-2"}`;
+  const chip = `${CHIP} ${compact ? "min-h-8 px-2.5 text-[11px]" : "min-h-9 px-3 text-xs"}`;
+  return (
+    <div className={compact ? "space-y-1.5" : "space-y-2"}>
+      {ops.length > 1 && (
+        <div role="group" aria-label={t("editor.opening")} className={row}>
+          {!compact && <span className="text-sm text-muted">{t("editor.opening")}</span>}
+          {ops.map((o) => (
+            <button key={o} type="button" aria-pressed={v.opening === o} onClick={() => onChange({ opening: o })} className={chip}>
+              {cap(t(`opening.${o}`))}
+            </button>
+          ))}
+        </div>
+      )}
+      {std.length > 0 && (
+        <div role="group" aria-label={t("editor.stdSizes")} className={row}>
+          {!compact && <span className="text-sm text-muted">{t("editor.stdSizes")}</span>}
+          {std.map((z) => (
+            <button key={`${z.w}x${z.h}x${z.leaves ?? 0}`} type="button" aria-pressed={v.width === z.w && v.height === z.h && (!z.leaves || v.leaves === z.leaves)} onClick={() => onChange({ width: z.w, height: z.h, ...(z.leaves ? { leaves: z.leaves } : {}) })} className={chip}>
+              {z.w / 10} × {z.h / 10} cm{z.leaves && z.leaves > 1 ? ` · ${z.leaves} ${t("editor.leavesWord")}` : ""}
+            </button>
+          ))}
+        </div>
+      )}
+      {free && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Size label={t("editor.width")} value={v.width} onCommit={(width) => onChange({ width })} />
+          <Size label={t("editor.height")} value={v.height} onCommit={(height) => onChange({ height })} />
+        </div>
+      )}
+      <div role="group" aria-label={t("editor.finish")} className={row}>
+        {!compact && <span className="text-sm text-muted">{t("editor.finish")}</span>}
+        {FINISHES.filter((f) => f.id === v.finish || !hide.includes(f.id)).map((f) => (
+          <button key={f.id} type="button" aria-pressed={v.finish === f.id} title={t(f.label)} aria-label={t(f.label)} onClick={() => onChange({ finish: f.id })} className="shrink-0 rounded-lg ring-offset-2 ring-offset-surface aria-pressed:ring-2 aria-pressed:ring-primary">
+            <FinishSwatch id={f.id} size={compact ? 26 : 30} className="!rounded-lg" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function RoomPicker({ value, onChange }: { value: Room; onChange: (r: Room) => void }) {
   const { t } = useI18n();
   return (
@@ -908,7 +977,9 @@ export type View = { az: number; el: number; dist?: number }; // azimut et élé
 
 // dims : cotes et repères (F1, V1…) ; par défaut seulement hors décor, pour ne pas charger les rendus d'ambiance.
 // `compact` : vue plus basse, sans choix du mur, de la pièce ni de la qualité, ni mode d'emploi (carte d'ouvrage en slides de l'application mobile).
-export default function Viewer3D({ line, highlight = null, stage: baseStage, bare = false, initialOpen = 0, view, dims, compact = false, height }: { line: Viewable; highlight?: string | null; stage?: Stage; bare?: boolean; initialOpen?: number; view?: View; dims?: boolean; compact?: boolean; height?: string }) {
+// onChange : l'ouverture, la taille et la couleur réglées dans la vue modifient l'ouvrage ; sans onChange (devis verrouillé, vue du client), taille et couleur ne servent qu'à l'essai dans la vue.
+// presets : tailles standard seulement, sans saisie libre (vitrine de l'accueil).
+export default function Viewer3D({ line, highlight = null, stage: baseStage, bare = false, initialOpen = 0, view, dims, compact = false, height, onChange, hideFinishes, presets = false }: { line: Viewable; highlight?: string | null; stage?: Stage; bare?: boolean; initialOpen?: number; view?: View; dims?: boolean; compact?: boolean; height?: string; onChange?: (p: Work) => void; hideFinishes?: readonly FinishId[]; presets?: boolean }) {
   const { t } = useI18n();
   // couleur du mur choisie (éditeur et vue du client seulement, pas les rendus d'ambiance) : mémorisée dans le navigateur
   const picker = !!baseStage && !!dims && !bare;
@@ -922,7 +993,9 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
       localStorage.setItem(WALL_KEY, hex);
     } catch {}
   };
-  const v = line;
+  const [trial, setTrial] = useState<Work>({});
+  const v = useMemo(() => (onChange ? line : { ...line, ...trial }), [line, trial, onChange]);
+  const editWork = (p: Work) => (onChange ? onChange(p) : setTrial((x) => ({ ...x, ...p })));
   const n = countMovers(v);
   const [amounts, setAmounts] = useState<number[]>(() => Array(n).fill(initialOpen));
   const [mode, setMode] = useState<"turn" | "tilt">("turn");
@@ -1095,6 +1168,8 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
         </Canvas>
       </div>
 
+      {!bare && <WorkPicker v={v} hide={hideFinishes} onChange={editWork} compact={compact} openings={!!onChange} free={!presets} />}
+
       {picker && !compact && stage && (
         <div className="space-y-2">
           <WallPicker value={stage.wall} onChange={chooseWall} />
@@ -1103,11 +1178,11 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
       )}
 
       {bare ? null : movable ? (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <button type="button" className="btn-primary" aria-pressed={open} onClick={() => setAll(open ? 0 : 1)}>
+        <div className={`flex flex-wrap items-center ${compact ? "gap-x-3 gap-y-2" : "gap-x-4 gap-y-3"}`}>
+          <button type="button" className={`btn-primary ${compact ? "!min-h-9 !px-4 text-sm" : ""}`} aria-pressed={open} onClick={() => setAll(open ? 0 : 1)}>
             {open ? t("viewer.close") : t("viewer.open")}
           </button>
-          <label className="flex min-w-48 flex-1 items-center gap-3 text-sm">
+          <label className={`flex flex-1 items-center gap-3 text-sm ${compact ? "min-w-36" : "min-w-48"}`}>
             <span className="shrink-0 text-muted">{t("viewer.openness")}</span>
             <input type="range" min={0} max={100} value={Math.round(mean * 100)} onChange={(e) => setAll(Number(e.target.value) / 100)} className="h-2 w-full accent-[var(--primary)]" />
             <span className="w-10 shrink-0 text-right tabular-nums">{Math.round(mean * 100)} %</span>

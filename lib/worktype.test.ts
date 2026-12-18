@@ -27,7 +27,7 @@ describe("tailles standard", () => {
     expect(standardSizes({ category: "porte", opening: "ouvrant" }).map((z) => [z.w, z.h, z.leaves])).toEqual([[700, 2100, 1], [800, 2100, 1], [900, 2100, 1], [1000, 2100, 1], [1400, 2100, 2], [1600, 2100, 2], [1800, 2100, 2], [2000, 2100, 2]]);
     expect(standardSizes({ category: "porte", opening: "coulissant" }).map((z) => [z.w, z.leaves])).toEqual([[1500, 2], [1800, 2], [2000, 2], [2400, 3], [3000, 3], [3600, 4]]);
     expect(standardSizes({ category: "porte", opening: "fixe" })).toEqual([]);
-    expect(standardSizes({ category: "volet", opening: "fixe" })).toEqual([]);
+    expect(standardSizes({ category: "garde-corps", opening: "fixe" })).toEqual([]);
   });
   it("chaque taille standard est une taille valide de l'ouvrage", () => {
     for (const cat of ["fenetre", "porte"] as const) for (const z of standardSizes({ category: cat, opening: "ouvrant" })) expect(lineSchema.safeParse({ ...line, category: cat, opening: "ouvrant", width: z.w, height: z.h }).success).toBe(true);
