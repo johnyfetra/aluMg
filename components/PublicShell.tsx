@@ -57,15 +57,15 @@ function PanelLinks({ onNavigate }: { onNavigate: () => void }) {
   const links = navLinks(devisCopy[locale]); const app = links[links.length - 1]; const pages = links.slice(0, -1); const AppIcon = app[2];
   const here = (href: string) => path === href || path.startsWith(href + "/");
   return <nav aria-label={t("nav.main")}>
-    <ul>{pages.map(([href, label, Icon], n) => <li key={href} className="menu-item" style={{ "--i": n + 1 } as CSSProperties}>
-      <Link href={href} onClick={onNavigate} aria-current={here(href) ? "page" : undefined} className="group relative flex min-h-14 items-center gap-3 rounded-2xl pl-6 pr-4 text-[15px] font-medium text-muted transition-colors hover:bg-black/5 hover:text-ink aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-ink dark:hover:bg-white/10">
-        {/* poignée de fenêtre : apparaît au survol, reste sur la page courante */}
-        <span aria-hidden className="absolute left-2 top-1/2 h-6 w-1 -translate-x-1 -translate-y-1/2 rounded-full bg-accent opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-70 group-aria-[current=page]:translate-x-0 group-aria-[current=page]:opacity-100" />
-        <Icon size={18} aria-hidden className="shrink-0" /><span className="flex-1">{label}</span>
-        <ChevronRight size={16} aria-hidden className="shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
+    {/* liens en tuiles : icône dans un carré, texte lisible, page courante surlignée */}
+    <ul className="space-y-0.5">{pages.map(([href, label, Icon], n) => <li key={href} className="menu-item" style={{ "--i": n + 1 } as CSSProperties}>
+      <Link href={href} onClick={onNavigate} aria-current={here(href) ? "page" : undefined} className="group flex min-h-12 items-center gap-3 rounded-xl px-2 text-[15px] font-semibold text-ink transition-colors hover:bg-surface-2 aria-[current=page]:bg-surface-2">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted transition-colors group-hover:text-ink group-aria-[current=page]:bg-accent/15 group-aria-[current=page]:text-accent"><Icon size={17} aria-hidden /></span>
+        <span className="flex-1">{label}</span>
+        <ChevronRight size={16} aria-hidden className="shrink-0 text-muted/60 transition-transform group-hover:translate-x-0.5" />
       </Link></li>)}</ul>
-    <Link href={app[0]} onClick={onNavigate} aria-current={here(app[0]) ? "page" : undefined} className="menu-item group mt-2 flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-3 transition-colors hover:bg-accent/20" style={{ "--i": pages.length + 1 } as CSSProperties}>
-      <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-accent/50 bg-surface text-accent"><AppIcon size={20} aria-hidden /></span>
+    <Link href={app[0]} onClick={onNavigate} aria-current={here(app[0]) ? "page" : undefined} className="menu-item group mt-2 flex items-center gap-3 rounded-xl bg-accent/10 p-2.5 transition-colors hover:bg-accent/15" style={{ "--i": pages.length + 1 } as CSSProperties}>
+      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-black/80"><AppIcon size={19} aria-hidden /></span>
       <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-ink">{app[1]}</span><span className="block truncate text-xs text-muted">{c.getAppSub}</span></span>
       <ArrowUpRight size={18} aria-hidden className="shrink-0 text-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
     </Link>
@@ -96,19 +96,18 @@ function MobileMenu({ myHref }: { myHref: string | null }) {
     {open && <>
       {/* voile derrière l'en-tête : hors de l'en-tête, dont le flou limiterait un élément fixed à sa propre taille */}
       {createPortal(<div aria-hidden onClick={close} className="fixed inset-0 z-[25] bg-black/35 backdrop-blur-[2px]" />, document.body)}
-      <div id="public-menu" className="menu-shutter absolute inset-x-0 top-full z-40 mt-2 max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain rounded-[1.75rem] border border-line bg-gradient-to-b from-surface to-surface-2 p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.4)]">
-        {/* cadre de profilé : un second filet intérieur, comme la chambre d'un dormant aluminium */}
-        <div className="rounded-[1.4rem] border border-line/60 p-2">
-          <Suspense fallback={null}><PanelLinks onNavigate={close} /></Suspense>
-          <div className="menu-item mt-3 flex items-center justify-between gap-3 border-t border-line/60 px-2 pt-3" style={{ "--i": 5 } as CSSProperties}><span className="text-xs font-semibold uppercase tracking-wide text-muted">{t("lang.label")}</span><GlassControls /></div>
-          <div className="menu-item mt-3 grid gap-2 border-t border-line/60 pt-3 md:hidden" style={{ "--i": 6 } as CSSProperties}>
-            {myHref ? <Link href={myHref} onClick={close} className="btn-accent !rounded-full">{t("pub.myspace")}<ArrowUpRight size={15} aria-hidden /></Link> : <>
-              <Link href="/inscription" onClick={close} className="btn-accent !rounded-full">{c.start}<ArrowUpRight size={15} aria-hidden /></Link>
-              <Link href="/connexion" onClick={close} className="btn-secondary !rounded-full">{t("pub.login")}</Link></>}
-          </div>
-          <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" onClick={close} className="menu-item mt-3 flex items-center gap-3 rounded-2xl px-3 py-2 text-muted transition-colors hover:text-ink" style={{ "--i": 7 } as CSSProperties}>
-            <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line/70"><MessageCircle size={16} aria-hidden /></span>
-            <span className="text-sm font-medium"><span className="block">{t("support.contact")}</span><span className="block text-xs font-normal text-muted/80">{t("support.via")} · {SUPPORT_PHONE_DISPLAY}</span></span>
+      {/* un seul panneau net : liens, appli, puis compte (côte à côte), et une ligne de réglages (langue, thème, aide WhatsApp) */}
+      <div id="public-menu" className="menu-shutter absolute inset-x-0 top-full z-40 mt-2 max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+        <Suspense fallback={null}><PanelLinks onNavigate={close} /></Suspense>
+        <div className={`menu-item mt-2.5 grid gap-2 md:hidden ${myHref ? "" : "grid-cols-2"}`} style={{ "--i": 5 } as CSSProperties}>
+          {myHref ? <Link href={myHref} onClick={close} className="btn-accent !min-h-11 !rounded-full">{t("pub.myspace")}<ArrowUpRight size={15} aria-hidden /></Link> : <>
+            <Link href="/connexion" onClick={close} className="btn-secondary !min-h-11 !rounded-full">{t("pub.login")}</Link>
+            <Link href="/inscription" onClick={close} className="btn-accent !min-h-11 !rounded-full">{c.start}</Link></>}
+        </div>
+        <div className="menu-item mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2.5" style={{ "--i": 6 } as CSSProperties}>
+          <GlassControls />
+          <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" onClick={close} aria-label={`${t("support.contact")} · WhatsApp`} title={`${t("support.contact")} · ${SUPPORT_PHONE_DISPLAY}`} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-ink">
+            <MessageCircle size={15} aria-hidden />WhatsApp
           </a>
         </div>
       </div>
