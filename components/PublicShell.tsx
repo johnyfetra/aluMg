@@ -29,9 +29,25 @@ function HomeLink({ className, ...rest }: Omit<React.ComponentProps<typeof Link>
 // Les pages de la place de marché (/application, /menuisiers, /realisations-menuiserie) restent en ligne sans lien, en attendant la partie client.
 const navLinks = (d: (typeof devisCopy)[Locale]) => [["/#fonctions", d.navFeatures, LayoutGrid], ["/#3d", d.nav3d, Box], ["/#tarif", d.navPrice, Tag], ["/#telecharger", d.navInstall, Smartphone]] as const;
 
+// Section de l'accueil sous la ligne de lecture (bande au milieu de l'écran) : le lien de la barre suit le défilement.
+// Hors de l'accueil, ou entre deux sections sans lien (héros, FAQ…), aucun lien n'est actif.
+function useActiveSection() {
+  const path = usePathname(); const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    if (path !== "/") return;
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      const href = "/#" + e.target.id;
+      if (e.isIntersecting) setActive(href); else setActive((a) => (a === href ? null : a));
+    }), { rootMargin: "-45% 0px -50% 0px" });
+    ["fonctions", "3d", "tarif", "telecharger"].forEach((id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, [path]);
+  return path === "/" ? active : null;
+}
+
 function PublicNavigation() {
-  const { locale, t } = useI18n(); const path = usePathname();
-  return <nav aria-label={t("nav.main")} className="flex items-center gap-1 text-sm">{navLinks(devisCopy[locale]).map(([href,label])=><Link key={href} href={href} aria-current={path === href || path.startsWith(href+"/") ? "page" : undefined} className={"nav-link relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 font-medium text-muted transition-colors hover:bg-black/5 hover:text-ink aria-[current=page]:bg-primary/12 aria-[current=page]:font-semibold aria-[current=page]:text-primary dark:hover:bg-white/10"}>{label}</Link>)}</nav>;
+  const { locale, t } = useI18n(); const active = useActiveSection();
+  return <nav aria-label={t("nav.main")} className="flex items-center gap-1 text-sm">{navLinks(devisCopy[locale]).map(([href,label])=><Link key={href} href={href} aria-current={active === href ? "page" : undefined} className={"nav-link relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 font-medium text-muted transition-colors hover:bg-black/5 hover:text-ink aria-[current=page]:bg-primary/12 aria-[current=page]:font-semibold aria-[current=page]:text-primary dark:hover:bg-white/10"}>{label}</Link>)}</nav>;
 }
 
 // Thème : un bouton qui bascule (en-tête des visiteurs non connectés ; connecté, il est dans le menu du compte).
@@ -53,9 +69,9 @@ function GlassControls() {
 // Menu burger : sous 1280 px la barre de liens ne tient plus. Fermé par Échap, un clic à côté, un clic sur un lien ou un retour au grand écran.
 // Langue, thème et connexion y sont repris sur petit écran, où l'en-tête n'a plus la place de les afficher.
 function PanelLinks({ onNavigate }: { onNavigate: () => void }) {
-  const { locale, t } = useI18n(); const c = marketing[locale]; const path = usePathname();
+  const { locale, t } = useI18n(); const c = marketing[locale]; const active = useActiveSection();
   const links = navLinks(devisCopy[locale]); const app = links[links.length - 1]; const pages = links.slice(0, -1); const AppIcon = app[2];
-  const here = (href: string) => path === href || path.startsWith(href + "/");
+  const here = (href: string) => active === href;
   return <nav aria-label={t("nav.main")}>
     {/* liens en tuiles : icône dans un carré, texte lisible, page courante surlignée */}
     <ul className="space-y-0.5">{pages.map(([href, label, Icon], n) => <li key={href} className="menu-item" style={{ "--i": n + 1 } as CSSProperties}>
