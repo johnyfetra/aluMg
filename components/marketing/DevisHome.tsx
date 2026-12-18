@@ -1,6 +1,6 @@
 "use client";
 import { ArrowRight, ChevronDown, MessageCircle } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Viewer3DLoader from "@/components/Viewer3DLoader";
 import { lineOf, patchLine, workLabel } from "@/components/quote/WorkPicker";
 import { mobileOs } from "@/lib/appVersion";
@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { devisCopy } from "@/lib/marketing-devis";
 import { DEFAULT_SETTINGS, type Line, type WorkType } from "@/lib/model";
 import { supportUrl } from "@/lib/support";
-import { BlueprintGrid, CasementElevation, CornerBracket, Crosshair, LouvreDetail, MiterCorner, ProfileSection, ShutterDetail, SlidingElevation } from "./Decor";
+import { BlueprintGrid, CasementElevation, CornerBracket, LouvreDetail, MiterCorner, ProfileSection, ShutterDetail, SlidingElevation } from "./Decor";
 import Reveal from "./Reveal";
 
 // Accueil centré sur l'application AluMg Devis : le problème du menuisier (devis rapide, imprimable, 3D), puis le téléchargement.
@@ -18,12 +18,11 @@ const DEMO_WORKS: WorkType[] = ["fenetre", "porte", "naco", "roulant"];
 
 // Décor : un dessin technique par section, même règle sur toutes les tailles d'écran.
 // Téléphone et tablette : dans le coin haut droit, pâle, sous le texte. Grand écran : dans la colonne gauche restée vide sous le numéro de section.
-const DRAWING = "pointer-events-none absolute right-5 top-6 -z-10 w-20 text-ink opacity-[.13] sm:right-8 sm:w-28 lg:left-12 lg:right-auto lg:top-32 lg:w-44 lg:opacity-[.18]";
-const MARK = "pointer-events-none absolute size-5 text-ink opacity-30";
+const DRAWING = "draw pointer-events-none absolute right-5 top-6 -z-10 w-20 text-ink opacity-[.13] sm:right-8 sm:w-28 lg:left-12 lg:right-auto lg:top-32 lg:w-44 lg:opacity-[.18]";
 
 function SectionHead({ n, label, title, intro }: { n: string; label: string; title: string; intro?: string }) {
   return (
-    <Reveal variant="fade" className="grid gap-6 border-t border-line pt-6 lg:grid-cols-12 lg:gap-10">
+    <Reveal stagger className="rule-draw grid gap-6 pt-6 lg:grid-cols-12 lg:gap-10">
       <p className="text-sm font-medium text-muted lg:col-span-3"><span className="tabular-nums text-ink">{n}</span> <span aria-hidden>—</span> {label}</p>
       <div className="lg:col-span-9">
         <h2 className="max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.75rem]">{title}</h2>
@@ -53,14 +52,14 @@ function DownloadButtons() {
   );
 }
 
-// Trois idées en colonnes, sous l'en-tête de section.
+// Trois idées en colonnes, sous l'en-tête de section : posées une à une, chaque filet tiré avant son texte.
 function Points({ items }: { items: [string, string][] }) {
   return (
-    <dl className="mt-10 grid gap-8 sm:mt-12 md:grid-cols-3 md:gap-6 lg:ml-[calc(25%+0.625rem)] lg:gap-10">
+    <Reveal as="dl" stagger className="mt-10 grid gap-8 sm:mt-12 md:grid-cols-3 md:gap-6 lg:ml-[calc(25%+0.625rem)] lg:gap-10">
       {items.map(([k, v]) => (
-        <div key={k} className="border-t border-ink pt-5"><dt className="text-lg font-semibold">{k}</dt><dd className="mt-2 text-[15px] leading-7 text-muted">{v}</dd></div>
+        <div key={k} className="rule-draw rule-ink pt-5"><dt className="text-lg font-semibold">{k}</dt><dd className="mt-2 text-[15px] leading-7 text-muted">{v}</dd></div>
       ))}
-    </dl>
+    </Reveal>
   );
 }
 
@@ -95,14 +94,10 @@ function Demo3D() {
           <button key={w} type="button" aria-pressed={w === work} onClick={() => setWork(w)} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-[13px] font-medium sm:px-4 sm:py-2 sm:text-sm transition-colors hover:border-ink aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary">{workLabel(w, t)}</button>
         ))}
       </div>
-      <div className="relative">
+      {/* la vue arrive en douceur */}
+      <Reveal variant="scale" className="relative">
         {line ? <Viewer3DLoader key={work} line={line} compact={compact} presets onChange={(p) => setEdited({ work, line: patchLine(line, p, DEFAULT_SETTINGS) })} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
-        {/* repères de calage aux quatre coins de la vue, dans la gouttière */}
-        <Crosshair className={`${MARK} -left-2.5 -top-2.5`} />
-        <Crosshair className={`${MARK} -right-2.5 -top-2.5`} />
-        <Crosshair className={`${MARK} -bottom-2.5 -left-2.5`} />
-        <Crosshair className={`${MARK} -bottom-2.5 -right-2.5`} />
-      </div>
+      </Reveal>
       <p className="mt-3 text-sm text-muted">{c.threeHint}</p>
     </div>
   );
@@ -119,20 +114,22 @@ export default function DevisHome() {
         <ProfileSection className="pointer-events-none absolute right-5 top-4 -z-10 w-28 text-ink opacity-20 sm:right-8 sm:w-40 lg:right-12 lg:top-8 lg:w-60" />
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
           <div className="lg:col-span-7">
-            <p className="text-sm font-medium text-muted">{c.eyebrow}</p>
-            <h1 id="home-title" className="mt-5 text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1] tracking-[-0.045em]">{c.title} <span className="block text-muted">{c.titleEnd}</span></h1>
+            <p className="hero-in text-sm font-medium text-muted">{c.eyebrow}</p>
+            {/* le titre se déroule comme un volet roulant, ligne après ligne */}
+            <h1 id="home-title" className="mt-5 text-[clamp(2.5rem,6vw,5rem)] font-semibold leading-[1] tracking-[-0.045em]"><span className="hero-roll block" style={{ "--d": "120ms" } as CSSProperties}>{c.title}</span> <span className="hero-roll block text-muted" style={{ "--d": "300ms" } as CSSProperties}>{c.titleEnd}</span></h1>
           </div>
-          <div className="lg:col-span-5 lg:pb-2">
+          <div className="hero-in lg:col-span-5 lg:pb-2" style={{ "--d": "480ms" } as CSSProperties}>
             <p className="max-w-md leading-7 text-muted">{c.intro}</p>
             <div className="mt-7"><DownloadButtons /></div>
             <a href="#3d" className="mt-4 inline-flex items-center gap-1.5 font-semibold text-ink underline-offset-4 hover:underline">{c.see3d}<ArrowRight size={16} aria-hidden /></a>
             {!ios && <p className="mt-3 text-sm text-muted">{c.meta}</p>}
           </div>
         </div>
-        <figure className="mt-12 sm:mt-16">
+        {/* la photo s'ouvre comme une baie coulissante, puis se pose */}
+        <figure className="hero-bay mt-12 overflow-hidden rounded-2xl sm:mt-16">
           <picture>
             <source media="(max-width: 640px)" srcSet="/brand/hero-baie-mobile.webp" />
-            <img src="/brand/hero-baie.webp" alt={c.heroAlt} width={2000} height={1335} fetchPriority="high" decoding="async" className="aspect-[4/3] w-full rounded-2xl object-cover sm:aspect-[21/9]" />
+            <img src="/brand/hero-baie.webp" alt={c.heroAlt} width={2000} height={1335} fetchPriority="high" decoding="async" className="hero-settle aspect-[4/3] w-full rounded-2xl object-cover sm:aspect-[21/9]" />
           </picture>
         </figure>
       </section>
@@ -158,14 +155,14 @@ export default function DevisHome() {
         <BlueprintGrid className="-z-10 text-white opacity-[.05]" />
         <SlidingElevation className="pointer-events-none absolute -bottom-4 right-3 -z-10 w-36 text-white opacity-15 sm:right-8 sm:w-52 lg:right-12 lg:w-72" />
         <div className="public-container py-20 sm:py-28">
-          <div className="grid gap-6 border-t border-white/20 pt-6 lg:grid-cols-12 lg:gap-10">
+          <Reveal stagger className="rule-draw rule-light grid gap-6 pt-6 lg:grid-cols-12 lg:gap-10">
             <p className="text-sm font-medium text-white/70 lg:col-span-3"><span className="text-white">04</span> <span aria-hidden>—</span> {c.priceLabel}</p>
             <div className="lg:col-span-9">
               <h2 className="max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.75rem]">{c.priceTitle}</h2>
               <p className="mt-5 max-w-xl leading-7 text-white/75">{c.priceText}</p>
               <div className="mt-8"><DownloadButtons /></div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
@@ -174,7 +171,7 @@ export default function DevisHome() {
         <SectionHead n="05" label={c.installLabel} title={c.installTitle} />
         <Reveal as="ol" stagger className="mt-10 grid gap-8 sm:mt-12 md:grid-cols-3 md:gap-6 lg:ml-[calc(25%+0.625rem)] lg:gap-10">
           {[[c.s1, c.s1d], [c.s2, c.s2d], [c.s3, c.s3d]].map(([title, desc], i) => (
-            <li key={title} className="border-t border-ink pt-5">
+            <li key={title} className="rule-draw rule-ink pt-5">
               <span className="text-sm tabular-nums text-muted">0{i + 1}</span>
               <h3 className="mt-3 text-lg font-semibold">{title}</h3>
               <p className="mt-2 text-[15px] leading-7 text-muted">{desc}</p>
@@ -191,7 +188,7 @@ export default function DevisHome() {
       <section className="faq public-container relative isolate pb-20 sm:pb-28">
         <ShutterDetail className={DRAWING} />
         <SectionHead n="06" label={c.faqLabel} title={c.faqTitle} />
-        <div className="mt-12 border-t border-line lg:ml-[calc(25%+0.625rem)]">
+        <Reveal stagger className="rule-draw mt-12 lg:ml-[calc(25%+0.625rem)]">
           {faq.map(([q, a]) => (
             <details key={q} className="group border-b border-line">
               <summary className="flex list-none items-center gap-4 py-5 font-medium [&::-webkit-details-marker]:hidden">
@@ -201,18 +198,18 @@ export default function DevisHome() {
               <p className="pb-6 text-[15px] leading-7 text-muted">{a}</p>
             </details>
           ))}
-        </div>
+        </Reveal>
       </section>
 
       <section className="public-container relative isolate pb-20 sm:pb-28">
         <CornerBracket className="pointer-events-none absolute right-5 top-4 -z-10 w-16 text-ink opacity-[.15] sm:right-8 sm:w-20 lg:right-12 lg:top-0 lg:w-28" />
-        <div className="grid gap-8 border-t border-line pt-10 lg:grid-cols-12 lg:items-end">
+        <Reveal stagger className="rule-draw grid gap-8 pt-10 lg:grid-cols-12 lg:items-end">
           <h2 className="text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-5xl lg:col-span-7">{c.finalTitle}</h2>
           <div className="flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
             <DownloadButtons />
             <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener" className="btn-secondary !min-h-12 !rounded-full !px-6"><MessageCircle size={17} aria-hidden />{c.help}</a>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

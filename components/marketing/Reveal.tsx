@@ -16,7 +16,7 @@ const observer = () => io ??= new IntersectionObserver((entries) => {
 }, { rootMargin: "0px 0px -6% 0px" });
 
 type Variant = "up" | "fade" | "left" | "right" | "scale" | "clip";
-export default function Reveal({ as: Tag = "div", variant = "up", stagger = false, className, style, children, ...rest }: { as?: "div" | "section" | "ul" | "ol" | "figure" | "header"; variant?: Variant; stagger?: boolean; className?: string; style?: CSSProperties; children: ReactNode; id?: string; "aria-labelledby"?: string }) {
+export default function Reveal({ as: Tag = "div", variant = "up", stagger = false, className, style, children, ...rest }: { as?: "div" | "section" | "ul" | "ol" | "dl" | "figure" | "header"; variant?: Variant; stagger?: boolean; className?: string; style?: CSSProperties; children: ReactNode; id?: string; "aria-labelledby"?: string }) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;

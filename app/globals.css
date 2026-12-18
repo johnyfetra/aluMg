@@ -581,6 +581,36 @@ aside :focus-visible {
 [data-reveal~="stagger"] > :nth-child(2) { --ri: 1; } [data-reveal~="stagger"] > :nth-child(3) { --ri: 2; } [data-reveal~="stagger"] > :nth-child(4) { --ri: 3; }
 [data-reveal~="stagger"] > :nth-child(5) { --ri: 4; } [data-reveal~="stagger"] > :nth-child(n+6) { --ri: 5; }
 @media (prefers-reduced-motion: reduce) { [data-reveal] > *, [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; } }
+/* Accueil, section par section : un geste d'atelier par bloc.
+   Filet tiré : le trait du haut se trace de gauche à droite comme un trait de coupe, puis le contenu se pose (décalé de --rd). */
+.rule-draw { position: relative; --rd: 160ms; }
+.rule-draw::before { content: ""; position: absolute; inset-inline: 0; top: 0; height: 1px; background: var(--rule, var(--border)); transform-origin: left; transition: transform 1.1s var(--ease-slide); transition-delay: calc(var(--ri, 0) * var(--reveal-step)); }
+.rule-ink { --rule: var(--text); }
+.rule-light { --rule: rgb(255 255 255 / 0.2); }
+.rule-draw[data-state="wait"]::before, [data-state="wait"] .rule-draw::before { transform: scaleX(0); }
+[data-reveal~="stagger"].rule-draw[data-state] > * { transition-delay: calc(var(--ri, 0) * var(--reveal-step) + var(--rd)); }
+/* Héros, au chargement : le titre se déroule comme un volet roulant, le texte suit, la photo s'ouvre comme une baie puis se pose.
+   La photo reste visible dès la première image (découpe partielle) : l'affichage principal n'est pas retardé. */
+@keyframes hero-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes hero-roll { from { clip-path: inset(0 0 100% 0); transform: translateY(0.25em); } to { clip-path: inset(-10% -5% -25% -5%); transform: none; } }
+@keyframes hero-bay { from { clip-path: inset(0 16% round 1rem); } to { clip-path: inset(0 round 1rem); } }
+@keyframes hero-settle { from { transform: scale(1.08); } }
+.hero-in { animation: hero-in 0.9s var(--ease-out) var(--d, 0ms) both; }
+.hero-roll { animation: hero-roll 1s var(--ease-slide) var(--d, 0ms) backwards; }
+.hero-bay { animation: hero-bay 1.4s var(--ease-slide) 0.2s backwards; }
+.hero-settle { animation: hero-settle 2.2s var(--ease-out) 0.2s backwards; }
+/* Dessins techniques : leurs traits se tracent au défilement, comme sur un traceur ; les cotes et pointillés apparaissent ensuite. */
+@keyframes plot { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes plot-fade { from { opacity: 0; } }
+@supports (animation-timeline: view()) {
+  .draw :is(path, circle)[pathLength] { stroke-dasharray: 1; animation: plot linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
+  .draw :is(text, path:not([pathLength])) { animation: plot-fade linear both; animation-timeline: view(); animation-range: cover 30% cover 45%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-in, .hero-roll, .hero-bay, .hero-settle, .draw * { animation: none !important; }
+  .rule-draw::before { transition: none; }
+  [data-state="wait"] .rule-draw::before, .rule-draw[data-state="wait"]::before { transform: none; }
+}
 /* Sections lourdes sous le pli : le navigateur ne les met en page qu'à l'approche. */
 .cv { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 

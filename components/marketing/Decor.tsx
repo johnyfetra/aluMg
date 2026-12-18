@@ -1,7 +1,9 @@
 // Décor de l'accueil AluMg Devis : traits de dessin technique de menuiserie aluminium (coupe de profilé, élévation de coulissant, coupe d'onglet à 45°).
 // Purement décoratif (aria-hidden, sans interaction) ; trait en currentColor : la couleur et l'opacité viennent de la classe du parent, thème clair ou sombre.
 type P = { className?: string };
-const line = { fill: "none", stroke: "currentColor", strokeWidth: 1, vectorEffect: "non-scaling-stroke" } as const;
+// pathLength 1 : la longueur du trait vaut 1, il se trace au défilement (.draw dans globals.css) ; pointillés à part, leur motif serait écrasé.
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 1, vectorEffect: "non-scaling-stroke", pathLength: 1 } as const;
+const dashed = (strokeDasharray: string) => ({ ...line, pathLength: undefined, strokeDasharray });
 const label = { fill: "currentColor", fontSize: 8, fontFamily: "ui-monospace, monospace", textAnchor: "middle" } as const;
 
 // Cote : trait fin avec deux tirets d'extrémité et la valeur au milieu.
@@ -22,7 +24,7 @@ export function ProfileSection({ className }: P) {
     <svg viewBox="0 0 220 170" className={className} aria-hidden focusable="false">
       <path {...line} d="M20 40H60V28H72V40H128V28H140V40H180V120H150V132H138V120H62V132H50V120H20Z" />
       <path {...line} d="M30 50h50v25H30zM96 50h24v25H96zM130 50h40v25h-40zM30 85h140v25H30z" />
-      <path {...line} strokeDasharray="2 2" d="M84 46h8v70h-8z" />
+      <path {...dashed("2 2")} d="M84 46h8v70h-8z" />
       <circle {...line} cx="45" cy="62" r="3" />
       <circle {...line} cx="155" cy="62" r="3" />
       <Dim x1={20} y1={12} x2={180} y2={12} text="56" />
@@ -53,7 +55,7 @@ export function MiterCorner({ className }: P) {
       <path {...line} d="M10 10H120V34H34Z" />
       <path {...line} d="M10 10L34 34V120H10Z" />
       <path {...line} d="M16 16H114M16 16V114" opacity=".5" />
-      <path {...line} strokeDasharray="2 2" d="M10 10L60 60" />
+      <path {...dashed("2 2")} d="M10 10L60 60" />
       <path {...line} d="M60 34A40 40 0 0 1 50 50" />
       <text {...label} x={74} y={52}>45°</text>
     </svg>
@@ -82,7 +84,7 @@ export function CasementElevation({ className }: P) {
     <svg viewBox="0 0 200 230" className={className} aria-hidden focusable="false">
       <path {...line} d="M20 20h160v180H20z" />
       <path {...line} d="M28 28h70v164H28zM102 28h70v164h-70z" />
-      <path {...line} strokeDasharray="3 3" d="M98 28L28 110l70 82M102 28l70 82-70 82" />
+      <path {...dashed("3 3")} d="M98 28L28 110l70 82M102 28l70 82-70 82" />
       <path {...line} d="M92 102v16M108 102v16" />
       <Dim x1={20} y1={216} x2={180} y2={216} text="1000" />
     </svg>
