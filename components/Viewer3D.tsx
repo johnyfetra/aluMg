@@ -891,7 +891,8 @@ const SCROLL_ROW = "no-scrollbar flex-nowrap overflow-x-auto overscroll-x-contai
 // openings : choix de l'ouverture (seulement quand le changement passe par patchLine, qui remet les vantaux en ordre) ; free : saisie libre des cotes.
 function WorkPicker({ v, hide = [], onChange, compact, openings, free }: { v: Viewable; hide?: readonly FinishId[]; onChange: (p: Work) => void; compact: boolean; openings: boolean; free: boolean }) {
   const { t } = useI18n();
-  const ops = openings ? OPENINGS_BY_CATEGORY[v.category].filter((o) => !HIDDEN_OPENINGS.includes(o) || o === v.opening) : [];
+  // comme l'éditeur : le naco est un type d'ouvrage à part, pas une ouverture de fenêtre ; un naco garde son seul choix
+  const ops = openings && v.opening !== "jalousie" ? OPENINGS_BY_CATEGORY[v.category].filter((o) => o !== "jalousie" && (!HIDDEN_OPENINGS.includes(o) || o === v.opening)) : [];
   const std = standardSizes(v);
   const row = `flex items-center ${compact ? `gap-1.5 py-1 pl-1 pr-6 ${SCROLL_ROW}` : "flex-wrap gap-2"}`;
   const chip = `${CHIP} ${compact ? "min-h-8 px-2.5 text-[11px]" : "min-h-9 px-3 text-xs"}`;
