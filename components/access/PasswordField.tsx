@@ -13,10 +13,13 @@ export const passwordScore = (p: string) => {
 const LABELS = ["", "auth.pw.weak", "auth.pw.fair", "auth.pw.good", "auth.pw.strong"] as const;
 const COLORS = ["", "bg-danger", "bg-warn", "bg-ok", "bg-ok"] as const;
 
-export default function PasswordField({ id, name, label, signup, error, onInput, required = true, autoComplete }: { id: string; name: string; label: string; signup: boolean; error?: string; onInput?: () => void; required?: boolean; autoComplete?: string }) {
+// noPaste : ni coller, ni glisser, ni copier ou couper (confirmation à l'inscription : le mot de passe est tapé deux fois, une faute de frappe se voit).
+// onValue : la valeur à chaque frappe (comparaison avec la confirmation) ; note : message sous le champ quand il n'y a pas d'erreur.
+export default function PasswordField({ id, name, label, signup, error, onInput, onValue, required = true, autoComplete, noPaste = false, note }: { id: string; name: string; label: string; signup: boolean; error?: string; onInput?: () => void; onValue?: (v: string) => void; required?: boolean; autoComplete?: string; noPaste?: boolean; note?: React.ReactNode }) {
   const { t } = useI18n();
   const [shown, setShown] = useState(false);
   const [value, setValue] = useState("");
+  const block = noPaste ? (e: React.SyntheticEvent) => e.preventDefault() : undefined;
   const score = signup ? passwordScore(value) : 0;
 
   return (
@@ -34,13 +37,17 @@ export default function PasswordField({ id, name, label, signup, error, onInput,
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           value={value}
-          onChange={(e) => { setValue(e.target.value); onInput?.(); }}
+          onChange={(e) => { setValue(e.target.value); onValue?.(e.target.value); onInput?.(); }}
+          onPaste={block}
+          onDrop={block}
+          onCopy={block}
+          onCut={block}
         />
         <button type="button" onClick={() => setShown((s) => !s)} aria-label={t(shown ? "auth.hidePassword" : "auth.showPassword")} aria-pressed={shown} className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink">
           {shown ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
         </button>
       </div>
-      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : note}
       {signup && (
         <div aria-live="polite" className="space-y-1">
           <div className="flex gap-1" aria-hidden>

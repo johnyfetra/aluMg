@@ -232,6 +232,13 @@
       "when": 1797277806594,
       "tag": "0032_licence_app",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797573046287,
+      "tag": "0033_lien_facebook",
+      "breakpoints": true
     }
   ]
 }

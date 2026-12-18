@@ -91,6 +91,7 @@ export default function AccountDetail({ id }: { id: string }) {
           <dl className="divide-y divide-line">
             <Info label={t("admin.email")}>{u.email || "—"}</Info>
             <Info label={t("admin.phone")}>{u.phone || "—"}</Info>
+            <Info label={t("auth.facebook")}>{u.facebook ? <a href={u.facebook} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-primary hover:underline">{u.facebook}</a> : "—"}</Info>
             <Info label={t("admin.createdAt")}>{date(u.createdAt)}</Info>
           </dl>
         </section>

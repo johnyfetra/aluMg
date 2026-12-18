@@ -20,6 +20,7 @@ export const users = pgTable(
   phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   avatar: text("avatar").notNull().default(""), // photo de profil (data URL réduite), facultative
+  facebook: text("facebook").notNull().default(""), // lien de la page ou du compte Facebook donné à l'inscription (facultatif, voir lib/facebook.ts)
   mustChangePassword: boolean("must_change_password").notNull().default(false), // mot de passe temporaire donné par l'administration : à remplacer à la première connexion
   suspendedAt: timestamp("suspended_at", { withTimezone: true }), // suspendu par un administrateur : ni connexion, ni session valide
   paidUntil: timestamp("paid_until", { withTimezone: true }), // abonnement payé jusqu'à cette date (voir lib/billing.ts) ; null : jamais payé

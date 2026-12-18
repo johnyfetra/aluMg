@@ -156,7 +156,7 @@ export async function deleteQuote(userId: string, id: string): Promise<boolean |
 }
 
 // email facultatif (chaîne vide = aucun) ; le téléphone est normalisé (+261…) et unique. `verified` : compte déjà vérifié (démo, admin).
-export async function createUser(email: string, name: string, passwordHash: string, role: Role = "client", phone = "", opts: { verified?: boolean } = {}) {
+export async function createUser(email: string, name: string, passwordHash: string, role: Role = "client", phone = "", opts: { verified?: boolean; facebook?: string } = {}) {
   const db = await getDb();
   const norm = normalizePhone(phone);
   if (norm && (await phoneOwner(norm))) return null; // déjà le numéro d'un compte (principal ou supplémentaire)
@@ -164,7 +164,7 @@ export async function createUser(email: string, name: string, passwordHash: stri
   try {
     [u] = await db
       .insert(schema.users)
-      .values({ email: email.trim().toLowerCase() || null, name, passwordHash, role, phone: phone.trim(), phoneNorm: norm, ...(opts.verified ? { phoneVerifiedAt: new Date() } : {}) })
+      .values({ email: email.trim().toLowerCase() || null, name, passwordHash, role, phone: phone.trim(), phoneNorm: norm, facebook: opts.facebook ?? "", ...(opts.verified ? { phoneVerifiedAt: new Date() } : {}) })
       .onConflictDoNothing()
       .returning({ id: schema.users.id });
   } catch (e) {

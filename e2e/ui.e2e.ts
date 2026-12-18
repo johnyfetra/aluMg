@@ -39,6 +39,7 @@ async function signup(page: Page, role: "client" | "menuisier", name: string, em
   await page.type("#email", email);
   await page.type("#phone", phone());
   await page.type("#password", PASSWORD);
+  await page.type("#confirm", PASSWORD); // retapé : le copier-coller est bloqué dans la confirmation
   await page.click("button[type=submit]");
   await page.waitForFunction(() => location.pathname === "/verification", { timeout: 20_000 });
   await verifyOnScreen(page);

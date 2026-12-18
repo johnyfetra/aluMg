@@ -176,7 +176,7 @@ export async function getUser(id: string) {
   const u = schema.users;
   const [row] = await db
     .select({
-      id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, createdAt: u.createdAt, suspendedAt: u.suspendedAt,
+      id: u.id, name: u.name, email: u.email, phone: u.phone, facebook: u.facebook, role: u.role, createdAt: u.createdAt, suspendedAt: u.suspendedAt,
       verified: sql<boolean>`${verifiedSql}`,
       slug: schema.menuisierProfiles.slug, badge: schema.menuisierProfiles.verified, published: schema.menuisierProfiles.published,
       quotesOwned: sql<number>`(select count(*)::int from quotes q where q.user_id = ${u.id})`,
