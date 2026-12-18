@@ -1,7 +1,8 @@
 "use client";
-import { ContactShadows, Line as DLine, OrbitControls, RoundedBox } from "@react-three/drei";
+import { ContactShadows, Line as DLine, OrbitControls, RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, type ReactNode, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ChevronDown, LocateFixed, Maximize2, Minimize2, Minus, Plus } from "lucide-react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { nacoBlades } from "@/lib/calc";
@@ -841,6 +842,23 @@ function OutdoorEnv() {
   return <primitive object={env} attach="environment" />;
 }
 
+// Reflets tirés de la photo de bord de mer du décor (son horizon est à mi-hauteur, comme une vue panoramique) : le vitrage et l'aluminium reflètent ciel, palmiers et mer.
+function PhotoEnv() {
+  const gl = useThree((s) => s.gl);
+  const photo = useTexture("/3d/plage.webp");
+  const env = useMemo(() => {
+    const t = photo.clone(); // la photo sert aussi de fond (plan) : sa copie seule passe en projection panoramique
+    t.mapping = THREE.EquirectangularReflectionMapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    const pm = new THREE.PMREMGenerator(gl);
+    const out = pm.fromEquirectangular(t).texture;
+    pm.dispose();
+    return out;
+  }, [gl, photo]);
+  return <primitive object={env} attach="environment" />;
+}
+
 // Couleurs de mur courantes (crépi, peinture) pour voir l'ouvrage posé sur le mur du client ; le choix libre reste possible. Le choix est gardé dans ce navigateur.
 const WALLS = [["white", "#efe9df"], ["beige", "#d9c8b4"], ["grey", "#b5b5b3"], ["sand", "#d8c39a"], ["ochre", "#d9ae63"], ["terracotta", "#c4795f"], ["rose", "#d9a79b"], ["sage", "#a3b79e"], ["blue", "#97b4cc"], ["anthracite", "#4b4e53"]] as const;
 const WALL_KEY = "alumg.wall";
@@ -852,13 +870,13 @@ const readWall = () => {
     return null;
   }
 };
-function WallPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+function WallPicker({ value, onChange, inline = false }: { value: string; onChange: (hex: string) => void; inline?: boolean }) {
   const { t } = useI18n();
   return (
-    <div role="group" aria-label={t("viewer.wall")} className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted">{t("viewer.wall")}</span>
+    <div role="group" aria-label={t("viewer.wall")} className={`flex items-center gap-2 ${inline ? `py-1 pl-1 pr-6 ${SCROLL_ROW}` : "flex-wrap"}`}>
+      {!inline && <span className="text-sm text-muted">{t("viewer.wall")}</span>}
       {WALLS.map(([k, hex]) => (
-        <button key={k} type="button" aria-pressed={value.toLowerCase() === hex} title={t(`wall.${k}`)} aria-label={t(`wall.${k}`)} onClick={() => onChange(hex)} className="size-8 rounded-full border border-line ring-offset-2 ring-offset-surface aria-pressed:ring-2 aria-pressed:ring-primary" style={{ background: hex }} />
+        <button key={k} type="button" aria-pressed={value.toLowerCase() === hex} title={t(`wall.${k}`)} aria-label={t(`wall.${k}`)} onClick={() => onChange(hex)} className="size-8 shrink-0 rounded-full border border-line outline-none ring-offset-2 ring-offset-transparent focus-visible:ring-[1.5px] focus-visible:ring-primary/60 aria-pressed:ring-[1.5px] aria-pressed:ring-primary" style={{ background: hex }} />
       ))}
       <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded-full border border-line px-3 text-xs font-medium hover:bg-surface-2">
         <input type="color" value={value} onChange={(e) => onChange(e.target.value)} aria-label={t("viewer.wallCustom")} className="size-5 cursor-pointer rounded border-0 bg-transparent p-0" />
@@ -889,7 +907,8 @@ const CHIP = "shrink-0 rounded-full border border-line font-medium tabular-nums 
 // téléphone : une rangée par réglage, qui défile au doigt sans barre visible ; le fondu à droite montre qu'il y a la suite
 const SCROLL_ROW = "no-scrollbar flex-nowrap overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]";
 // openings : choix de l'ouverture (seulement quand le changement passe par patchLine, qui remet les vantaux en ordre) ; free : saisie libre des cotes.
-function WorkPicker({ v, hide = [], onChange, compact, openings, free }: { v: Viewable; hide?: readonly FinishId[]; onChange: (p: Work) => void; compact: boolean; openings: boolean; free: boolean }) {
+// only : un seul groupe (onglet de la barre du plein écran).
+function WorkPicker({ v, hide = [], onChange, compact, openings, free, only }: { v: Viewable; hide?: readonly FinishId[]; onChange: (p: Work) => void; compact: boolean; openings: boolean; free: boolean; only?: "opening" | "size" | "finish" }) {
   const { t } = useI18n();
   // comme l'éditeur : le naco est un type d'ouvrage à part, pas une ouverture de fenêtre ; un naco garde son seul choix
   const ops = openings && v.opening !== "jalousie" ? OPENINGS_BY_CATEGORY[v.category].filter((o) => o !== "jalousie" && (!HIDDEN_OPENINGS.includes(o) || o === v.opening)) : [];
@@ -898,7 +917,7 @@ function WorkPicker({ v, hide = [], onChange, compact, openings, free }: { v: Vi
   const chip = `${CHIP} ${compact ? "min-h-8 px-2.5 text-[11px]" : "min-h-9 px-3 text-xs"}`;
   return (
     <div className={compact ? "space-y-1.5" : "space-y-2"}>
-      {ops.length > 1 && (
+      {ops.length > 1 && (!only || only === "opening") && (
         <div role="group" aria-label={t("editor.opening")} className={row}>
           {!compact && <span className="text-sm text-muted">{t("editor.opening")}</span>}
           {ops.map((o) => (
@@ -908,7 +927,7 @@ function WorkPicker({ v, hide = [], onChange, compact, openings, free }: { v: Vi
           ))}
         </div>
       )}
-      {std.length > 0 && (
+      {std.length > 0 && (!only || only === "size") && (
         <div role="group" aria-label={t("editor.stdSizes")} className={row}>
           {!compact && <span className="text-sm text-muted">{t("editor.stdSizes")}</span>}
           {std.map((z) => (
@@ -918,29 +937,29 @@ function WorkPicker({ v, hide = [], onChange, compact, openings, free }: { v: Vi
           ))}
         </div>
       )}
-      {free && (
+      {free && (!only || only === "size") && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Size label={t("editor.width")} value={v.width} onCommit={(width) => onChange({ width })} />
           <Size label={t("editor.height")} value={v.height} onCommit={(height) => onChange({ height })} />
         </div>
       )}
-      <div role="group" aria-label={t("editor.finish")} className={row}>
+      {(!only || only === "finish") && <div role="group" aria-label={t("editor.finish")} className={row}>
         {!compact && <span className="text-sm text-muted">{t("editor.finish")}</span>}
         {FINISHES.filter((f) => f.id === v.finish || !hide.includes(f.id)).map((f) => (
-          <button key={f.id} type="button" aria-pressed={v.finish === f.id} title={t(f.label)} aria-label={t(f.label)} onClick={() => onChange({ finish: f.id })} className="shrink-0 rounded-lg ring-offset-2 ring-offset-surface aria-pressed:ring-2 aria-pressed:ring-primary">
+          <button key={f.id} type="button" aria-pressed={v.finish === f.id} title={t(f.label)} aria-label={t(f.label)} onClick={() => onChange({ finish: f.id })} className="flex shrink-0 rounded-lg outline-none ring-offset-2 ring-offset-transparent focus-visible:ring-[1.5px] focus-visible:ring-primary/60 aria-pressed:ring-[1.5px] aria-pressed:ring-primary">
             <FinishSwatch id={f.id} size={compact ? 26 : 30} className="!rounded-lg" />
           </button>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
 
-function RoomPicker({ value, onChange }: { value: Room; onChange: (r: Room) => void }) {
+function RoomPicker({ value, onChange, inline = false }: { value: Room; onChange: (r: Room) => void; inline?: boolean }) {
   const { t } = useI18n();
   return (
-    <div role="group" aria-label={t("viewer.room")} className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted">{t("viewer.room")}</span>
+    <div role="group" aria-label={t("viewer.room")} className={`flex items-center gap-2 ${inline ? `py-1 pl-1 pr-6 ${SCROLL_ROW}` : "flex-wrap"}`}>
+      {!inline && <span className="text-sm text-muted">{t("viewer.room")}</span>}
       {(["living", "kitchen", "shower"] as const).map((r) => (
         <button key={r} type="button" aria-pressed={value === r} onClick={() => onChange(r)} className="min-h-8 rounded-full border border-line px-3 text-xs font-medium hover:bg-surface-2 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary">
           {t(`room.${r}`)}
@@ -1014,6 +1033,39 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
   const controls = useRef<Ctl | null>(null);
   const [quality, setQuality] = useState<Quality>(() => (typeof window === "undefined" ? "balanced" : readQuality())); // profil de rendu : choisi d'après l'appareil, puis par l'utilisateur
   const qs = QUALITY[quality];
+  const [inside, setInside] = useState(false); // posé dans un mur : regarder depuis la pièce
+  const indoor = !!baseStage && inside;
+  // plein écran : l'élément entier (vue + réglages) passe en plein écran ; sans l'API (iPhone), il couvre la page
+  const root = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  const [panel, setPanel] = useState(true); // barre du plein écran : rangée d'options dépliée
+  const [tab, setTab] = useState<"opening" | "size" | "finish" | "wall" | "room" | "quality">("finish");
+  const toggleFull = () => {
+    if (full) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      setFull(false);
+    } else {
+      root.current?.requestFullscreen?.()?.catch(() => {}); // refusé ou absent : la vue couvre quand même la page
+      setFull(true);
+    }
+  };
+  useEffect(() => {
+    if (!full) return;
+    const left = () => !document.fullscreenElement && setFull(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    // data-v3d-full : lève l'isolement des sections (globals.css), sinon la vue resterait sous la suite de la page sans l'API (iPhone)
+    const html = document.documentElement; const was = html.style.overflow; html.style.overflow = "hidden"; html.dataset.v3dFull = "";
+    document.addEventListener("fullscreenchange", left); document.addEventListener("keydown", key);
+    return () => { html.style.overflow = was; delete html.dataset.v3dFull; document.removeEventListener("fullscreenchange", left); document.removeEventListener("keydown", key); };
+  }, [full]);
+  // boutons + et − : rapprochent ou éloignent la caméra du point visé (bornes de distance appliquées par la vue)
+  const zoom = (k: number) => {
+    const c = controls.current;
+    if (!c) return;
+    const o = c.object.position.clone().sub(c.target).multiplyScalar(k);
+    c.object.position.copy(c.target).add(o);
+    c.update();
+  };
   const [rotating, setRotating] = useState(false); // clic droit ou Maj : la vue tourne au lieu de se déplacer
   const [hover, setHover] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -1113,10 +1165,10 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
       highlight,
       glass: v.pattern !== "none" ? { ...base, rough: 0.5, opacity: Math.min(0.9, base.opacity + 0.2) } : base,
       reduced,
-      marks: !bare && (dims ?? !stage),
+      marks: !bare && !indoor && (dims ?? !stage), // repères V1, V2 : lus depuis l'extérieur seulement
       size: Math.max(v.width, v.height) / 1000,
     };
-  }, [quality, v.finish, v.glassType, v.pattern, v.thickness, highlight, reduced, bare, stage, dims, v.width, v.height, wood, finishDef]);
+  }, [quality, v.finish, v.glassType, v.pattern, v.thickness, highlight, reduced, bare, stage, dims, indoor, v.width, v.height, wood, finishDef]);
 
   const dist = (Math.max(W, H) * 1.55 + 0.9) * (view?.dist ?? 1) * (bare || (stage && !dims) ? 1 : 1.12); // un peu de recul pour les cotes (plus dans un décor, pour voir aussi le mur)
   const sillY = stage?.sill ?? 0;
@@ -1124,7 +1176,32 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
     ? [dist * Math.cos((view.el * Math.PI) / 180) * Math.sin((view.az * Math.PI) / 180), sillY + H / 2 + dist * Math.sin((view.el * Math.PI) / 180), dist * Math.cos((view.el * Math.PI) / 180) * Math.cos((view.az * Math.PI) / 180)]
     : [dist * 0.55, H * 0.55 + 0.4, dist];
   const open = mean > 0.5;
+  // onglets de la barre du plein écran : seulement les réglages qui existent pour cet ouvrage
+  const tabs = ([
+    ["opening", t("editor.opening"), !!onChange && v.opening !== "jalousie" && OPENINGS_BY_CATEGORY[v.category].filter((o) => o !== "jalousie" && !HIDDEN_OPENINGS.includes(o)).length > 1],
+    ["size", t("viewer.tabSize"), standardSizes(v).length > 0],
+    ["finish", t("viewer.tabFinish"), true],
+    ["wall", t("viewer.tabWall"), picker && !!stage],
+    ["room", t("viewer.tabRoom"), picker && !!stage],
+    ["quality", t("viewer.tabQuality"), true],
+  ] as const).filter(([, , ok]) => ok).map(([k, label]) => [k, label] as const);
+  // passer dedans ou dehors : la caméra fait le tour de l'ouvrage (même recul, côté opposé), la pièce limite le recul
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    const o = c.object.position.clone().sub(c.target); // position relative au point visé, déplacé par le zoom vers le curseur
+    c.object.position.set(c.target.x + o.x * (indoor ? 0.3 : 1), c.target.y + o.y, c.target.z + (indoor ? -1 : 1) * Math.abs(o.z)); // dedans : presque de face
+    c.update();
+  }, [indoor]);
   const target = useMemo<[number, number, number]>(() => [0, sillY + H / 2, 0], [sillY, H]);
+  // recentrer : retour au point de vue de départ, du côté où l'on est (bouton, double-clic)
+  const recenter = () => {
+    const c = controls.current;
+    if (!c) return;
+    c.target.set(...target);
+    c.object.position.set(cam[0] * (indoor ? 0.3 : 1), cam[1], indoor ? -cam[2] : cam[2]);
+    c.update();
+  };
   const shadowBox = Math.ceil((Math.max(W, H) + sillY + 1) * 4) / 4; // la lumière vise l'origine (pied du mur) : le cadre couvre l'ouvrage au-dessus
 
   let body: ReactNode;
@@ -1146,18 +1223,70 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
   }
 
   return (
-    <div className={bare ? "h-full w-full" : "space-y-3"}>
-      <div className={`relative overflow-hidden ${bare ? "h-full w-full" : "rounded-xl border border-line"}`} style={bare ? undefined : { height: height ?? (compact ? "min(240px, 30vh)" : 440), background: backdropFor(ctx.hex), cursor: grab ? (grab === "x" ? "ew-resize" : "ns-resize") : hover ? "pointer" : drag ? (rotating ? "grabbing" : "move") : "grab", touchAction: "none" }} onPointerDown={(e) => { setDrag(true); setRotating(e.button === 0 && !(e.shiftKey || e.ctrlKey || e.metaKey)); }} onContextMenu={(e) => e.preventDefault()} onDoubleClick={() => controls.current?.reset()}>
+    <div ref={root} className={full ? "fixed inset-0 z-[100] bg-black" : bare ? "h-full w-full" : "space-y-3"}>
+      <div className={`relative overflow-hidden ${bare ? "h-full w-full" : full ? "" : "rounded-xl border border-line"}`} style={bare ? undefined : { height: full ? "100%" : height ?? (compact ? "min(240px, 30vh)" : 440), background: backdropFor(ctx.hex), cursor: grab ? (grab === "x" ? "ew-resize" : "ns-resize") : hover ? "pointer" : drag ? (rotating ? "grabbing" : "move") : "grab", touchAction: "none" }} onPointerDown={(e) => { setDrag(true); setRotating(e.button === 0 && !(e.shiftKey || e.ctrlKey || e.metaKey)); }} onContextMenu={(e) => e.preventDefault()} onDoubleClick={recenter}>
+        {stage && !bare && (
+          <div role="group" aria-label={t("viewer.title")} className="absolute left-2 top-2 z-10 flex rounded-full bg-black/45 p-0.5 text-xs font-semibold text-white backdrop-blur" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            {([false, true] as const).map((d) => (
+              <button key={String(d)} type="button" aria-pressed={inside === d} onClick={() => setInside(d)} className="min-h-8 rounded-full px-3 transition-colors aria-pressed:bg-white aria-pressed:text-black">
+                {t(d ? "viewer.inside" : "viewer.outside")}
+              </button>
+            ))}
+          </div>
+        )}
+        {!bare && (
+          <div className="absolute right-2 top-2 z-10 flex gap-1" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <button type="button" aria-label={t("viewer.reset")} title={t("viewer.reset")} onClick={recenter} className="grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur transition-colors hover:bg-black/60"><LocateFixed size={16} aria-hidden /></button>
+            {([[t("viewer.zoomOut"), Minus, 1.25], [t("viewer.zoomIn"), Plus, 0.8]] as const).map(([label, Icon, k]) => (
+              <button key={label} type="button" aria-label={label} title={label} onClick={() => zoom(k)} className="grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur transition-colors hover:bg-black/60"><Icon size={16} aria-hidden /></button>
+            ))}
+            <button type="button" aria-label={t(full ? "viewer.exitFullscreen" : "viewer.fullscreen")} title={t(full ? "viewer.exitFullscreen" : "viewer.fullscreen")} aria-pressed={full} onClick={toggleFull} className="grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur transition-colors hover:bg-black/60">
+              {full ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
+            </button>
+          </div>
+        )}
+        {full && (
+          <div data-theme="dark" className="v3d-dock absolute inset-x-3 bottom-3 z-20 mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-[1.35rem] text-ink" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            {panel && (
+              <div className="border-b border-white/10 px-2 py-1.5">
+                {tab === "wall" && stage ? <WallPicker inline value={stage.wall} onChange={chooseWall} />
+                  : tab === "room" ? <RoomPicker inline value={room} onChange={setRoomPick} />
+                  : tab === "quality" ? (
+                    <div role="radiogroup" aria-label={t("viewer.quality")} className={`flex items-center gap-2 py-1 pl-1 pr-6 ${SCROLL_ROW}`}>
+                      {QUALITIES.map((k) => <button key={k} type="button" role="radio" aria-checked={quality === k} onClick={() => { setQuality(k); saveQuality(k); }} className="min-h-8 shrink-0 rounded-full border border-line px-3 text-xs font-medium hover:bg-surface-2 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-on-primary">{t(`viewer.q.${k}` as "viewer.q.eco")}</button>)}
+                    </div>
+                  ) : <WorkPicker v={v} hide={hideFinishes} onChange={editWork} compact openings={!!onChange} free={false} only={tab as "opening" | "size" | "finish"} />}
+              </div>
+            )}
+            <div className="flex items-center gap-2 p-1.5">
+              <div role="tablist" aria-label={t("viewer.settings")} className="no-scrollbar flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-full bg-white/5 p-0.5">
+                {tabs.map(([k, label]) => (
+                  <button key={k} type="button" role="tab" aria-selected={panel && tab === k} onClick={() => { setPanel(!(panel && tab === k)); setTab(k); }} className="min-h-8 shrink-0 rounded-full px-3.5 text-xs font-semibold text-white/60 transition-colors hover:text-white aria-selected:bg-white aria-selected:text-black">{label}</button>
+                ))}
+              </div>
+              {movable && (
+                <div className="flex shrink-0 items-center gap-2 border-l border-white/10 pl-2">
+                  <button type="button" className="btn-primary !min-h-8 !rounded-full !px-3 text-xs" aria-pressed={open} onClick={() => setAll(open ? 0 : 1)}>{open ? t("viewer.close") : t("viewer.open")}</button>
+                  <input type="range" min={0} max={100} value={Math.round(mean * 100)} onChange={(e) => setAll(Number(e.target.value) / 100)} aria-label={t("viewer.openness")} className="hidden h-1.5 w-24 accent-[var(--primary)] sm:block" />
+                  <span className="hidden w-9 text-right text-xs tabular-nums text-white/70 sm:block">{Math.round(mean * 100)} %</span>
+                </div>
+              )}
+              <button type="button" aria-expanded={panel} aria-label={t(panel ? "nav.collapse" : "nav.expand")} onClick={() => setPanel((x) => !x)} className="grid size-8 shrink-0 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white">
+                <ChevronDown size={16} aria-hidden className={`transition-transform ${panel ? "" : "rotate-180"}`} />
+              </button>
+            </div>
+          </div>
+        )}
         <Canvas shadows={qs.shadows ? "percentage" : false} scene={stage ? { environmentIntensity: 0.85 } : undefined} dpr={bare ? 1 : qs.dpr} frameloop="demand" camera={{ position: cam, fov: 32, near: 0.01, far: 80 }} aria-label={t("viewer.aria")} role="img" gl={{ antialias: true, preserveDrawingBuffer: bare, toneMapping: THREE.NeutralToneMapping }}>
           <SceneCtx.Provider value={ctx}>
-            {stage ? <OutdoorEnv /> : <Env />}
+            {stage ? <Suspense fallback={<OutdoorEnv />}><PhotoEnv /></Suspense> : <Env />}
             {/* lumière du ciel en haut, rebond du sol en bas : plus naturel qu'une ambiance uniforme */}
             {stage ? <hemisphereLight args={[stage.sky, stage.ground, 0.45]} /> : <ambientLight intensity={0.35} />}
             {/* cadre d'ombre ajusté à l'ouvrage : ombres nettes de près (recréée quand la taille change, la caméra d'ombre ne suit pas ses props) */}
             <directionalLight key={shadowBox} position={[3, 5, 4]} intensity={stage ? 1.6 : 1.4} castShadow={qs.shadows} shadow-mapSize={[qs.shadowMap, qs.shadowMap]} shadow-camera-left={-shadowBox} shadow-camera-right={shadowBox} shadow-camera-top={shadowBox} shadow-camera-bottom={-shadowBox} shadow-bias={-0.0002} shadow-normalBias={0.002} shadow-radius={3} />
             {stage && <Surroundings W={W} H={H} stage={stage} room={picker ? room : undefined} texture={qs.wallTexture} />}
             <group position={[0, sillY, 0]}>{body}</group>
-            {!bare && (dims ?? !stage) && <Dimensions W={W} H={H} leaves={v.category === "fenetre" || v.category === "porte" || v.category === "cloison" ? v.leaves : 1} />}
+            {!bare && !indoor && (dims ?? !stage) && <Dimensions W={W} H={H} leaves={v.category === "fenetre" || v.category === "porte" || v.category === "cloison" ? v.leaves : 1} />}
             {!stage && qs.contactShadows && <ContactShadows position={[0, 0, 0]} opacity={0.45} scale={Math.max(W, H) * 2.4} blur={2.4} far={Math.max(H, 1.5)} />}
             <OrbitControls
               ref={(c) => {
@@ -1172,16 +1301,33 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
               target={target}
               minDistance={0.1}
               zoomToCursor // la molette ou le pincement rapprochent du point visé : on inspecte une poignée, un angle, un joint
-              maxDistance={dist * 4}
-              mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }} // clic gauche maintenu : la rotation suit le curseur dans tous les sens (gauche/droite : tour à 360°, haut/bas : inclinaison) ; Maj/Ctrl + glisser ou clic droit : déplacement
+              maxDistance={indoor ? Math.min(dist * 1.6, 3.6) : dist * 2} // assez de recul pour voir l'ouvrage entier dans son mur, jamais au point d'en faire un petit objet perdu ; dedans, la pièce limite le recul
+              mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }} // clic gauche maintenu : la rotation suit le curseur ; Maj/Ctrl + glisser ou clic droit : déplacement
               touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
-              minPolarAngle={0.02}
-              maxPolarAngle={Math.PI * (stage ? 0.8 : 0.98)}
+              // regard d'une personne debout : un peu d'en haut, jamais sous le sol ; posé dans un mur, on reste devant la façade
+              minPolarAngle={Math.PI * 0.18}
+              maxPolarAngle={Math.PI * 0.54}
+              // dedans : bornes autour de l'arrière (min > max, OrbitControls passe par ±180°), sans sortir par les murs de côté
+              minAzimuthAngle={indoor ? Math.PI * 0.75 : stage ? -Math.PI * 0.42 : -Infinity}
+              maxAzimuthAngle={indoor ? -Math.PI * 0.75 : stage ? Math.PI * 0.42 : Infinity}
+              // le point visé (déplacement, zoom vers le curseur) va où l'on veut dans la scène : terrasse, pièce, détail de l'ouvrage ; jamais hors du décor
+              onChange={(e) => {
+                const tg = (e?.target as unknown as Ctl | undefined)?.target;
+                if (!tg) return;
+                const [x, y0, y1, z0, z1] = !stage ? [W / 2 + 1, 0, H + 0.3, -1, 1] : indoor ? [2.6, 0.1, Math.min(2.5, sillY + H + 0.3), -3.6, 0.2] : [W / 2 + 2.5, 0.05, sillY + H + 0.3, -0.4, 2.5];
+                tg.set(THREE.MathUtils.clamp(tg.x, -x, x), THREE.MathUtils.clamp(tg.y, y0, y1), THREE.MathUtils.clamp(tg.z, z0, z1));
+                // en reculant au-delà du point de départ, le point visé revient vers l'ouvrage : dézoomer le remet au centre au lieu de le laisser filer hors de l'écran
+                const cam3 = (e?.target as unknown as Ctl).object.position;
+                const back = THREE.MathUtils.clamp((cam3.distanceTo(tg) - dist) / dist, 0, 1);
+                if (back > 0) tg.lerp(new THREE.Vector3(...target), back * 0.25);
+              }}
             />
           </SceneCtx.Provider>
         </Canvas>
       </div>
 
+      {/* réglages sous la vue ; en plein écran, la barre d'outils en bas de la vue les remplace */}
+      {!full && <>
       {!bare && <WorkPicker v={v} hide={hideFinishes} onChange={editWork} compact={compact} openings={!!onChange} free={!presets} />}
 
       {picker && !compact && stage && (
@@ -1225,6 +1371,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
         </div>
       )}
       {!bare && !compact && <p className="text-xs text-muted">{t("viewer.hint")}</p>}
+      </>}
     </div>
   );
 }
