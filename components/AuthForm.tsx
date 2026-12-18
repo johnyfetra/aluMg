@@ -181,7 +181,8 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
                 <input id="identifier" name="identifier" required maxLength={160} autoComplete="username" aria-invalid={errors.identifier || errors.password === t("auth.invalid") ? true : undefined} aria-describedby={errors.identifier ? "identifier-error" : undefined} className="input" onInput={() => clear("identifier")} />
               </Field>
             )}
-            <div className={signup ? "grid gap-3.5 sm:grid-cols-2" : "contents"}>
+            {/* bloc normal à la connexion : « contents » perdait la marge de space-y et collait le bouton au champ */}
+            <div className={signup ? "grid gap-3.5 sm:grid-cols-2" : undefined}>
             <PasswordField id="password" name="password" label={t("auth.password")} signup={signup} noPaste={signup} error={errors.password} onValue={(password) => setPw((x) => ({ ...x, password }))} onInput={() => clear("password")} />
             {signup && (
               <PasswordField
