@@ -232,7 +232,7 @@ body {
 @layer components {
   /* Surfaces et champs : rayons modestes, ombre à peine visible, bordures fines. */
   .card {
-    @apply rounded-(--radius-card) border border-line bg-surface p-5 shadow-(--shadow-card);
+    @apply rounded-(--radius-card) border border-line bg-surface p-4 shadow-(--shadow-card) sm:p-5;
   }
   .input {
     @apply min-h-10 w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-[15px] font-medium md:min-h-10 text-ink transition-colors placeholder:font-normal placeholder:text-[color-mix(in_srgb,var(--text)_68%,var(--surface))] hover:border-[color-mix(in_srgb,var(--muted)_55%,var(--border))] disabled:cursor-not-allowed disabled:opacity-60;

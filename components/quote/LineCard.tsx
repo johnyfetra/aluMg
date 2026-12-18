@@ -1,7 +1,7 @@
 "use client";
 import { FinishSwatch, GlassSwatch } from "../Swatch";
 import { Box, CheckCircle2, ChevronDown, Copy, MessageSquareWarning, PauseCircle, Maximize2, Minus, Plus, Image as ImageIcon, Ruler, Trash2, X } from "lucide-react";
-import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import LineComments from "../LineComments";
 import Viewer3DLoader from "../Viewer3DLoader";
@@ -19,9 +19,17 @@ import { type LineReview, HIDDEN_OPENINGS, BOXES, CONTROLS, SLATS_RIDEAU, SLATS_
 import Select from "../Select";
 import { cap, price } from "./line";
 
+const PHONE = "(max-width: 639px)";
+const onPhone = (cb: () => void) => {
+  const m = matchMedia(PHONE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const usePhone = () => useSyncExternalStore(onPhone, () => matchMedia(PHONE).matches, () => false);
+
 // Une carte d'ouvrage : configuration (type, dimensions, finitions, prix), aperçu 2D/3D et commentaires.
 export function LineCard({
-  l, i, t, settings, valid, onChange, onRemove, onDuplicate, onNeeds, num, clientMode = false, open = true, onToggle, locked = false, mark, quoteId, focused = false, review, slides = false, onSave,
+  l, i, t, settings, valid, onChange, onRemove, onDuplicate, onNeeds, num, clientMode = false, open = true, onToggle, locked = false, mark, quoteId, focused = false, review, slides: slidesProp, onSave,
 }: {
   l: Line;
   i: number;
@@ -42,8 +50,10 @@ export function LineCard({
   focused?: boolean; // ouvrage visé par une notification
   review?: LineReview; // avis du client sur cet ouvrage
   onSave?: () => void; // bouton « Enregistrer l'ouvrage » (mode slides)
-  slides?: boolean; // téléphone (application locale) : aperçu fixé en haut, une section de réglages à la fois, au doigt
+  slides?: boolean; // téléphone : aperçu en haut, une section de réglages à la fois, au doigt (par défaut : écran de moins de 640 px)
 }) {
+  const phone = usePhone();
+  const slides = slidesProp ?? phone;
   const [view, setView] = useState<"2d" | "3d" | "section">("2d");
   const [full, setFull] = useState(false); // illustration en plein écran
   const [mini, setMini] = useState(false); // téléphone : aperçu replié, plus de place pour la section en cours
@@ -451,9 +461,9 @@ export function LineCard({
 
   if (!onToggle)
     return (
-      <fieldset className={`card ${grid}`}>
+      <fieldset className={`card ${slides ? "!p-3" : ""} ${grid}`}>
         <legend className="px-2 text-sm font-semibold text-muted">{title}</legend>
-        {body}
+        {slides ? slidesBody : body}
       </fieldset>
     );
 

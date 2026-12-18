@@ -74,24 +74,24 @@ export default function RequestForm() {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} className="space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">{t("req.title")}</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{t("req.title")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">{t("req.hint")}</p>
       </div>
 
-      <section className="card space-y-4" aria-labelledby="h-to">
+      <section className="card space-y-3 sm:space-y-4" aria-labelledby="h-to">
         <h2 id="h-to" className="text-lg font-semibold">
           {t("req.joiner")}
         </h2>
         <RecipientsPicker value={slugs} onChange={setSlugs} directory={directory} known={known} preset={preset} t={t} />
       </section>
 
-      <section className="card space-y-4" aria-labelledby="h-need">
+      <section className="card space-y-3 sm:space-y-4" aria-labelledby="h-need">
         <h2 id="h-need" className="text-lg font-semibold">
           {t("req.project")}
         </h2>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-3 md:gap-4">
           <Field htmlFor="rq-p" label={t("editor.project")}>
             <input id="rq-p" className="input" maxLength={200} value={project} onChange={(e) => setProject(e.target.value)} />
           </Field>
@@ -103,7 +103,7 @@ export default function RequestForm() {
           </Field>
         </div>
         <Field htmlFor="rq-msg" label={t("req.message")} hint={t("req.messageHint")}>
-          <textarea id="rq-msg" className="input min-h-32" maxLength={1500} placeholder={t("req.messagePh")} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <textarea id="rq-msg" className="input min-h-24 sm:min-h-32" maxLength={1500} placeholder={t("req.messagePh")} value={message} onChange={(e) => setMessage(e.target.value)} />
         </Field>
         <IntakeAssistant
           text={`${project}. ${message}`.replace(/^\. /, "")}
@@ -150,7 +150,7 @@ export default function RequestForm() {
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn-primary !min-h-12 !px-6" disabled={busy}>
+        <button type="submit" className="btn-primary !min-h-12 !px-6 max-sm:w-full" disabled={busy}>
           <Send size={18} aria-hidden />
           {t("req.submit")}
         </button>

@@ -129,7 +129,8 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
 
       <SearchProvider>
-      <div id="scroller" className="min-w-0 lg:h-dvh lg:overflow-y-auto lg:overscroll-contain">
+      {/* --head : hauteur de la barre flottante, sous laquelle se collent les onglets d'un ouvrage (LineCard) */}
+      <div id="scroller" className="min-w-0 lg:h-dvh lg:overflow-y-auto lg:overscroll-contain" style={{ "--head": "4.75rem" } as React.CSSProperties}>
         {/* la barre flotte : un fondu du fond masque le contenu qui défile au-dessus d'elle */}
         <div className="sticky top-0 z-20 bg-linear-to-b from-bg from-60% to-transparent px-3 pt-3 sm:px-6 xl:px-8">
         <header id="topbar" className="flex h-16 items-center gap-2 liquid rounded-[1.25rem] px-2 sm:gap-3 sm:px-4">
@@ -167,7 +168,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
         </div>
-        <main id="main" className="mx-auto w-full max-w-[110rem] px-4 pb-20 pt-6 sm:px-8 xl:px-10">
+        <main id="main" className="mx-auto w-full max-w-[110rem] px-3 pb-20 pt-4 sm:px-8 sm:pt-6 xl:px-10">
           {me?.mustChangePassword && (
             <p role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium">
               {t("account.mustChangeBanner")}
