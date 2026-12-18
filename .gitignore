@@ -58,3 +58,6 @@ next-env.d.ts
 # index locaux des outils Claude
 .codegraph/
 .serena/
+
+# études et documents produits par les agents BMAD (stratégie, prix) : hors du dépôt public
+/_bmad-output/
