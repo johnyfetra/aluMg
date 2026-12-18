@@ -3,9 +3,10 @@ import { FinishSwatch } from "./Swatch";
 import { Droplet, Hammer, Layers, Palette } from "lucide-react";
 import { useState } from "react";
 import { AccessoriesEditor, GlassEditor, NumField, ProfilesEditor } from "./Catalog";
+import PriceRevision from "./PriceRevision";
 import { Switch } from "./ui";
 import type { T } from "@/lib/i18n";
-import { FINISHES, FINISH_GROUPS, type FinishId, type Market, RANGES, finishMarkup, finishOn, groupMarkup, rangeOn } from "@/lib/model";
+import { FINISHES, FINISH_GROUPS, type FinishId, type Market, RANGES, finishMarkup, finishOn, groupMarkup, rangeOn, reviseMarket } from "@/lib/model";
 
 const toggle = <V,>(list: V[] | undefined, v: V, on: boolean) => (on ? (list ?? []).filter((x) => x !== v) : [...(list ?? []).filter((x) => x !== v), v]); // on = devient disponible
 
@@ -44,6 +45,7 @@ export default function CatalogEditor({ market: m, onChange, t }: { market: Mark
           <input className="input" type="date" value={m.priceDate ?? ""} onChange={(e) => setM({ ...m, priceDate: e.target.value })} />
         </label>
         <p className="text-xs text-muted sm:col-span-2">{t("cat.priceHint")}</p>
+        <div className="sm:col-span-2"><PriceRevision t={t} onApply={(pct) => setM((cur) => reviseMarket(cur, pct, new Date().toLocaleDateString("en-CA")))} /></div>
       </div>
       <div role="tablist" aria-label={t("market.title")} className="flex flex-wrap gap-1 rounded-2xl border border-line bg-surface p-1">
         {TABS.map(([id, label, Icon]) => (

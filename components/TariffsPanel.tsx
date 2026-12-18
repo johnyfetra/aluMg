@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
 import { NumField } from "./Catalog";
+import PriceRevision from "./PriceRevision";
 import { useToast } from "./Toast";
 import { ApiError, request, useContacts, useSettings } from "@/lib/client";
 import { tariffLabel } from "@/lib/describe";
 import { useI18n } from "@/lib/i18n";
-import { SERVICE_KINDS, type Settings, TARIFF_KEYS } from "@/lib/model";
+import { SERVICE_KINDS, type Settings, TARIFF_KEYS, reviseAll } from "@/lib/model";
 import { errorText } from "@/lib/errors";
 
 export const openTariffs = () => window.dispatchEvent(new Event("alumg:tariffs"));
@@ -86,6 +87,7 @@ export default function TariffsPanel() {
           <section aria-labelledby="h-tp">
             <h3 id="h-tp" className="mb-1 text-sm font-semibold">{t("tariffs.products")}</h3>
             <p className="mb-3 text-xs text-muted">{cost ? t("tariffs.costMode") : t("tariffs.m2Mode")}</p>
+            <div className="mb-3"><PriceRevision t={t} onApply={(pct) => setEdits((e) => ({ ...e, tariffs: reviseAll(tariffs, pct) }))} /></div>
             <ul className="space-y-2">
               {TARIFF_KEYS.map((k) => (
                 <li key={k} className="flex items-center gap-3">

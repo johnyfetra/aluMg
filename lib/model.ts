@@ -515,6 +515,21 @@ export const marketSchema = z.object({
 });
 
 
+// Révision des prix en un geste (hausse de l'aluminium, du verre, de l'ariary) : chaque prix varie de pct %, arrondi à 100 Ar ; un prix à 0 (non renseigné) reste à 0.
+export const revise = (price: number, pct: number) => (price > 0 ? Math.max(100, Math.round((price * (1 + pct / 100)) / 100) * 100) : price);
+export const reviseAll = <P extends Record<string, number>>(prices: P, pct: number) => Object.fromEntries(Object.entries(prices).map(([k, v]) => [k, revise(v, pct)])) as P;
+// Catalogue fournisseur : barres de profilés, accessoires, verre et panneau ; la date des prix devient celle du jour.
+export function reviseMarket(m: Market, pct: number, today: string): Market {
+  return {
+    ...m,
+    offers: Object.fromEntries(Object.entries(m.offers).map(([k, list]) => [k, list.map((o) => ({ ...o, price: revise(o.price, pct) }))])),
+    accessories: m.accessories && reviseAll(m.accessories, pct),
+    glass: m.glass && reviseAll(m.glass, pct),
+    panel: m.panel === undefined ? undefined : revise(m.panel, pct),
+    priceDate: today,
+  };
+}
+
 // Chiffrage au prix de revient : temps de travail (minutes) par ouvrage et taux horaire, frais généraux et marge en %.
 export const laborSchema = z.object({
   rate: z.number().min(0).max(1e6), // Ar / heure

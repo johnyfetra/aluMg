@@ -9,7 +9,8 @@ import { Choice, Field } from "@/components/ui";
 import { tariffLabel } from "@/lib/describe";
 import { type Locale, useI18n } from "@/lib/i18n";
 import { fileToDataUrl } from "@/lib/image";
-import { SURCHARGES, type Settings, TARIFF_KEYS, type TariffUnit } from "@/lib/model";
+import PriceRevision from "@/components/PriceRevision";
+import { SURCHARGES, type Settings, TARIFF_KEYS, type TariffUnit, reviseAll, reviseMarket } from "@/lib/model";
 import { setTheme, useTheme } from "@/lib/theme";
 import { logout, useAccount } from "../lib/account";
 import { href } from "../lib/route";
@@ -119,6 +120,7 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
           {s.pricing === "m2" ? (
             <section className="card space-y-3">
               <h2 className="text-lg font-semibold">{t("settings.pricing")}</h2>
+              <PriceRevision t={t} onApply={(pct) => set({ tariffs: reviseAll(s.tariffs, pct) })} />
               {TARIFF_KEYS.filter((k) => k !== "fenetre.oscillo").map((k) => (
                 <div key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
                   <Field htmlFor={`t-${k}`} label={tariffLabel(k, t)}>
@@ -177,6 +179,7 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
       {tab === "suppliers" && (
         <>
           <section className="card grid gap-4 sm:grid-cols-2">{numeric("kerf", "kerf", t("settings.kerf"))}</section>
+          <PriceRevision t={t} onApply={(pct) => set({ market: reviseMarket(s.market, pct, new Date().toLocaleDateString("en-CA")) })} />
           <section className="card space-y-3 overflow-x-auto">
             <ProfilesEditor market={s.market} onChange={(market) => set({ market })} t={t} />
           </section>
