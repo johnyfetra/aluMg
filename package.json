@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "DATABASE_URL= POSTGRES_URL= POSTGRES_URL_NON_POOLING= POSTGRES_PRISMA_URL= next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "node init && DATABASE_URL= POSTGRES_URL= POSTGRES_URL_NON_POOLING= POSTGRES_PRISMA_URL= next dev",
+    "build": "node init && next build",
+    "start": "node init && next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p appli",
     "test": "vitest run",
@@ -15,9 +15,9 @@
     "seed:demo": "node scripts/seed-demo.mjs",
     "demo:assets": "node scripts/make-demo-assets.mjs",
     "demo:photos": "node scripts/fetch-demo-photos.mjs",
-    "dev:local": "DATABASE_URL= POSTGRES_URL= POSTGRES_URL_NON_POOLING= POSTGRES_PRISMA_URL= RATE_LIMIT=off NEXT_DIST_DIR=.next-local next dev -p 3200",
+    "dev:local": "node init && DATABASE_URL= POSTGRES_URL= POSTGRES_URL_NON_POOLING= POSTGRES_PRISMA_URL= RATE_LIMIT=off NEXT_DIST_DIR=.next-local next dev -p 3200",
     "seed:local": "bash scripts/seed-local.sh",
-    "dev:remote": "next dev",
+    "dev:remote": "node init && next dev",
     "ci": "npm run lint && npm run typecheck && npm test && npx drizzle-kit check && PGLITE_DIR=memory:// npm run build"
   },
   "dependencies": {
