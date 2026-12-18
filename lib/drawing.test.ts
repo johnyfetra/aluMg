@@ -58,8 +58,10 @@ describe("drawingSvg", () => {
 describe("sens d'ouverture", () => {
   const slide = (leaves: number, direction?: Direction) => leafMotion({ opening: "coulissant", leaves, direction }).map((m) => m.slide);
 
-  it("coulissant : les vantaux mobiles glissent du côté choisi (gauche par défaut)", () => {
-    expect(slide(2)).toEqual([0, -1]);
+  it("coulissant : les vantaux mobiles glissent du côté choisi (tous mobiles par défaut)", () => {
+    expect(slide(2)).toEqual([1, -1]);
+    expect(slide(3)).toEqual([1, -1, -1]);
+    expect(slide(2, "left")).toEqual([0, -1]);
     expect(slide(2, "right")).toEqual([1, 0]);
     expect(slide(3, "right")).toEqual([1, 0, 0]);
     expect(slide(4, "right")).toEqual([1, 0, 1, 0]);
@@ -90,7 +92,8 @@ describe("sens d'ouverture", () => {
     // un vantail qui n'a pas de voisin du côté choisi ne peut pas coulisser : il reste fixe
     expect(leafMotion({ ...l, leafCfg: ["L", "F", "R"] }).map((m) => m.slide)).toEqual([0, 0, 0]);
     // deux vantaux qui viennent l'un vers l'autre se partagent la course
-    expect(leafMotion({ ...l, leaves: 2, leafCfg: ["R", "L"] }).map((m) => m.travel)).toEqual([0.5, 0.5]);
+    expect(leafMotion({ ...l, leaves: 2, leafCfg: ["R", "L"] }).map((m) => m.travel)).toEqual([1, 1]); // chacun jusqu'au bout opposé
+    expect(leafMotion({ ...l, leaves: 3, leafCfg: ["R", "L", "L"] }).map((m) => m.travel)).toEqual([2, 1, 2]);
   });
 
   it("battant : un vantail fixe n'a pas de mouvement ni de charnière dessinée", () => {

@@ -210,8 +210,9 @@ describe("toutes les possibilités par catégorie", () => {
 
 describe("accessoires", () => {
   const acc = (l: Partial<Line>) => Object.fromEntries(accessoriesFor({ ...base, ...l }).map((a) => [a.key, a.qty]));
-  it("coulissant 2 vantaux : 1 vantail mobile = 2 galets et 1 fermeture", () => {
-    expect(acc({})).toMatchObject({ "acc.roller": 2, "acc.sliderLock": 1 });
+  it("coulissant 2 vantaux : tous mobiles par défaut = 4 galets et 2 fermetures ; un fixe (sens gauche) = 2 galets et 1 fermeture", () => {
+    expect(acc({})).toMatchObject({ "acc.roller": 4, "acc.sliderLock": 2 });
+    expect(acc({ direction: "left" })).toMatchObject({ "acc.roller": 2, "acc.sliderLock": 1 });
   });
   it("porte ouvrante : charnières, serrure, poignée et pommeau par vantail", () => {
     expect(acc({ category: "porte", opening: "ouvrant", leaves: 1, height: 2100, width: 900 })).toMatchObject({ "acc.hinge": 3, "acc.lock": 1, "acc.doorHandle": 1, "acc.knob": 1 });

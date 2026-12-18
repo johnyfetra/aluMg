@@ -113,7 +113,7 @@ describe("accessoires et verre dans le budget", () => {
   };
   it("compte les accessoires × quantité et chiffre le verre au m²", () => {
     const e = extrasCost([line], DEFAULT_MARKET);
-    expect(e.acc.find((a) => a.key === "acc.roller")?.qty).toBe(4);
+    expect(e.acc.find((a) => a.key === "acc.roller")?.qty).toBe(8); // 2 vantaux mobiles × 2 galets × 2 ouvrages
     expect(e.accCost).toBeGreaterThan(0);
     expect(e.glassArea).toBeGreaterThan(1);
     expect(e.glassCost).toBeCloseTo(e.glassArea * 70000 * 1.1, -3); // 10 % de chute de découpe par défaut

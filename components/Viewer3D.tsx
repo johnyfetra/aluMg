@@ -451,17 +451,25 @@ function Hinges({ h, x }: { h: number; x: number }) {
 }
 
 // Dormant : cadre fixe autour de l'ouverture.
-function Dormant({ W, H, t, depth, sliding = false }: { W: number; H: number; t: number; depth: number; sliding?: boolean }) {
+// Rails d'un coulissant : un par vantail, répartis dans la profondeur du dormant (même calcul pour les rails et les vantaux).
+const lanes = (n: number, depth: number) => {
+  const room = depth * 0.9;
+  const leafDepth = Math.min(0.034, room / n);
+  const lane = n > 1 ? (room - leafDepth) / (n - 1) : 0;
+  return { leafDepth, z: (i: number) => (i - (n - 1) / 2) * lane };
+};
+
+function Dormant({ W, H, t, depth, sliding = 0 }: { W: number; H: number; t: number; depth: number; sliding?: number }) {
   const dark = <meshStandardMaterial color="#101215" roughness={0.9} />;
   return (
     <group position={[0, H / 2, 0]}>
       <ProfiledFrame kind="dormant" w={W} h={H} t={t} depth={depth} hEl="el.dormantH" vEl="el.dormantV" />
       {/* lumières d'évacuation de l'eau, en bas du dormant */}
       {[-0.28, 0.28].map((k) => <mesh key={k} position={[k * W, -H / 2 + t * 0.78, depth / 2 + 0.0062]}><boxGeometry args={[0.04, 0.004, 0.002]} />{dark}</mesh>)}
-      {sliding && (
+      {sliding > 0 && (
         <>
-          {/* deux rails de guidage sur le dormant bas, gorge noire sous le dormant haut */}
-          {[-0.016, 0.016].map((z) => (
+          {/* rails de guidage sur le dormant bas (un par vantail), gorge noire sous le dormant haut */}
+          {Array.from({ length: sliding }, (_, i) => lanes(sliding, depth).z(i)).map((z) => (
             <RoundedBox key={z} args={[W - 2 * t, 0.014, 0.006]} radius={0.002} smoothness={2} position={[0, -H / 2 + t + 0.005, z]} castShadow>
               <meshStandardMaterial color="#b4bac2" metalness={0.85} roughness={0.3} />
             </RoundedBox>
@@ -474,19 +482,21 @@ function Dormant({ W, H, t, depth, sliding = false }: { W: number; H: number; t:
 }
 
 // ---------- Fenêtres et portes coulissantes ----------
-function SlideLeaf({ closedX, openX, z, w, h, v, target, side, mark, onToggle }: { closedX: number; openX: number; z: number; side: -1 | 1; mark: string; w: number; h: number; v: Viewable; target: number; onToggle: Grab }) {
+function SlideLeaf({ closedX, openX, z, depth, w, h, v, target, side, mark, onToggle }: { closedX: number; openX: number; z: number; depth: number; side: -1 | 1; mark: string; w: number; h: number; v: Viewable; target: number; onToggle: Grab }) {
   const g = useRef<THREE.Group>(null);
   useSpring(target, (x) => g.current && (g.current.position.x = THREE.MathUtils.lerp(closedX, openX, x)), v.category === "porte" ? 5.5 : 7);
   return (
     <group ref={g} position={[closedX, 0, z]} onPointerDown={onToggle} onPointerOver={pointer(true)} onPointerOut={pointer(false)}>
-      <LeafBody w={w} h={h} v={v} infill={v.infill} mark={mark} />
-      <Handle position={[side * (w / 2 - 0.05), 0, z > 0 ? 0.02 : -0.02]} />
+      <LeafBody w={w} h={h} v={v} infill={v.infill} mark={mark} depth={depth} />
+      <Handle position={[side * (w / 2 - 0.05), 0, z >= 0 ? depth / 2 + 0.003 : -depth / 2 - 0.003]} />
     </group>
   );
 }
 
-function Sliding({ v, W, H, t, amounts, bind }: { v: Viewable; W: number; H: number; t: number; amounts: number[]; bind: Bind }) {
+// Un rail par vantail, répartis dans la profondeur du dormant : chaque vantail glisse jusqu'au bout, à gauche ou à droite, devant ou derrière les autres.
+function Sliding({ v, W, H, t, depth, amounts, bind }: { v: Viewable; W: number; H: number; t: number; depth: number; amounts: number[]; bind: Bind }) {
   const n = v.leaves;
+  const { leafDepth, z } = lanes(n, depth);
   const w = W - 2 * t;
   const h = H - 2 * t;
   const ov = 0.04;
@@ -496,13 +506,13 @@ function Sliding({ v, W, H, t, amounts, bind }: { v: Viewable; W: number; H: num
   const marks = leafMarks(v);
   return (
     <group position={[0, H / 2, 0]}>
-      {motion.map(({ slide, front, travel }, i) =>
+      {motion.map(({ slide, travel }, i) =>
         slide === 0 ? (
-          <group key={i} position={[x(i), 0, front ? 0.016 : -0.016]}>
-            <LeafBody w={lv} h={h} v={v} infill={v.infill} mark={marks[i]} />
+          <group key={i} position={[x(i), 0, z(i)]}>
+            <LeafBody w={lv} h={h} v={v} infill={v.infill} mark={marks[i]} depth={leafDepth} />
           </group>
         ) : (
-          <SlideLeaf key={i} closedX={x(i)} openX={x(i) + slide * travel * (lv - ov)} side={slide === 1 ? 1 : -1} mark={marks[i]} z={front ? 0.016 : -0.016} w={lv} h={h} v={v} target={amounts[i] ?? 0} onToggle={bind(i, "x", slide)} />
+          <SlideLeaf key={i} closedX={x(i)} openX={x(i) + slide * travel * (lv - ov)} side={slide === 1 ? 1 : -1} mark={marks[i]} z={z(i)} depth={leafDepth} w={lv} h={h} v={v} target={amounts[i] ?? 0} onToggle={bind(i, "x", slide)} />
         ),
       )}
     </group>
@@ -1026,7 +1036,10 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
   }
 
   const movable = isMovable(v);
-  const mobileIdx = v.category === "fenetre" || v.category === "porte" ? (v.opening === "jalousie" ? [0] : [...Array(n).keys()].filter((i) => !leafMotion(v)[i].fixed)) : [0];
+  const motion = leafMotion(v);
+  // coulissant : « Ouvrir » pousse les vantaux d'un seul côté (ceux qui vont à gauche, sinon à droite) ; tous ensemble, ils se croiseraient et la baie resterait fermée
+  const toLeft = motion.some((m) => m.slide === -1);
+  const mobileIdx = v.category === "fenetre" || v.category === "porte" ? (v.opening === "jalousie" ? [0] : [...Array(n).keys()].filter((i) => !motion[i].fixed && (v.opening !== "coulissant" || motion[i].slide === (toLeft ? -1 : 1)))) : [0];
   const mean = mobileIdx.length ? mobileIdx.reduce((s, i) => s + (amounts[i] ?? 0), 0) / mobileIdx.length : 0;
   const setAll = (x: number) => setAmounts((a) => a.map((_, i) => (mobileIdx.includes(i) ? x : 0)));
   const amountsRef = useRef(amounts);
@@ -1118,10 +1131,10 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
   else if (v.category === "garde-corps") body = <Guard v={v} W={W} H={H} />;
   else if (v.category === "cloison") body = <Partition v={v} W={W} H={H} t={tFrame} />;
   else {
-    const frame = <Dormant W={W} H={H} t={tFrame} depth={euro ? 0.09 : 0.07} sliding={v.opening === "coulissant"} />;
+    const frame = <Dormant W={W} H={H} t={tFrame} depth={euro ? 0.09 : 0.07} sliding={v.opening === "coulissant" ? v.leaves : 0} />;
     if (v.opening === "fixe") body = <>{frame}<group position={[0, H / 2, 0]}><Pane w={W - 2 * tFrame} h={H - 2 * tFrame} /><Tag text="F1" y={(H - 2 * tFrame) * 0.22} /></group></>;
     else if (v.opening === "jalousie") body = <>{frame}<Louvre W={W} H={H} t={tFrame} amount={amounts[0] ?? 0} onToggle={bind(0, "y", -1)} /></>;
-    else if (v.opening === "coulissant") body = <>{frame}<Sliding v={v} W={W} H={H} t={tFrame} amounts={amounts} bind={bind} /></>;
+    else if (v.opening === "coulissant") body = <>{frame}<Sliding v={v} W={W} H={H} t={tFrame} depth={euro ? 0.09 : 0.07} amounts={amounts} bind={bind} /></>;
     else body = <>{frame}<Casement v={v} W={W} H={H} t={tFrame} amounts={amounts} mode={mode} bind={bind} /></>;
     body = (
       <>

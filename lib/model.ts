@@ -174,18 +174,19 @@ export const leavesSpec = (l: { category: Category; opening: Opening }): Spec | 
 // B = double sens (va-et-vient : la porte s'ouvre dans les deux sens, réservé aux portes battantes).
 export const LEAF_MODES = ["F", "L", "R", "B"] as const;
 export type LeafMode = (typeof LEAF_MODES)[number];
-// Raccourcis : côté d'ouverture. « both » (coulissant) : les deux vantaux d'une paire s'ouvrent l'un vers l'autre, chacun de moitié.
+// Raccourcis : côté d'ouverture. « both » (coulissant) : tous les vantaux coulissent, ceux d'une paire l'un vers l'autre, chacun de moitié ;
+// c'est le réglage par défaut d'un coulissant (demande des menuisiers : pas de partie fixe sauf choix explicite).
 export const DIRECTIONS = ["left", "right", "both"] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
 type Cfg = { opening: Opening; leaves: number; direction?: Direction; leafCfg?: LeafMode[] };
 
-export function presetModes(l: Pick<Cfg, "opening" | "leaves">, d: Direction = "left"): LeafMode[] {
+export function presetModes(l: Pick<Cfg, "opening" | "leaves">, d: Direction = l.opening === "coulissant" ? "both" : "left"): LeafMode[] {
   const n = l.leaves;
   return Array.from({ length: n }, (_, i): LeafMode => {
     if (l.opening === "fixe") return "F";
     if (l.opening === "soufflet") return "L"; // un soufflet pivote par le haut : pas de côté
-    if (l.opening === "coulissant") return d === "left" ? (i % 2 ? "L" : "F") : d === "right" ? (i % 2 || i + 1 >= n ? "F" : "R") : i % 2 ? "L" : i + 1 < n ? "R" : "F";
+    if (l.opening === "coulissant") return d === "left" ? (i % 2 ? "L" : "F") : d === "right" ? (i % 2 || i + 1 >= n ? "F" : "R") : i % 2 ? "L" : i + 1 < n ? "R" : n > 1 ? "L" : "F";
     return n === 1 ? (d === "right" ? "R" : "L") : i < n / 2 ? "L" : "R";
   });
 }
@@ -193,7 +194,7 @@ export function presetModes(l: Pick<Cfg, "opening" | "leaves">, d: Direction = "
 export const leafModes = (l: Cfg): LeafMode[] => (l.leafCfg?.length === l.leaves ? l.leafCfg : presetModes(l, l.direction));
 
 // Comportement de chaque vantail. Source unique : le schéma (flèches, charnières, repères) et la vue 3D (animation) la lisent.
-// slide : -1 glisse à gauche, 1 à droite, 0 immobile. travel : course en fraction d'un pas de vantail (1/2 si le voisin vient à sa rencontre).
+// slide : -1 glisse à gauche, 1 à droite, 0 immobile. travel : course en pas de vantail, jusqu'au bout du dormant (chaque vantail a son rail : il passe devant ou derrière les autres).
 // front : rail avant (les rails alternent). hingeLeft : charnières à gauche. fixed : vantail dormant, sans mouvement.
 export function leafMotion(l: Cfg) {
   const modes = leafModes(l);
@@ -202,7 +203,7 @@ export function leafMotion(l: Cfg) {
   const slide = modes.map((m, i) => (!sliding ? 0 : m === "L" && i > 0 ? -1 : m === "R" && i < n - 1 ? 1 : 0));
   return modes.map((m, i) => ({
     slide: slide[i],
-    travel: slide[i] && slide[i + slide[i]] === -slide[i] ? 0.5 : 1,
+    travel: slide[i] === -1 ? i : slide[i] === 1 ? n - 1 - i : 0,
     front: i % 2 === 1,
     hingeLeft: m !== "R",
     both: m === "B",
