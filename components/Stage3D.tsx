@@ -1,10 +1,10 @@
 "use client";
-import { RoundedBox } from "@react-three/drei";
-import { useEffect, useMemo } from "react";
+import { RoundedBox, useTexture } from "@react-three/drei";
+import { Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
 
-// Décor de la vue 3D : façade en crépi, jardin (pelouse tondue, haies, arbres, terrasse) et pièces intérieures meublées (salon, cuisine, douche).
-// Tout est généré en local (textures canvas, formes simples) : aucun fichier téléchargé.
+// Décor de la vue 3D : façade en crépi, terrasse en travertin qui descend en gradins vers un jardin de bord de mer (photo en fond),
+// et pièce intérieure (salon en photo, cuisine, douche) pour regarder l'ouvrage depuis dedans. Textures canvas générées en local ; photos dans public/3d.
 
 export type Stage = { wall: string; ground: string; sky: string; interior?: string; sill?: number };
 
@@ -153,30 +153,29 @@ function canvasTex(draw: (x: CanvasRenderingContext2D) => void, rx: number, ry: 
   return t;
 }
 export const rnd = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-const grassTex = () =>
-  canvasTex((x) => {
-    const r = rnd(7);
-    // bandes de tonte : une bande claire, une bande foncée, qui courent vers le spectateur
-    x.fillStyle = "#5f9645";
-    x.fillRect(0, 0, 128, 256);
-    x.fillStyle = "#528a3b";
-    x.fillRect(128, 0, 128, 256);
-    for (let i = 0; i < 9000; i++) {
-      x.fillStyle = ["#4a7d36", "#6ba24c", "#5b9142", "#78ad57"][Math.floor(r() * 4)];
-      x.fillRect(r() * 256, r() * 256, 1, 2 + r() * 3);
-    }
-  }, 70, 70);
+// Parquet de chêne clair : lames de 19 cm décalées, teinte qui varie d'une lame à l'autre, fil du bois et joints fins.
 const woodTex = () =>
   canvasTex((x) => {
     const r = rnd(11);
     for (let i = 0; i < 8; i++) {
-      x.fillStyle = ["#a9845b", "#9c764d", "#b38d63", "#a07a52"][Math.floor(r() * 4)];
-      x.fillRect(0, i * 32, 256, 32);
-      x.fillStyle = "rgba(40,25,10,.35)";
-      x.fillRect(0, i * 32, 256, 1.5);
-      x.fillRect(r() * 256, i * 32, 1.5, 32);
+      let at = -r() * 200;
+      while (at < 256) {
+        const len = 120 + r() * 140;
+        const g = r();
+        x.fillStyle = `rgb(${196 + g * 22},${160 + g * 20},${118 + g * 18})`;
+        x.fillRect(at, i * 32, len, 32);
+        for (let k = 0; k < 7; k++) {
+          x.fillStyle = `rgba(110,75,40,${0.05 + r() * 0.08})`;
+          x.fillRect(at, i * 32 + r() * 32, len, 0.6 + r());
+        }
+        x.fillStyle = "rgba(70,45,20,.45)";
+        x.fillRect(at, i * 32, 1, 32);
+        at += len;
+      }
+      x.fillStyle = "rgba(70,45,20,.4)";
+      x.fillRect(0, i * 32, 256, 1);
     }
-  }, 3, 3);
+  }, 4, 3);
 const tileTex = (base: string, grout: string, n = 4) =>
   canvasTex((x) => {
     x.fillStyle = base;
@@ -217,14 +216,98 @@ function Ball({ r, p, c, e }: { r: number; p: [number, number, number]; c: strin
   );
 }
 
+// Photo posée sur un plan : fond de bord de mer (non éclairée, couleurs de la photo) ou mur du salon (éclairé comme la pièce).
+function Photo({ url, size, position, lit = false }: { url: string; size: [number, number]; position: [number, number, number]; lit?: boolean }) {
+  const map = useTexture(url, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+  });
+  return (
+    <mesh position={position} rotation={[0, lit ? 0 : Math.PI, 0]}>
+      <planeGeometry args={size} />
+      {lit ? <meshStandardMaterial map={map} roughness={0.9} /> : <meshBasicMaterial map={map} toneMapped={false} fog={false} />}
+    </mesh>
+  );
+}
+// Travertin clair des terrasses : fond crème, veines horizontales, petits trous, joints entre dalles de 60 × 120 cm.
+const travertineTex = () =>
+  canvasTex((x) => {
+    const r = rnd(31);
+    x.fillStyle = "#ddd0b9";
+    x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 260; i++) {
+      x.fillStyle = `rgba(${150 + r() * 60},${130 + r() * 50},${100 + r() * 40},${0.08 + r() * 0.12})`;
+      x.fillRect(0, r() * 256, 256, 1 + r() * 3);
+    }
+    for (let i = 0; i < 500; i++) {
+      x.fillStyle = "rgba(120,100,75,.35)";
+      x.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1);
+    }
+    x.fillStyle = "rgba(120,105,85,.55)";
+    for (let i = 0; i < 2; i++) x.fillRect(0, i * 128, 256, 1);
+    for (let i = 0; i < 4; i++) x.fillRect(i * 64 + (i % 2) * 0, 0, 1, 256);
+  }, 1, 1);
+const grassTex = () =>
+  canvasTex((x) => {
+    const r = rnd(7);
+    x.fillStyle = "#5c8d3f";
+    x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 12000; i++) {
+      x.fillStyle = ["#4c7d34", "#69a04a", "#578a3d", "#74a852"][Math.floor(r() * 4)];
+      x.fillRect(r() * 256, r() * 256, 1, 2 + r() * 3);
+    }
+  }, 24, 8);
+
+// Rideau de lin tombant en plis souples (plan ondulé), légèrement translucide.
+function Curtain({ x, w, h, z }: { x: number; w: number; h: number; z: number }) {
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(w, h, 48, 1);
+    const pos = g.getAttribute("position");
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin((pos.getX(i) / w) * Math.PI * 9) * 0.035);
+    g.computeVertexNormals();
+    return g;
+  }, [w, h]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo} position={[x, h / 2, z]} castShadow receiveShadow>
+      <meshStandardMaterial color="#efe9df" roughness={1} side={THREE.DoubleSide} transparent opacity={0.94} />
+    </mesh>
+  );
+}
+// Plante d'intérieur : pot, feuilles allongées en gerbe (positions fixes d'un rendu à l'autre).
+function Plant({ p, s = 1 }: { p: [number, number, number]; s?: number }) {
+  const leaves = useMemo(() => {
+    const r = rnd(3);
+    return Array.from({ length: 22 }, () => ({ a: r() * Math.PI * 2, tilt: 0.25 + r() * 0.75, len: 0.35 + r() * 0.35, c: ["#2f5d34", "#3b6e3e", "#4a7d45"][Math.floor(r() * 3)] }));
+  }, []);
+  return (
+    <group position={p} scale={s}>
+      <Cyl r={0.2} rb={0.16} h={0.42} p={[0, 0.21, 0]} c="#e8e3da" rough={0.5} />
+      <Cyl r={0.185} h={0.02} p={[0, 0.41, 0]} c="#3b2d22" rough={1} />
+      {leaves.map((l, i) => (
+        <group key={i} position={[0, 0.42, 0]} rotation={[0, l.a, l.tilt]}>
+          <mesh position={[0, l.len / 2, 0]} scale={[0.07, l.len / 2, 0.012]} castShadow>
+            <sphereGeometry args={[1, 12, 8]} />
+            <meshStandardMaterial color={l.c} roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export type Room = "living" | "kitchen" | "shower";
 const RW = 6.4;
 const RD = 4.6;
 const RH = 2.75;
 const Z0 = -0.3; // face intérieure du mur de façade
+const TERRACE = 3.2; // profondeur de la terrasse devant la façade
+const STEP = 0.16; // hauteur d'une marche
+const TREAD = 0.42; // giron d'une marche
+const BEACH = 18; // distance du fond de bord de mer
 
 // Pièce derrière la vitre : sol, murs, plafond, lumière chaude et mobilier élégant.
-function Interior({ kind, accent }: { kind: Room; accent: string }) {
+function Interior({ kind, W, H, sill }: { kind: Room; W: number; H: number; sill: number }) {
   const floorTex = useMemo(() => (typeof document === "undefined" ? null : kind === "living" ? woodTex() : kind === "kitchen" ? tileTex("#d9d2c4", "#bdb5a4", 4) : tileTex("#d7dadc", "#b7bcc0", 4)), [kind]);
   const wallTex = useMemo(() => (typeof document === "undefined" || kind !== "shower" ? null : tileTex("#e4e7e8", "#c3c8cb", 4)), [kind]);
   const wall = kind === "shower" ? "#ffffff" : kind === "kitchen" ? "#eee9df" : "#efe7da";
@@ -246,28 +329,40 @@ function Interior({ kind, accent }: { kind: Room; accent: string }) {
       <pointLight position={[0, 1.6, Z0 - 0.4]} intensity={0.9} distance={5} color={light} />
       {kind === "living" && (
         <group>
-          <Box s={[3, 0.015, 2]} p={[0, 0.012, zb + 2.4]} c="#cdbfa6" r={1} />
-          {/* canapé : assise, dossier, accoudoirs, coussins */}
-          <Box s={[2.3, 0.42, 0.95]} p={[0, 0.21, zb + 0.6]} c="#6c7884" round={0.07} />
-          <Box s={[2.3, 0.55, 0.22]} p={[0, 0.69, zb + 0.18]} c="#6c7884" round={0.07} />
-          <Box s={[0.22, 0.62, 0.95]} p={[-1.14, 0.31, zb + 0.6]} c="#617080" round={0.07} />
-          <Box s={[0.22, 0.62, 0.95]} p={[1.14, 0.31, zb + 0.6]} c="#617080" round={0.07} />
-          <Box s={[0.5, 0.4, 0.12]} p={[-0.7, 0.62, zb + 0.4]} c={accent} round={0.05} />
-          <Box s={[0.5, 0.4, 0.12]} p={[0.7, 0.62, zb + 0.4]} c="#d8cdb8" round={0.05} />
-          {/* table basse, tapis, lampadaire, plante, tableau, bibliothèque */}
-          <Box s={[1.2, 0.05, 0.65]} p={[0, 0.42, zb + 2.1]} c="#4a392b" r={0.4} />
-          {[[-0.52, -0.25], [0.52, -0.25], [-0.52, 0.25], [0.52, 0.25]].map(([dx, dz]) => <Cyl key={`${dx}${dz}`} r={0.025} h={0.4} p={[dx, 0.2, zb + 2.1 + dz]} c="#2c241c" />)}
-          <Cyl r={0.02} h={1.6} p={[-2.5, 0.8, Z0 - 1.2]} c="#2a2a2e" m={0.7} />
-          <Cyl r={0.17} rb={0.26} h={0.32} p={[-2.5, 1.7, Z0 - 1.2]} c="#f3e7cf" e="#ffd9a0" rough={0.9} />
-          <Cyl r={0.2} h={0.38} p={[2.35, 0.19, Z0 - 1.1]} c="#d9d2c6" />
-          <Ball r={0.42} p={[2.35, 0.78, Z0 - 1.1]} c="#3f7a45" />
-          <Ball r={0.3} p={[2.5, 1.05, Z0 - 1.0]} c="#4d8d52" />
-          <Box s={[1.5, 0.95, 0.04]} p={[0, 1.65, zb + 0.03]} c="#c4a46a" round={0.01} />
-          <Box s={[1.38, 0.83, 0.02]} p={[0, 1.65, zb + 0.055]} c="#8ea3b3" r={0.9} />
-          <Box s={[0.4, 2.1, 1.5]} p={[RW / 2 - 0.25, 1.05, Z0 - 3]} c="#7a5b3d" r={0.5} />
-          {[0.5, 1.0, 1.5, 1.95].map((y) => <Box key={y} s={[0.36, 0.28, 1.3]} p={[RW / 2 - 0.3, y, Z0 - 3]} c={y > 1.4 ? "#c9b48f" : "#a98d68"} r={0.8} />)}
-          <Cyl r={0.012} h={0.5} p={[0, 2.5, Z0 - 2.2]} c="#222" />
-          <Ball r={0.17} p={[0, 2.2, Z0 - 2.2]} c="#fff4e0" e="#ffe1b0" />
+          {/* rideaux de lin de part et d'autre de l'ouvrage, sur une tringle noire */}
+          <Box s={[W + 1.4, 0.025, 0.025]} p={[0, sill + H + 0.22, Z0 - 0.1]} c="#1e1f22" m={0.6} r={0.4} />
+          <Curtain x={-(W / 2 + 0.36)} w={0.62} h={sill + H + 0.2} z={Z0 - 0.12} />
+          <Curtain x={W / 2 + 0.36} w={0.62} h={sill + H + 0.2} z={Z0 - 0.12} />
+          {/* plinthes blanches */}
+          <Box s={[RW, 0.08, 0.015]} p={[0, 0.04, zb + 0.008]} c="#f4f2ee" r={0.5} />
+          <Box s={[0.015, 0.08, RD]} p={[-RW / 2 + 0.008, 0.04, zc]} c="#f4f2ee" r={0.5} />
+          <Box s={[0.015, 0.08, RD]} p={[RW / 2 - 0.008, 0.04, zc]} c="#f4f2ee" r={0.5} />
+          {/* tapis de laine, canapé trois places en tissu clair contre le mur du fond */}
+          <Box s={[3.2, 0.012, 2.3]} p={[0, 0.006, zb + 2.0]} c="#e4ddd0" r={1} />
+          <Box s={[2.4, 0.3, 0.95]} p={[0, 0.25, zb + 0.55]} c="#bdb5a8" r={1} round={0.04} />
+          <Box s={[2.4, 0.5, 0.22]} p={[0, 0.6, zb + 0.16]} c="#bdb5a8" r={1} round={0.05} />
+          {[-1.1, 1.1].map((x) => <Box key={x} s={[0.2, 0.5, 0.95]} p={[x * 1.09, 0.4, zb + 0.55]} c="#b5ad9f" r={1} round={0.06} />)}
+          {[-0.73, 0, 0.73].map((x) => <Box key={`s${x}`} s={[0.72, 0.14, 0.72]} p={[x, 0.47, zb + 0.62]} c="#cfc8bc" r={1} round={0.05} />)}
+          {[-0.73, 0, 0.73].map((x) => <Box key={`b${x}`} s={[0.7, 0.4, 0.16]} p={[x, 0.75, zb + 0.32]} c="#cfc8bc" r={1} round={0.06} />)}
+          <Box s={[0.42, 0.4, 0.12]} p={[-0.85, 0.72, zb + 0.44]} c="#7f8f80" r={1} round={0.05} />
+          <Box s={[0.4, 0.38, 0.12]} p={[0.85, 0.71, zb + 0.44]} c="#c49a6c" r={1} round={0.05} />
+          {[[-1.1, 0.15], [1.1, 0.15], [-1.1, 0.95], [1.1, 0.95]].map(([x, dz]) => <Cyl key={`${x}${dz}`} r={0.018} h={0.1} p={[x, 0.05, zb + dz]} c="#2a2420" />)}
+          {/* table basse ronde à plateau de marbre, pied central noir */}
+          <Cyl r={0.48} h={0.03} p={[0, 0.42, zb + 1.85]} c="#efece6" rough={0.15} />
+          <Cyl r={0.05} h={0.39} p={[0, 0.2, zb + 1.85]} c="#1e1f22" m={0.6} rough={0.4} />
+          <Cyl r={0.22} h={0.015} p={[0, 0.008, zb + 1.85]} c="#1e1f22" m={0.6} rough={0.4} />
+          <Box s={[0.26, 0.04, 0.2]} p={[0.12, 0.455, zb + 1.8]} c="#5a6b73" r={0.8} />
+          {/* tableau encadré au-dessus du canapé : une photo de bord de mer */}
+          <Box s={[1.5, 0.9, 0.03]} p={[0, 1.6, zb + 0.016]} c="#1e1f22" r={0.5} />
+          <Suspense fallback={null}><Photo url="/3d/plage.webp" size={[1.42, 0.8]} position={[0, 1.6, zb + 0.034]} lit /></Suspense>
+          {/* lampadaire, plante près de la fenêtre, suspension */}
+          <Cyl r={0.15} h={0.02} p={[-1.75, 0.01, zb + 0.45]} c="#1e1f22" m={0.6} />
+          <Cyl r={0.012} h={1.5} p={[-1.75, 0.76, zb + 0.45]} c="#1e1f22" m={0.6} />
+          <Cyl r={0.17} rb={0.22} h={0.3} p={[-1.75, 1.62, zb + 0.45]} c="#f3ead8" e="#ffdcae" rough={0.9} />
+          <Plant p={[W / 2 + 1.05, 0, Z0 - 0.45]} s={1.2} />
+          <Plant p={[1.85, 0, zb + 0.4]} />
+          <Cyl r={0.008} h={0.55} p={[0, RH - 0.27, zb + 1.85]} c="#1e1f22" />
+          <Cyl r={0.22} rb={0.26} h={0.16} p={[0, RH - 0.6, zb + 1.85]} c="#f6efe2" e="#ffe2b8" rough={0.9} />
         </group>
       )}
       {kind === "kitchen" && (
@@ -324,18 +419,6 @@ function Interior({ kind, accent }: { kind: Room; accent: string }) {
   );
 }
 
-// Arbre : tronc et trois masses de feuillage de verts légèrement différents.
-function Tree({ x, z, s = 1, tone = "#3c7a40" }: { x: number; z: number; s?: number; tone?: string }) {
-  return (
-    <group position={[x, 0, z]} scale={s}>
-      <Cyl r={0.14} rb={0.2} h={2.3} p={[0, 1.15, 0]} c="#6a4c33" rough={1} />
-      <Ball r={1.35} p={[0, 3.0, 0]} c={tone} />
-      <Ball r={1.0} p={[0.8, 2.6, 0.3]} c="#4a8a47" />
-      <Ball r={0.95} p={[-0.8, 2.7, -0.2]} c="#356f3a" />
-    </group>
-  );
-}
-
 export function Surroundings({ W, H, stage, room, texture = 512 }: { W: number; H: number; stage: Stage; room?: Room; texture?: number }) {
   const sill = stage.sill ?? 0;
   const T = 0.3;
@@ -346,20 +429,14 @@ export function Surroundings({ W, H, stage, room, texture = 512 }: { W: number; 
   const PLINTH = 0.45;
   const plinthColor = useMemo(() => `#${new THREE.Color(stage.wall).multiplyScalar(0.62).getHexString()}`, [stage.wall]);
   const plinth = (w: number, x: number) => <WallBox s={[w, PLINTH, 0.02]} p={[x, PLINTH / 2, 0.01]} color={plinthColor} texture={texture} />;
-  const wall = (w: number, h: number, x: number, y: number) => <WallBox s={[w, h, T]} p={[x, y, -T / 2]} color={stage.wall} texture={texture} />;
-  const grass = useMemo(() => (typeof document === "undefined" ? null : grassTex()), []);
-  // massif fleuri au pied de la façade, haies, arbres : positions déterministes (même jardin à chaque rendu)
-  const plants = useMemo(() => {
-    const r = rnd(5);
-    const out: { x: number; y: number; z: number; r: number; c: string }[] = [];
-    for (let x = -(W / 2 + 3.2); x <= W / 2 + 3.2; x += 0.3) {
-      if (sill === 0 && Math.abs(x) < W / 2 + 0.55) continue; // l'accès à la porte reste dégagé
-      const rr = 0.1 + r() * 0.1;
-      out.push({ x: x + (r() - 0.5) * 0.15, y: 0.14 + rr * 0.6, z: 0.18 + r() * 0.3, r: rr, c: ["#3f7a41", "#4a8a47", "#356f3a", "#5b9a4d"][Math.floor(r() * 4)] });
-      if (r() > 0.45) out.push({ x: x + (r() - 0.5) * 0.2, y: 0.34 + r() * 0.12, z: 0.2 + r() * 0.35, r: 0.045, c: ["#e8648a", "#f4f1ea", "#f1c43c", "#c93a5a"][Math.floor(r() * 4)] });
-    }
-    return out;
-  }, [W, sill]);
+  // pan de façade, doublé côté pièce d'une peinture d'intérieur claire (la couleur choisie est celle de l'extérieur)
+  const wall = (w: number, h: number, x: number, y: number) => (
+    <>
+      <WallBox s={[w, h, T]} p={[x, y, -T / 2]} color={stage.wall} texture={texture} />
+      <WallBox s={[w, h, 0.004]} p={[x, y, -T - 0.002]} color="#ece6dc" texture={texture} />
+    </>
+  );
+  const [trav, grass] = useMemo(() => (typeof document === "undefined" ? [null, null] : [travertineTex(), grassTex()]), []);
   return (
     <group>
       {wall(reach, high, -(W / 2 + reach / 2), high / 2)}
@@ -370,55 +447,22 @@ export function Surroundings({ W, H, stage, room, texture = 512 }: { W: number; 
       {plinth(reach, W / 2 + reach / 2)}
       {sill > PLINTH && plinth(W, 0)}
       {/* ni appui ni auvent : l'ouvrage reste seul dans le mur, rien ne perturbe la vue */}
-      {room ? <Interior kind={room} accent={stage.wall} /> : (
-        <>
-          {/* pièce derrière la vitre : plus sombre que l'extérieur, éclairée en chaud */}
-          <mesh position={[0, 2.4, -1.7]}>
-            <planeGeometry args={[14, 8]} />
-            <meshStandardMaterial color={stage.interior ?? "#5f4d39"} roughness={1} />
-          </mesh>
-          <pointLight position={[0, sill + H * 0.7, -0.9]} intensity={1.3} distance={5} color="#ffd9a0" />
-        </>
-      )}
-      {/* jardin : pelouse, massif, haies, arbres, dallage vers la porte */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 12]} receiveShadow>
-        <planeGeometry args={[140, 140]} />
+      {/* pièce derrière la vitre, toujours là : on peut entrer regarder l'ouvrage depuis l'intérieur */}
+      <Interior kind={room ?? "living"} W={W} H={H} sill={sill} />
+      {/* terrasse en travertin le long de la façade, trois marches vers le jardin, pelouse jusqu'à la plage (photo) */}
+      <mesh position={[0, -0.05, TERRACE / 2]} receiveShadow><boxGeometry args={[60, 0.1, TERRACE]} /><meshStandardMaterial map={trav ?? undefined} color="#ffffff" roughness={0.6} /></mesh>
+      {[1, 2, 3].map((k) => (
+        <mesh key={k} position={[0, (-STEP * k - 0.6) / 2, TERRACE + TREAD * (k - 0.5)]} receiveShadow castShadow>
+          <boxGeometry args={[60, 0.6 - STEP * k, TREAD]} />
+          <meshStandardMaterial map={trav ?? undefined} color="#f6efe2" roughness={0.6} />
+        </mesh>
+      ))}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -STEP * 3, (TERRACE + 3 * TREAD + BEACH) / 2]} receiveShadow>
+        <planeGeometry args={[80, BEACH - TERRACE - 3 * TREAD]} />
         <meshStandardMaterial map={grass ?? undefined} color={grass ? "#ffffff" : stage.ground} roughness={1} />
       </mesh>
-      {/* gravier sombre au pied du mur, puis dalles de béton lissé le long de la façade */}
-      <Box s={[W + 14, 0.04, 0.45]} p={[0, 0.02, 0.23]} c="#34363a" r={1} />
-      <Box s={[W + 14, 0.05, 1.05]} p={[0, 0.025, 0.98]} c="#b7babd" r={0.55} />
-      {Array.from({ length: Math.ceil((W + 14) / 1.5) }, (_, k) => <Box key={k} s={[0.012, 0.052, 1.05]} p={[-(W + 14) / 2 + k * 1.5, 0.026, 0.98]} c="#8f9296" r={1} />)}
-      {plants.filter((_, i) => i % 3 === 0).map((p, i) => <Ball key={i} r={p.r * 1.3} p={[p.x, p.y, p.z + 0.1]} c={p.c} />)}
-      <Box s={[7, 1.0, 0.8]} p={[-(W / 2 + 6.5), 0.5, 2.6]} c="#386d36" round={0.3} r={1} />
-      <Box s={[7, 1.0, 0.8]} p={[W / 2 + 6.5, 0.5, 2.6]} c="#386d36" round={0.3} r={1} />
-      <Box s={[60, 3.4, 1.3]} p={[0, 1.7, 15]} c="#2c5a2d" round={0.5} r={1} />
-      <Box s={[60, 2.6, 1.2]} p={[0, 1.3, 13.6]} c="#356a35" round={0.5} r={1} />
-      {[-22, -14, -6, 5, 13, 21].map((x, i) => (
-        <group key={x} position={[x, 0, 16 + (i % 2) * 2]}>
-          <Cyl r={0.12} h={1.2} p={[0, 0.6, 0]} c="#5a4330" rough={1} />
-          <mesh position={[0, 3.6, 0]} castShadow><coneGeometry args={[1.3, 6, 14]} /><meshStandardMaterial color={i % 2 ? "#2a5a31" : "#1f4d2b"} roughness={1} /></mesh>
-        </group>
-      ))}
-      {/* terrasse en bois avec pergola sombre, table et chaises */}
-      <group position={[-(W / 2 + 6.2), 0, 3.4]}>
-        <Box s={[4.2, 0.28, 3.2]} p={[0, 0.14, 0]} c="#7a5638" r={0.7} />
-        <Box s={[1.8, 0.14, 0.4]} p={[0, 0.07, 1.8]} c="#7a5638" r={0.7} />
-        {[[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]].map(([x, z]) => <Box key={`${x}${z}`} s={[0.12, 2.6, 0.12]} p={[x, 1.58, z]} c="#2c2f33" r={0.5} />)}
-        {Array.from({ length: 9 }, (_, k) => <Box key={k} s={[4.4, 0.08, 0.1]} p={[0, 2.92, -1.5 + k * 0.375]} c="#2c2f33" r={0.5} />)}
-        <Box s={[1.3, 0.05, 0.8]} p={[0, 0.82, 0]} c="#3a2e24" r={0.5} />
-        {[[-0.4, -0.65], [0.4, -0.65], [-0.4, 0.65], [0.4, 0.65]].map(([x, z]) => (
-          <group key={`${x}${z}`}>
-            <Box s={[0.42, 0.05, 0.42]} p={[x, 0.5, z]} c="#23262a" r={0.8} />
-            <Box s={[0.42, 0.4, 0.05]} p={[x, 0.72, z + (z > 0 ? 0.2 : -0.2)]} c="#23262a" r={0.8} />
-          </group>
-        ))}
-      </group>
-      <Tree x={-(W / 2 + 4.2)} z={4.5} s={1.1} />
-      <Tree x={W / 2 + 5.5} z={3.5} s={1} tone="#437f43" />
-      <Tree x={-(W / 2 + 12)} z={8} s={1.3} tone="#357036" />
-      <Tree x={W / 2 + 11} z={9} s={1.2} />
-      <fog attach="fog" args={[stage.sky, 25, 80]} />
+      <Suspense fallback={null}><Photo url="/3d/plage.webp" size={[44, 44 / 1.78]} position={[0, 2.2, BEACH]} /></Suspense>
+      <fog attach="fog" args={[stage.sky, 18, 60]} />
       <color attach="background" args={[stage.sky]} />
     </group>
   );
