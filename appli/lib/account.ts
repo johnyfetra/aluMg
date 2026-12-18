@@ -11,6 +11,7 @@ export const WEB_HOME = "https://alumg.vercel.app";
 export const WEB_SIGNUP = `${WEB_HOME}/inscription?role=menuisier`;
 export const WEB_UPGRADE = `${WEB_HOME}/abonnement`;
 const KEY = "alumg.app.account";
+const GUEST = "alumg.app.guest"; // essai sans compte choisi au premier lancement : l'app s'ouvre directement, hors ligne compris
 
 export type Saved = { token: string; account: AppAccount };
 
@@ -19,7 +20,7 @@ const subscribe = (cb: () => void) => {
   listeners.add(cb);
   return () => void listeners.delete(cb);
 };
-let cache: { saved?: Saved | null } = {};
+let cache: { saved?: Saved | null; guest?: boolean } = {};
 function read<T>(key: string): T | null {
   try {
     return JSON.parse(localStorage.getItem(key) ?? "null");
@@ -39,6 +40,10 @@ const getSaved = () => (cache.saved === undefined ? (cache.saved = read<Saved>(K
 
 // undefined : prérendu (rien à lire) ; null : pas encore connecté.
 export const useAccount = () => useSyncExternalStore(subscribe, getSaved, () => undefined);
+const getGuest = () => (cache.guest === undefined ? (cache.guest = read<boolean>(GUEST) === true) : cache.guest);
+export const useGuest = () => useSyncExternalStore(subscribe, getGuest, () => false);
+// Essayer sans compte : ni internet, ni inscription ; le compte n'est demandé que pour activer l'abonnement.
+export const tryWithoutAccount = () => write(GUEST, true);
 
 // ---------- formule (fonctions pures, testées) ----------
 export const unlimited = (a: AppAccount, now: Date) => !!a.paidUntil && Date.parse(a.paidUntil) > now.getTime();

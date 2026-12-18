@@ -7,7 +7,7 @@ import { setTheme, useTheme } from "@/lib/theme";
 import type { WorkType } from "@/lib/model";
 import { go, href, useRoute } from "../lib/route";
 import { useQuotes, useSettings } from "../lib/store";
-import { refreshAccount, useAccount } from "../lib/account";
+import { refreshAccount, useAccount, useGuest } from "../lib/account";
 import { refreshLicence, seeNow } from "../lib/licence";
 import { appReady, checkUpdate } from "../lib/update";
 import Editor from "./Editor";
@@ -26,6 +26,7 @@ export default function AppShell() {
   const { settings } = useSettings();
   const { quotes, save } = useQuotes();
   const saved = useAccount();
+  const guest = useGuest();
   const gate = useQuoteGate();
   useTrialNotice();
   const theme = useTheme();
@@ -51,8 +52,8 @@ export default function AppShell() {
     return () => window.removeEventListener("online", check);
   }, []);
   if (!settings || !quotes || saved === undefined) return <Splash />; // prérendu
-  // connexion obligatoire une seule fois (internet requis) ; ensuite le compte est gardé dans le téléphone et l'app marche hors ligne
-  if (saved === null)
+  // premier lancement : se connecter (internet requis une fois) ou essayer sans compte, hors ligne compris ; le compte reste gardé dans le téléphone
+  if (saved === null && !guest)
     return (
       <main className="mx-auto min-h-dvh w-full max-w-3xl px-2.5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1rem)]">
         <Login settings={settings} />

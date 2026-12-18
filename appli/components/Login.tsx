@@ -5,7 +5,7 @@ import { LogoMark } from "@/components/Logo";
 import { Field } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import type { Settings } from "@/lib/model";
-import { fillCompany, login, WEB_SIGNUP } from "../lib/account";
+import { fillCompany, login, tryWithoutAccount, useGuest, WEB_SIGNUP } from "../lib/account";
 import { go } from "../lib/route";
 import { useSettings } from "../lib/store";
 import { SUPPORT_PHONE_DISPLAY, supportUrl } from "@/lib/support";
@@ -22,6 +22,7 @@ export default function Login({ settings }: { settings: Settings }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const first = !useGuest(); // premier lancement ; ouvert depuis les réglages en mode sans compte, le choix est déjà fait
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +62,12 @@ export default function Login({ settings }: { settings: Settings }) {
           {busy ? t("common.loading") : t("app.login.submit")}
         </button>
       </form>
+      {/* essai immédiat, sans internet ni inscription : un calcul faux ou une connexion forcée font désinstaller (étude des avis d'applis de menuiserie) */}
+      {first && (
+        <button type="button" onClick={() => { tryWithoutAccount(); go("list"); }} className="btn-secondary !min-h-12 w-full">
+          {t("app.login.guest")}
+        </button>
+      )}
       {/* sous le formulaire, deux liens discrets : l'inscription (sur le site) et l'aide (WhatsApp) ; Messenger reste dans les réglages */}
       <div className="flex flex-col items-center gap-3 text-sm">
         <a href={WEB_SIGNUP} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-semibold text-primary">

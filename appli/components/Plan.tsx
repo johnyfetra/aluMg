@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { DATE_LOCALE, useI18n } from "@/lib/i18n";
 import { unlimited, useAccount, WEB_UPGRADE } from "../lib/account";
+import { go } from "../lib/route";
 import { type Licence, licenceState, markWarned, useLicenceCache } from "../lib/licence";
 
 // Lien externe ouvert par le code (dialogues) : même chemin qu'un lien <a target="_blank">, que Capacitor ouvre dans le navigateur.
@@ -58,9 +59,14 @@ export function useQuoteGate() {
   const { t } = useI18n();
   const ask = useConfirm();
   const plan = usePlan();
+  const saved = useAccount();
   return async () => {
     if (plan.state !== "expired") return true;
-    if (await ask({ title: t("app.plan.limitTitle"), message: t("app.plan.limitText"), confirmLabel: t("app.plan.activate") })) openExternal(WEB_UPGRADE);
+    // sans compte : connexion dans l'app d'abord, c'est elle qui rattache l'abonnement payé sur le site
+    if (await ask({ title: t("app.plan.limitTitle"), message: t("app.plan.limitText"), confirmLabel: t("app.plan.activate") })) {
+      if (saved) openExternal(WEB_UPGRADE);
+      else go("connexion");
+    }
     return false;
   };
 }
