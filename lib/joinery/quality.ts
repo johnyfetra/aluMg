@@ -7,12 +7,14 @@ export type QualitySettings = {
   transmission: boolean; // vitrage physique (transmission, réfraction) ; sinon verre transparent simple, bien moins coûteux
   contactShadows: boolean;
   profileDetail: boolean; // sections détaillées des profilés (chambres, feuillures)
+  fineDetail: boolean; // grain de surface des profilés et traits de coupe d'onglet (visibles de près)
+  wallTexture: number; // côté de la texture du crépi en pixels : 1024 coûte 4 fois plus à générer que 512 (une fois par session)
 };
 
 export const QUALITY: Record<Quality, QualitySettings> = {
-  eco: { dpr: [1, 1], shadows: false, shadowMap: 512, transmission: false, contactShadows: false, profileDetail: true },
-  balanced: { dpr: [1, 1.5], shadows: true, shadowMap: 1024, transmission: false, contactShadows: true, profileDetail: true },
-  high: { dpr: [1, 2], shadows: true, shadowMap: 2048, transmission: true, contactShadows: true, profileDetail: true },
+  eco: { dpr: [1, 1], shadows: false, shadowMap: 512, transmission: false, contactShadows: false, profileDetail: true, fineDetail: false, wallTexture: 512 },
+  balanced: { dpr: [1, 1.5], shadows: true, shadowMap: 1024, transmission: false, contactShadows: true, profileDetail: true, fineDetail: true, wallTexture: 512 },
+  high: { dpr: [1, 2], shadows: true, shadowMap: 2048, transmission: true, contactShadows: true, profileDetail: true, fineDetail: true, wallTexture: 1024 },
 };
 
 export const QUALITIES = ["eco", "balanced", "high"] as const satisfies readonly Quality[];

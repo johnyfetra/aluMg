@@ -12,6 +12,8 @@ describe("profils de qualité 3D", () => {
   it("seul le profil élevé active le vitrage physique", () => {
     expect(QUALITY.eco.transmission || QUALITY.balanced.transmission).toBe(false);
     expect(QUALITY.high.transmission).toBe(true);
+    expect(QUALITY.eco.fineDetail).toBe(false); // appareils modestes : ni grain de surface, ni traits d'onglet
+    expect(QUALITY.eco.wallTexture).toBeLessThan(QUALITY.high.wallTexture);
     expect(isQuality("high") && !isQuality("ultra")).toBe(true);
   });
 });

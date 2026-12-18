@@ -1,6 +1,6 @@
 "use client";
 import { RoundedBox } from "@react-three/drei";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 
 // Décor de la vue 3D : façade en crépi, jardin (pelouse tondue, haies, arbres, terrasse) et pièces intérieures meublées (salon, cuisine, douche).
@@ -8,56 +8,137 @@ import * as THREE from "three";
 
 export type Stage = { wall: string; ground: string; sky: string; interior?: string; sill?: number };
 
-// Crépi : couleur + relief générés localement (aucun fichier), avec un générateur déterministe : le même crépi à chaque rendu.
-// Trois échelles de bruit (taches de peinture, granulat, pores) ; le relief (bumpMap) fait accrocher la lumière rasante comme un vrai enduit.
-function makePlaster(color: string) {
-  const N = 512;
-  const paint = document.createElement("canvas");
-  const relief = document.createElement("canvas");
-  paint.width = paint.height = relief.width = relief.height = N;
-  const x = paint.getContext("2d")!;
-  const b = relief.getContext("2d")!;
-  x.fillStyle = color;
-  x.fillRect(0, 0, N, N);
-  b.fillStyle = "#808080";
-  b.fillRect(0, 0, N, N);
-  let seed = 20251;
-  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-  // taches larges et douces : reprises d'enduit, peinture inégale (dessinées 9 fois pour que la texture se raccorde sans couture)
-  for (let i = 0; i < 70; i++) {
-    const cx = rnd() * N, cy = rnd() * N, r = 40 + rnd() * 120, a = 0.008 + rnd() * 0.018, light = rnd() > 0.5;
-    for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) {
-      const g = x.createRadialGradient(cx + dx, cy + dy, 0, cx + dx, cy + dy, r);
-      g.addColorStop(0, light ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`);
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      x.fillStyle = g;
-      x.fillRect(cx + dx - r, cy + dy - r, r * 2, r * 2);
+// Bruit fractal qui se raccorde sur ses bords (réseau périodique) : base des enduits, sans couture quand la texture se répète.
+function fbm(N: number, from: number, octaves: number, seed: number, gain = 0.5) {
+  const out = new Float32Array(N * N);
+  const r = rnd(seed);
+  let amp = 1;
+  let sum = 0;
+  for (let o = 0, cells = from; o < octaves; o++, cells *= 2, amp *= gain) {
+    const grid = Float32Array.from({ length: cells * cells }, r);
+    const k = cells / N;
+    for (let y = 0; y < N; y++) {
+      const fy = y * k, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty);
+      const r0 = (y0 % cells) * cells, r1 = ((y0 + 1) % cells) * cells;
+      for (let x = 0; x < N; x++) {
+        const fx = x * k, x0 = Math.floor(fx), tx = fx - x0, sx = tx * tx * (3 - 2 * tx);
+        const c0 = x0 % cells, c1 = (x0 + 1) % cells;
+        const top = grid[r0 + c0] + (grid[r0 + c1] - grid[r0 + c0]) * sx;
+        const bot = grid[r1 + c0] + (grid[r1 + c1] - grid[r1 + c0]) * sx;
+        out[y * N + x] += (top + (bot - top) * sy) * amp;
+      }
+    }
+    sum += amp;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= sum;
+  return out;
+}
+
+// Enduit lissé et peint : une texture de détail presque blanche (teintée par la couleur du mur dans le matériau : la couleur choisie reste fidèle,
+// et en changer ne régénère rien), un relief très léger en carte de normales (passes de taloche, rares grains) qui ne se voit qu'en lumière rasante,
+// et de grandes variations douces sur un second jeu d'UV beaucoup plus large, pour que la répétition du carreau ne se voie pas sur la façade.
+const PLASTER_TILE = 1.5; // mètres couverts par un carreau de texture (1024 px : environ 1,5 mm par pixel, net de près ; 512 px sur les profils plus légers)
+// Générée une fois par taille et gardée : environ 140 ms en 1024 px sur un ordinateur récent, 4 fois moins en 512 (profils éco et équilibré, téléphones).
+const plasters = new Map<number, { map: THREE.Texture; normal: THREE.Texture; stains: THREE.Texture }>();
+function makePlaster(N: number) {
+  const hit = plasters.get(N);
+  if (hit) return hit;
+  const k = N / 1024; // le dessin garde la même taille réelle de grain quelle que soit la résolution
+  const fine = fbm(N, 64, k < 1 ? 3 : 4, 3, 0.6); // granulat (une octave de moins en 512 : elle tomberait sous le pixel)
+  const mid = fbm(N, 8, 4, 9); // ondulations de la taloche, reprises
+  const h = new Float32Array(N * N);
+  const r = rnd(20251);
+  for (let i = 0; i < h.length; i++) h[i] = fine[i] * 0.75 + mid[i] * 0.25;
+  // quelques grains et pores isolés : la peinture lisse ne cache pas tout l'enduit
+  for (let i = 0; i < 1500; i++) {
+    const cx = Math.floor(r() * N), cy = Math.floor(r() * N), rad = Math.max(1, Math.round((1 + Math.floor(r() * 2)) * k)), up = r() > 0.4 ? 0.15 : -0.2;
+    for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+      const f = 1 - Math.hypot(dx, dy) / (rad + 0.5);
+      if (f > 0) h[((cy + dy + N) % N) * N + ((cx + dx + N) % N)] += up * f;
     }
   }
-  // granulat : petits grains en relief, plus clairs au sommet, ombrés en dessous
-  for (let i = 0; i < 52000; i++) {
-    const gx = rnd() * N, gy = rnd() * N, sz = 0.8 + rnd() * 2.2, up = rnd() > 0.45;
-    x.fillStyle = up ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.08)";
-    x.fillRect(gx, gy, sz, sz);
-    b.fillStyle = up ? `rgba(255,255,255,${0.25 + rnd() * 0.35})` : `rgba(0,0,0,${0.2 + rnd() * 0.3})`;
-    b.fillRect(gx, gy, sz, sz);
-  }
-  // pores : creux isolés
-  for (let i = 0; i < 1400; i++) {
-    const px = rnd() * N, py = rnd() * N;
-    b.fillStyle = "rgba(0,0,0,.7)";
-    b.fillRect(px, py, 1.5, 1.5);
-    x.fillStyle = "rgba(0,0,0,.12)";
-    x.fillRect(px, py, 1.5, 1.5);
-  }
+  const can = (draw: (d: Uint8ClampedArray) => void, size = N) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const x = c.getContext("2d")!;
+    const img = x.createImageData(size, size);
+    draw(img.data);
+    x.putImageData(img, 0, 0);
+    return c;
+  };
+  const patches = fbm(N, 2, 3, 41);
+  const paint = can((d) => {
+    for (let i = 0; i < h.length; i++) {
+      const v = 255 * Math.min(1, 0.97 + (patches[i] - 0.5) * 0.05 + (h[i] - 0.5) * 0.04); // proche du blanc : la couleur choisie n'est presque pas assombrie
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
+      d[i * 4 + 3] = 255;
+    }
+  });
+  const normal = can((d) => {
+    const s = 1.4 * k; // relief léger d'enduit lissé, à pente égale quelle que soit la résolution
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      const nx = -(h[y * N + ((x + 1) % N)] - h[y * N + ((x - 1 + N) % N)]) * s;
+      const ny = (h[((y + 1) % N) * N + x] - h[((y - 1 + N) % N) * N + x]) * s; // la toile a l'axe y vers le bas, la texture vers le haut
+      const l = Math.hypot(nx, ny, 1);
+      d[i * 4] = (nx / l) * 127.5 + 127.5;
+      d[i * 4 + 1] = (ny / l) * 127.5 + 127.5;
+      d[i * 4 + 2] = (1 / l) * 127.5 + 127.5;
+      d[i * 4 + 3] = 255;
+    }
+  });
+  const S = 256;
+  const big = fbm(S, 3, 4, 77);
+  const stains = can((d) => {
+    for (let i = 0; i < big.length; i++) {
+      const v = 255 * Math.min(1, 0.86 + big[i] * 0.2); // variations douces de lumière ambiante, pas de taches
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
+      d[i * 4 + 3] = 255;
+    }
+  }, S);
   const tex = (c: HTMLCanvasElement, srgb: boolean) => {
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  return { map: tex(paint, true), bump: tex(relief, false) };
+  const st = tex(stains, false);
+  st.channel = 1; // lu sur le second jeu d'UV (grande échelle)
+  const out = { map: tex(paint, true), normal: tex(normal, false), stains: st };
+  plasters.set(N, out);
+  return out;
+}
+
+// Pan de mur aux UV « monde » (en mètres) : le grain garde la même taille sur chaque face, tableaux de la baie compris, et se raccorde d'un pan à l'autre.
+function WallBox({ s, p, color, rough = 0.88, texture }: { s: [number, number, number]; p: [number, number, number]; color: string; rough?: number; texture: number }) {
+  const [w, h, d] = s;
+  const [x, y, z] = p;
+  const geo = useMemo(() => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    const pos = g.getAttribute("position");
+    const nor = g.getAttribute("normal");
+    const uv = new Float32Array(pos.count * 2);
+    const uv1 = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const X = pos.getX(i) + x, Y = pos.getY(i) + y, Z = pos.getZ(i) + z;
+      const [a, b] = Math.abs(nor.getX(i)) > 0.5 ? [Z, Y] : Math.abs(nor.getY(i)) > 0.5 ? [X, Z] : [X, Y];
+      uv[i * 2] = a / PLASTER_TILE;
+      uv[i * 2 + 1] = b / PLASTER_TILE;
+      uv1[i * 2] = a / 11;
+      uv1[i * 2 + 1] = b / 11;
+    }
+    g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    g.setAttribute("uv1", new THREE.BufferAttribute(uv1, 2));
+    return g;
+  }, [w, h, d, x, y, z]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  const t = typeof document === "undefined" ? null : makePlaster(texture);
+  return (
+    <mesh geometry={geo} position={p} castShadow receiveShadow>
+      <meshStandardMaterial color={color} map={t?.map} normalMap={t?.normal} normalScale={[0.5, 0.5]} aoMap={t?.stains} aoMapIntensity={1} roughness={rough} />
+    </mesh>
+  );
 }
 
 // Textures procédurales (aucun fichier) : herbe, parquet, carrelage.
@@ -107,21 +188,6 @@ const tileTex = (base: string, grout: string, n = 4) =>
       x.fillRect(0, i * s, 256, 2);
     }
   }, 5, 4);
-const usePlasterFor = (color: string, reach: number, high: number, W: number, sill: number, topH: number) =>
-  useMemo(() => {
-    if (typeof document === "undefined") return null;
-    const base = makePlaster(color);
-    // un motif de crépi d'environ 2 m quelle que soit la taille du pan de mur (répétition peu visible, grain fin de près)
-    return ([[reach, high], [W, Math.max(sill, 0.01)], [W, topH]] as const).map(([w, h]) => {
-      const [map, bump] = [base.map.clone(), base.bump.clone()];
-      for (const t of [map, bump]) {
-        t.repeat.set(w / 2, h / 2);
-        t.needsUpdate = true;
-      }
-      return { map, bump };
-    });
-  }, [color, reach, high, W, sill, topH]);
-
 // Mobilier : parallélépipèdes et cylindres simples mais proportionnés, pour donner l'échelle d'une vraie pièce.
 function Box({ s, p, c, r = 0.7, m = 0, round = 0, e, opacity }: { s: [number, number, number]; p: [number, number, number]; c: string; r?: number; m?: number; round?: number; e?: string; opacity?: number }) {
   const mat = <meshStandardMaterial color={c} roughness={r} metalness={m} emissive={e ?? "#000"} emissiveIntensity={e ? 1.2 : 0} transparent={opacity !== undefined} opacity={opacity ?? 1} />;
@@ -270,24 +336,17 @@ function Tree({ x, z, s = 1, tone = "#3c7a40" }: { x: number; z: number; s?: num
   );
 }
 
-export function Surroundings({ W, H, stage, room }: { W: number; H: number; stage: Stage; room?: Room }) {
+export function Surroundings({ W, H, stage, room, texture = 512 }: { W: number; H: number; stage: Stage; room?: Room; texture?: number }) {
   const sill = stage.sill ?? 0;
   const T = 0.3;
   const reach = 60; // la façade déborde loin de chaque côté : aucun bout de mur visible
   const high = 14;
   const topH = high - sill - H;
-  const plasters = usePlasterFor(stage.wall, reach, high, W, sill, topH);
-  const mat = (i: number) => <meshStandardMaterial map={plasters?.[i].map} bumpMap={plasters?.[i].bump} bumpScale={1.2} color={plasters ? "#ffffff" : stage.wall} roughness={0.95} />;
   // soubassement : bande d'enduit plus sombre et légèrement en saillie au pied de la façade (protège des éclaboussures)
   const PLINTH = 0.45;
-  const plinthColor = useMemo(() => `#${new THREE.Color(stage.wall).multiplyScalar(0.5).getHexString()}`, [stage.wall]);
-  const plinth = (w: number, x: number) => <Box s={[w, PLINTH, 0.02]} p={[x, PLINTH / 2, 0.01]} c={plinthColor} r={0.9} />;
-  const wall = (w: number, h: number, x: number, y: number, i: number) => (
-    <mesh position={[x, y, -T / 2]} castShadow receiveShadow>
-      <boxGeometry args={[w, h, T]} />
-      {mat(i)}
-    </mesh>
-  );
+  const plinthColor = useMemo(() => `#${new THREE.Color(stage.wall).multiplyScalar(0.62).getHexString()}`, [stage.wall]);
+  const plinth = (w: number, x: number) => <WallBox s={[w, PLINTH, 0.02]} p={[x, PLINTH / 2, 0.01]} color={plinthColor} texture={texture} />;
+  const wall = (w: number, h: number, x: number, y: number) => <WallBox s={[w, h, T]} p={[x, y, -T / 2]} color={stage.wall} texture={texture} />;
   const grass = useMemo(() => (typeof document === "undefined" ? null : grassTex()), []);
   // massif fleuri au pied de la façade, haies, arbres : positions déterministes (même jardin à chaque rendu)
   const plants = useMemo(() => {
@@ -303,10 +362,10 @@ export function Surroundings({ W, H, stage, room }: { W: number; H: number; stag
   }, [W, sill]);
   return (
     <group>
-      {wall(reach, high, -(W / 2 + reach / 2), high / 2, 0)}
-      {wall(reach, high, W / 2 + reach / 2, high / 2, 0)}
-      {sill > 0 && wall(W, sill, 0, sill / 2, 1)}
-      {wall(W, topH, 0, sill + H + topH / 2, 2)}
+      {wall(reach, high, -(W / 2 + reach / 2), high / 2)}
+      {wall(reach, high, W / 2 + reach / 2, high / 2)}
+      {sill > 0 && wall(W, sill, 0, sill / 2)}
+      {wall(W, topH, 0, sill + H + topH / 2)}
       {plinth(reach, -(W / 2 + reach / 2))}
       {plinth(reach, W / 2 + reach / 2)}
       {sill > PLINTH && plinth(W, 0)}

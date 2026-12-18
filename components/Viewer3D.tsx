@@ -29,8 +29,8 @@ const GLASS: Record<string, { color: string; opacity: number; rough: number; met
   depoli: { color: "#ffffff", opacity: 0.8, rough: 0.9, metal: 0 },
 };
 
-type Ctx = { quality: QualitySettings; tint: string; pattern: string; thickness: string; patTex: THREE.Texture | null; hex: string; metal: number; rough: number; hw: string; hwMetal: number; mapH: THREE.Texture | null; mapV: THREE.Texture | null; highlight: string | null; glass: (typeof GLASS)[string]; reduced: boolean; marks: boolean; size: number };
-const SceneCtx = createContext<Ctx>({ quality: QUALITY.balanced, tint: "#f2faff", pattern: "none", thickness: "5", patTex: null, hex: "#ffffff", metal: 0.25, rough: 0.46, hw: "#cdd2d8", hwMetal: 0.9, mapH: null, mapV: null, highlight: null, glass: GLASS.clair, reduced: false, marks: false, size: 1 });
+type Ctx = { quality: QualitySettings; tint: string; pattern: string; thickness: string; patTex: THREE.Texture | null; hex: string; metal: number; rough: number; hw: string; hwMetal: number; mapH: THREE.Texture | null; mapV: THREE.Texture | null; normH: THREE.Texture | null; normV: THREE.Texture | null; normScale: number; highlight: string | null; glass: (typeof GLASS)[string]; reduced: boolean; marks: boolean; size: number };
+const SceneCtx = createContext<Ctx>({ quality: QUALITY.balanced, tint: "#f2faff", pattern: "none", thickness: "5", patTex: null, hex: "#ffffff", metal: 0.25, rough: 0.46, hw: "#cdd2d8", hwMetal: 0.9, mapH: null, mapV: null, normH: null, normV: null, normScale: 0, highlight: null, glass: GLASS.clair, reduced: false, marks: false, size: 1 });
 const useScene = () => useContext(SceneCtx);
 
 // ---------- Mouvement : ressort critiquement amorti (accélère puis freine, sans rebond ni saccade) ----------
@@ -80,8 +80,9 @@ const hardwareColor = (finish: string) => {
 // Veinage du bois : stries claires et sombres dans le sens du fil, teintées par la couleur choisie (faux bois = aluminium décor bois).
 function woodTexture(hex: string, vertical: boolean) {
   const c = document.createElement("canvas");
-  c.width = c.height = 256;
+  c.width = c.height = 1024; // net de près : environ 1 mm par pixel sur les profilés
   const x = c.getContext("2d")!;
+  x.scale(4, 4); // dessin sur une grille de 256
   x.fillStyle = hex;
   x.fillRect(0, 0, 256, 256);
   const r = rnd(vertical ? 31 : 17);
@@ -106,12 +107,70 @@ function woodTexture(hex: string, vertical: boolean) {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
   return t;
 }
+
+// Grain de surface du profilé, visible de près : stries de brossage (anodisé) ou peau d'orange très fine (laqué), en carte de normales.
+// Une seule texture par type, partagée ; la version verticale est la même tournée d'un quart de tour (les stries suivent le montant).
+const surfaces = new Map<string, [THREE.Texture, THREE.Texture]>();
+function surfaceNormals(brushed: boolean) {
+  const key = brushed ? "brushed" : "peel";
+  const hit = surfaces.get(key);
+  if (hit) return hit;
+  const N = 512;
+  const h = new Float32Array(N * N);
+  const r = rnd(brushed ? 5 : 13);
+  if (brushed) {
+    // stries horizontales de longueurs et de profondeurs variées
+    for (let i = 0; i < 2600; i++) {
+      const y = Math.floor(r() * N), x0 = Math.floor(r() * N), len = 40 + r() * 400, a = (r() - 0.5) * 0.9;
+      for (let k = 0; k < len; k++) h[y * N + ((x0 + k) % N)] += a;
+    }
+  } else {
+    // bosses douces et serrées : peau d'orange d'une peinture poudre
+    for (let i = 0; i < 5200; i++) {
+      const cx = r() * N, cy = r() * N, rad = 2 + r() * 4, a = (r() - 0.5) * 0.5;
+      for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+        const f = 1 - Math.hypot(dx, dy) / rad;
+        if (f > 0) h[((Math.floor(cy) + dy + N) % N) * N + ((Math.floor(cx) + dx + N) % N)] += a * f * f;
+      }
+    }
+  }
+  const c = document.createElement("canvas");
+  c.width = c.height = N;
+  const x = c.getContext("2d")!;
+  const img = x.createImageData(N, N);
+  for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) {
+    const nx = -(h[y * N + ((i + 1) % N)] - h[y * N + ((i - 1 + N) % N)]);
+    const ny = h[((y + 1) % N) * N + i] - h[((y - 1 + N) % N) * N + i];
+    const l = Math.hypot(nx, ny, 1);
+    const o = (y * N + i) * 4;
+    img.data[o] = (nx / l) * 127.5 + 127.5;
+    img.data[o + 1] = (ny / l) * 127.5 + 127.5;
+    img.data[o + 2] = (1 / l) * 127.5 + 127.5;
+    img.data[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const make = (rot: number) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(4, 4); // UV en mètres sur les profilés : un carreau tous les 25 cm
+    t.center.set(0.5, 0.5);
+    t.rotation = rot;
+    t.anisotropy = 8;
+    return t;
+  };
+  const pair: [THREE.Texture, THREE.Texture] = [make(0), make(Math.PI / 2)];
+  surfaces.set(key, pair);
+  return pair;
+}
+
 function ProfileMat({ vertical = false, hl = false, soft = 1 }: { vertical?: boolean; hl?: boolean; soft?: number }) {
-  const { hex, metal, rough, mapH, mapV } = useScene();
+  const { hex, metal, rough, mapH, mapV, normH, normV, normScale } = useScene();
   const map = vertical ? mapV : mapH;
-  return <meshStandardMaterial color={map ? "#ffffff" : hex} map={map ?? undefined} metalness={metal * soft} roughness={rough} emissive={hl ? "#ff6a00" : "#000000"} emissiveIntensity={hl ? 0.9 : 0} />;
+  const norm = vertical ? normV : normH;
+  return <meshStandardMaterial color={map ? "#ffffff" : hex} map={map ?? undefined} normalMap={norm ?? undefined} normalScale={[normScale, normScale]} metalness={metal * soft} roughness={rough} emissive={hl ? "#ff6a00" : "#000000"} emissiveIntensity={hl ? 0.9 : 0} />;
 }
 
 function Bar({ size, position, element, rotation }: { size: [number, number, number]; position: [number, number, number]; element: string; rotation?: [number, number, number] }) {
@@ -135,9 +194,14 @@ const toGeometry = (d: MeshData) => {
   return g;
 };
 function ProfiledFrame({ w, h, t, depth, kind, hEl, vEl }: { w: number; h: number; t: number; depth: number; kind: "dormant" | "sash"; hEl: string; vEl: string }) {
-  const { highlight } = useScene();
-  const geos = useMemo(() => mitredFrameSides(scaledSection(kind === "dormant" ? DORMANT_SLIDING : SASH, fromEngine(t), fromEngine(depth)), fromEngine(w), fromEngine(h)).map(toGeometry), [w, h, t, depth, kind]);
+  const { highlight, quality } = useScene();
+  const section = kind === "dormant" ? DORMANT_SLIDING : SASH;
+  const geos = useMemo(() => mitredFrameSides(scaledSection(section, fromEngine(t), fromEngine(depth)), fromEngine(w), fromEngine(h)).map(toGeometry), [w, h, t, depth, section]);
   useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]); // libère la mémoire GPU quand les dimensions changent ou au démontage
+  // trait de coupe d'onglet aux quatre angles, sur les deux faces : la ligne fine qu'on voit de près sur un vrai cadre assemblé
+  const face = Math.max(...section.outer.filter(([, y]) => Math.abs(y) >= section.depth / 2 - 1e-6).map(([x]) => x)) / section.width; // part de la largeur à pleine profondeur
+  const a = (t * face) / 2;
+  const seam = <meshBasicMaterial color="#000000" transparent opacity={0.4} depthWrite={false} side={THREE.DoubleSide} />;
   return (
     <group>
       {geos.map((g, i) => (
@@ -145,6 +209,14 @@ function ProfiledFrame({ w, h, t, depth, kind, hEl, vEl }: { w: number; h: numbe
           <ProfileMat vertical={i >= 2} hl={highlight === (i >= 2 ? vEl : hEl)} />
         </mesh>
       ))}
+      {quality.fineDetail && ([[-1, 1], [1, 1], [-1, -1], [1, -1]] as const).flatMap(([sx, sy]) =>
+        [1, -1].map((sz) => (
+          <mesh key={`${sx}${sy}${sz}`} position={[sx * (w / 2 - a), sy * (h / 2 - a), sz * (depth / 2 + 0.0002)]} rotation={[0, 0, (sx * sy * Math.PI) / 4]}>
+            <planeGeometry args={[t * face * Math.SQRT2, 0.0007]} />
+            {seam}
+          </mesh>
+        )),
+      )}
     </group>
   );
 }
@@ -152,7 +224,7 @@ function ProfiledFrame({ w, h, t, depth, kind, hEl, vEl }: { w: number; h: numbe
 // Joint d'étanchéité noir qui borde le vitrage, bien visible comme sur une fenêtre posée.
 function Gasket({ w, h, depth }: { w: number; h: number; depth: number }) {
   const g = 0.0055; // un vrai joint est fin : un liseré, pas un cadre noir
-  const m = <meshStandardMaterial color="#202226" roughness={0.85} metalness={0} />;
+  const m = <meshStandardMaterial color="#1b1c1f" roughness={0.62} metalness={0} />; // caoutchouc EPDM : satiné, pas mat
   const d = depth * 0.4;
   return (
     <group>
@@ -943,6 +1015,12 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
       hwMetal: hardwareColor(v.finish) === "#cdd2d8" ? 0.9 : 0.15, // acier brossé, ou laqué dans le ton du profilé
       mapH: wood?.[0] ?? null,
       mapV: wood?.[1] ?? null,
+      ...(() => {
+        // faux bois : film imprimé lisse, sans grain de surface
+        if (finishDef?.group === "fauxbois" || !QUALITY[quality].fineDetail || typeof document === "undefined") return { normH: null, normV: null, normScale: 0 };
+        const [normH, normV] = surfaceNormals(finishDef?.group === "anodise");
+        return { normH, normV, normScale: finishDef?.group === "anodise" ? 0.35 : 0.18 };
+      })(),
       metal: FINISHES.find((f) => f.id === v.finish)?.group === "anodise" ? 0.85 : 0.22, // laqué : mat ; anodisé : métal brillant
       rough: FINISHES.find((f) => f.id === v.finish)?.group === "anodise" ? 0.3 : 0.46,
       highlight,
@@ -951,7 +1029,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
       marks: !bare && (dims ?? !stage),
       size: Math.max(v.width, v.height) / 1000,
     };
-  }, [quality, v.finish, v.glassType, v.pattern, v.thickness, highlight, reduced, bare, stage, dims, v.width, v.height, wood]);
+  }, [quality, v.finish, v.glassType, v.pattern, v.thickness, highlight, reduced, bare, stage, dims, v.width, v.height, wood, finishDef]);
 
   const dist = (Math.max(W, H) * 1.55 + 0.9) * (view?.dist ?? 1) * (bare || (stage && !dims) ? 1 : 1.12); // un peu de recul pour les cotes (plus dans un décor, pour voir aussi le mur)
   const sillY = stage?.sill ?? 0;
@@ -960,6 +1038,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
     : [dist * 0.55, H * 0.55 + 0.4, dist];
   const open = mean > 0.5;
   const target = useMemo<[number, number, number]>(() => [0, sillY + H / 2, 0], [sillY, H]);
+  const shadowBox = Math.ceil((Math.max(W, H) + sillY + 1) * 4) / 4; // la lumière vise l'origine (pied du mur) : le cadre couvre l'ouvrage au-dessus
 
   let body: ReactNode;
   if (v.category === "volet") body = <Shutter v={v} W={W} H={H} amount={amounts[0] ?? 0} onToggle={bind(0, "y", -1)} />;
@@ -982,12 +1061,14 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
   return (
     <div className={bare ? "h-full w-full" : "space-y-3"}>
       <div className={`relative overflow-hidden ${bare ? "h-full w-full" : "rounded-xl border border-line"}`} style={bare ? undefined : { height: height ?? (compact ? "min(240px, 30vh)" : 440), background: backdropFor(ctx.hex), cursor: grab ? (grab === "x" ? "ew-resize" : "ns-resize") : hover ? "pointer" : drag ? (rotating ? "grabbing" : "move") : "grab", touchAction: "none" }} onPointerDown={(e) => { setDrag(true); setRotating(e.button === 0 && !(e.shiftKey || e.ctrlKey || e.metaKey)); }} onContextMenu={(e) => e.preventDefault()} onDoubleClick={() => controls.current?.reset()}>
-        <Canvas shadows={qs.shadows ? "percentage" : false} scene={stage ? { environmentIntensity: 0.85 } : undefined} dpr={bare ? 1 : qs.dpr} frameloop="demand" camera={{ position: cam, fov: 32, near: 0.05, far: 80 }} aria-label={t("viewer.aria")} role="img" gl={{ antialias: true, preserveDrawingBuffer: bare }}>
+        <Canvas shadows={qs.shadows ? "percentage" : false} scene={stage ? { environmentIntensity: 0.85 } : undefined} dpr={bare ? 1 : qs.dpr} frameloop="demand" camera={{ position: cam, fov: 32, near: 0.01, far: 80 }} aria-label={t("viewer.aria")} role="img" gl={{ antialias: true, preserveDrawingBuffer: bare, toneMapping: THREE.NeutralToneMapping }}>
           <SceneCtx.Provider value={ctx}>
             {stage ? <OutdoorEnv /> : <Env />}
-            <ambientLight intensity={0.35} />
-            <directionalLight position={[3, 5, 4]} intensity={stage ? 1.6 : 1.4} castShadow={qs.shadows} shadow-mapSize={[qs.shadowMap, qs.shadowMap]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} shadow-bias={-0.0004} />
-            {stage && <Surroundings W={W} H={H} stage={stage} room={picker ? room : undefined} />}
+            {/* lumière du ciel en haut, rebond du sol en bas : plus naturel qu'une ambiance uniforme */}
+            {stage ? <hemisphereLight args={[stage.sky, stage.ground, 0.45]} /> : <ambientLight intensity={0.35} />}
+            {/* cadre d'ombre ajusté à l'ouvrage : ombres nettes de près (recréée quand la taille change, la caméra d'ombre ne suit pas ses props) */}
+            <directionalLight key={shadowBox} position={[3, 5, 4]} intensity={stage ? 1.6 : 1.4} castShadow={qs.shadows} shadow-mapSize={[qs.shadowMap, qs.shadowMap]} shadow-camera-left={-shadowBox} shadow-camera-right={shadowBox} shadow-camera-top={shadowBox} shadow-camera-bottom={-shadowBox} shadow-bias={-0.0002} shadow-normalBias={0.002} shadow-radius={3} />
+            {stage && <Surroundings W={W} H={H} stage={stage} room={picker ? room : undefined} texture={qs.wallTexture} />}
             <group position={[0, sillY, 0]}>{body}</group>
             {!bare && (dims ?? !stage) && <Dimensions W={W} H={H} leaves={v.category === "fenetre" || v.category === "porte" || v.category === "cloison" ? v.leaves : 1} />}
             {!stage && qs.contactShadows && <ContactShadows position={[0, 0, 0]} opacity={0.45} scale={Math.max(W, H) * 2.4} blur={2.4} far={Math.max(H, 1.5)} />}
@@ -1002,7 +1083,8 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
               enableDamping
               dampingFactor={0.08}
               target={target}
-              minDistance={0.3}
+              minDistance={0.1}
+              zoomToCursor // la molette ou le pincement rapprochent du point visé : on inspecte une poignée, un angle, un joint
               maxDistance={dist * 4}
               mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }} // clic gauche maintenu : la rotation suit le curseur dans tous les sens (gauche/droite : tour à 360°, haut/bas : inclinaison) ; Maj/Ctrl + glisser ou clic droit : déplacement
               touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
