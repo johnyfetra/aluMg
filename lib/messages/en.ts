@@ -1218,6 +1218,7 @@ export const en: Messages = {
   "svc.warranty": "Warranty (months)",
   "svc.warrantyHint": "Shown to the client on the quote; leave empty if not applicable.",
   "svc.warrantyLine": "Warranty",
+  "svc.warrantyShow": "Show on the quote",
   "svc.months": "months",
   "svc.client": "Services",
   "editor.sectionPlace": "Location",

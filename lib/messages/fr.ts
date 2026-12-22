@@ -1218,6 +1218,7 @@ export const fr = {
   "svc.warranty": "Garantie (mois)",
   "svc.warrantyHint": "Durée indiquée au client sur le devis ; laissez vide si non applicable.",
   "svc.warrantyLine": "Garantie",
+  "svc.warrantyShow": "Afficher sur le devis",
   "svc.months": "mois",
   "svc.client": "Prestations",
   "editor.sectionPlace": "Repérage",

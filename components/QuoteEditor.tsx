@@ -430,7 +430,10 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
                     </>
                   </Field>
                   <Field htmlFor="wr" label={t("svc.warranty")}>
+                    <>
                     <input id="wr" className="input" type="number" inputMode="numeric" min={0} max={240} title={t("svc.warrantyHint")} value={q.warranty ?? ""} onChange={(e) => setQ({ ...q, warranty: e.target.value === "" ? undefined : Math.min(240, Math.max(0, Math.round(Number(e.target.value) || 0))) })} />
+                    <label className="mt-1 flex items-center gap-2 text-xs text-muted"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={(q.warranty ?? 0) > 0} onChange={(e) => setQ({ ...q, warranty: e.target.checked ? 12 : undefined })} />{t("svc.warrantyShow")}</label>
+                    </>
                   </Field>
                   <div className="sm:col-span-2 lg:col-span-1">
                     <Field htmlFor="nt" label={t("editor.notes")}>

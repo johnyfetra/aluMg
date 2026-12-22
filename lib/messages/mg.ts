@@ -1220,6 +1220,7 @@ export const mg: Messages = {
   "svc.warranty": "Antoka (volana)",
   "svc.warrantyHint": "Naseho amin'ny mpanjifa; avelao foana raha tsy ilaina.",
   "svc.warrantyLine": "Antoka",
+  "svc.warrantyShow": "Aseho amin'ny devis",
   "svc.months": "volana",
   "svc.client": "Asa fanampiny",
   "editor.sectionPlace": "Toerana",
