@@ -38,29 +38,31 @@ export async function audit(db: Tx, actor: Actor, action: AuditAction, target: {
 
 // Une valeur par jour / mois / année, périodes vides comprises (generate_series) ; la jointure par intervalle sert l'index de la colonne de date.
 // Table, colonne et filtre sont des constantes de ce fichier, jamais une saisie : sql.raw est sans risque ici.
-async function series(table: string, column: string, unit: Unit, extra = ""): Promise<Point[]> {
+// sum : colonne à additionner (montant en Ar) au lieu de compter les lignes.
+// shortcut: total en int (jusqu'à 2,1 milliards d'Ar par période) ; passer en bigint si les encaissements dépassent.
+async function series(table: string, column: string, unit: Unit, extra = "", sum?: string): Promise<Point[]> {
   const db = await getDb();
   const { n, fmt } = SPAN[unit];
   const start = `date_trunc('${unit}', now() at time zone '${TZ}')`;
   const r = await db.execute(sql.raw(`
-    select to_char(g.b, '${fmt}') as k, count(t.${column})::int as n
+    select to_char(g.b, '${fmt}') as k, ${sum ? `coalesce(sum(t.${sum}), 0)` : `count(t.${column})`}::int as n
     from generate_series(${start} - interval '${n - 1} ${unit}', ${start}, interval '1 ${unit}') g(b)
     left join ${table} t on t.${column} >= (g.b at time zone '${TZ}') and t.${column} < ((g.b + interval '1 ${unit}') at time zone '${TZ}') ${extra}
     group by g.b order by g.b`));
   return (r as unknown as { rows: Point[] }).rows; // PGlite et node-postgres renvoient tous deux `rows`
 }
 // Nombre de lignes antérieures au début de la fenêtre (même filtre) : point de départ de la courbe cumulée.
-async function before(table: string, column: string, unit: Unit, extra = "") {
+async function before(table: string, column: string, unit: Unit, extra = "", sum?: string) {
   const db = await getDb();
   const start = `(date_trunc('${unit}', now() at time zone '${TZ}') - interval '${SPAN[unit].n - 1} ${unit}') at time zone '${TZ}'`;
-  const r = await db.execute(sql.raw(`select count(*)::int as n from ${table} t where t.${column} < ${start} ${extra}`));
+  const r = await db.execute(sql.raw(`select ${sum ? `coalesce(sum(t.${sum}), 0)` : "count(*)"}::int as n from ${table} t where t.${column} < ${start} ${extra}`));
   return (r as unknown as { rows: { n: number }[] }).rows[0].n;
 }
-const allUnits = async (table: string, column: string, extra = ""): Promise<Series> => ({
-  day: await series(table, column, "day", extra),
-  month: await series(table, column, "month", extra),
-  year: await series(table, column, "year", extra),
-  base: { day: await before(table, column, "day", extra), month: await before(table, column, "month", extra), year: await before(table, column, "year", extra) },
+const allUnits = async (table: string, column: string, extra = "", sum?: string): Promise<Series> => ({
+  day: await series(table, column, "day", extra, sum),
+  month: await series(table, column, "month", extra, sum),
+  year: await series(table, column, "year", extra, sum),
+  base: { day: await before(table, column, "day", extra, sum), month: await before(table, column, "month", extra, sum), year: await before(table, column, "year", extra, sum) },
 });
 
 // Chiffres clés : 30 derniers jours, comparés aux 30 jours d'avant (tendance).
@@ -120,6 +122,14 @@ export async function stats() {
     logins: await allUnits("logins", "created_at"),
     quotes: await allUnits("quotes", "created_at"),
     completed: await allUnits("quote_events", "created_at", "and t.kind = 'completed'"),
+    // offre et demande : nouveaux menuisiers face aux nouveaux clients
+    joiners: await allUnits("users", "created_at", "and t.role = 'menuisier'"),
+    clients: await allUnits("users", "created_at", "and t.role = 'client'"),
+    // entonnoir des devis : envoyés au client, puis acceptés
+    sent: await allUnits("quote_events", "created_at", "and t.kind = 'sent'"),
+    accepted: await allUnits("quote_events", "created_at", "and t.kind = 'accepted'"),
+    // abonnements encaissés (Ar), à la date de validation du paiement
+    revenue: await allUnits("subscription_payments", "reviewed_at", "and t.status = 'confirmed'", "amount"),
   };
 }
 export type AdminStats = Awaited<ReturnType<typeof stats>>;

@@ -6,8 +6,10 @@ import { DATE_LOCALE, useI18n } from "@/lib/i18n";
 // Courbe d'une série (visiteurs, inscriptions…) : ligne de 2 px et aire légère, réticule et infobulle au survol ou au doigt.
 // `cumulative` : chaque point ajoute les précédents et `base` (total avant la fenêtre) : la courbe montre la croissance réelle.
 // Un tableau masqué en donne les valeurs aux lecteurs d'écran. Chargé à la demande (next/dynamic) par la page d'administration.
-export default function SeriesChart({ title, points, unit, color, cumulative = false, base = 0 }: { title: string; points: Point[]; unit: Unit; color: string; cumulative?: boolean; base?: number }) {
+// suffix : unité des valeurs (« Ar » pour un montant), affichée avec le nombre groupé par milliers.
+export default function SeriesChart({ title, points, unit, color, cumulative = false, base = 0, suffix = "" }: { title: string; points: Point[]; unit: Unit; color: string; cumulative?: boolean; base?: number; suffix?: string }) {
   const { t, locale } = useI18n();
+  const num = (n: number) => `${new Intl.NumberFormat(DATE_LOCALE[locale]).format(n)}${suffix ? ` ${suffix}` : ""}`;
   const [hover, setHover] = useState<number | null>(null);
   const fmt = new Intl.DateTimeFormat(DATE_LOCALE[locale], unit === "day" ? { day: "numeric", month: "short" } : unit === "month" ? { month: "short", year: "2-digit" } : { year: "numeric" });
   const label = (k: string) => (unit === "year" ? k : fmt.format(new Date(`${unit === "month" ? `${k}-01` : k}T12:00:00`)));
@@ -33,7 +35,7 @@ export default function SeriesChart({ title, points, unit, color, cumulative = f
       <figcaption className="mb-3 flex items-baseline justify-between gap-3">
         <span className="font-semibold">{title}</span>
         <span className="text-sm text-muted">
-          {cumulative ? <><strong className="text-lg text-ink tabular-nums">{data.at(-1)?.n ?? 0}</strong> {t("admin.cumulTotal")}</> : <><strong className="text-lg text-ink tabular-nums">{sum}</strong> {t("admin.onPeriod")}</>}
+          {cumulative ? <><strong className="text-lg text-ink tabular-nums">{num(data.at(-1)?.n ?? 0)}</strong> {t("admin.cumulTotal")}</> : <><strong className="text-lg text-ink tabular-nums">{num(sum)}</strong> {t("admin.onPeriod")}</>}
         </span>
       </figcaption>
       <div className="relative">
@@ -54,7 +56,7 @@ export default function SeriesChart({ title, points, unit, color, cumulative = f
             {/* point et infobulle en HTML : restent ronds et nets quelle que soit la largeur du graphique */}
             <span aria-hidden className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface" style={{ left: `${(x(hover) / W) * 100}%`, top: `${(y(h.n) / H) * 100}%`, background: color }} />
             <span role="status" className="pointer-events-none absolute z-10 whitespace-nowrap rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs shadow-lg" style={{ left: `${Math.min(88, Math.max(12, (x(hover) / W) * 100))}%`, top: `${Math.max(30, (y(h.n) / H) * 100)}%`, transform: "translate(-50%, calc(-100% - 10px))" }}>
-              <span className="text-muted">{h.label}</span> · <strong className="tabular-nums text-ink">{h.n}</strong>
+              <span className="text-muted">{h.label}</span> · <strong className="tabular-nums text-ink">{num(h.n)}</strong>
             </span>
           </>
         )}
@@ -63,7 +65,7 @@ export default function SeriesChart({ title, points, unit, color, cumulative = f
       <table className="sr-only">
         <caption>{`${title} · ${t("admin.chartTable")}`}</caption>
         <thead><tr><th scope="col">{t("admin.date")}</th><th scope="col">{t("admin.count")}</th></tr></thead>
-        <tbody>{data.map((d, i) => <tr key={i}><td>{d.label}</td><td>{d.n}</td></tr>)}</tbody>
+        <tbody>{data.map((d, i) => <tr key={i}><td>{d.label}</td><td>{num(d.n)}</td></tr>)}</tbody>
       </table>
     </figure>
   );

@@ -62,6 +62,20 @@ describe("statistiques", () => {
     expect(s.kpi.visitors).toEqual({ now: 0, prev: 0 });
     expect(s.kpi.conversion).toBeNull(); // aucun visiteur mesuré : pas de taux
   });
+  it("sépare menuisiers et clients, et additionne les seuls abonnements confirmés", async () => {
+    const db = await getDb();
+    await db.insert(schema.subscriptionPayments).values([
+      { userId: joinerId, operator: "mvola", reference: "REF-OK", amount: 50_000, months: 1, status: "confirmed", reviewedAt: new Date() },
+      { userId: joinerId, operator: "mvola", reference: "REF-WAIT", amount: 90_000, months: 1, status: "pending" },
+    ]);
+    const s = await admin.stats();
+    expect(s.joiners.month.reduce((a, p) => a + p.n, 0)).toBe(1); // l'atelier, inscrit il y a deux mois
+    expect(s.joiners.month.at(-3)!.n).toBe(1);
+    expect(s.clients.day.at(-1)!.n).toBe(2);
+    expect(s.revenue.day.at(-1)!.n).toBe(50_000); // le paiement en attente ne compte pas
+    expect(s.revenue.base.day).toBe(0);
+    expect(s.sent.day.every((p) => p.n === 0) && s.accepted.year.every((p) => p.n === 0)).toBe(true);
+  });
 });
 
 describe("recherche et pagination", () => {

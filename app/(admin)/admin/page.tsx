@@ -13,13 +13,25 @@ import { useI18n } from "@/lib/i18n";
 // Les graphiques arrivent après les chiffres clés : un squelette tient leur place.
 const SeriesChart = dynamic(() => import("@/components/admin/SeriesChart"), { ssr: false, loading: () => <div aria-hidden className="card skeleton h-64" /> });
 
-const CHARTS = [
-  { key: "visitors", label: "admin.visitors", color: "var(--primary)" },
-  { key: "signups", label: "admin.signups", color: "var(--c1)" },
-  { key: "logins", label: "admin.logins", color: "var(--c2)" },
-  { key: "quotes", label: "admin.quotes", color: "var(--c3)" },
-  { key: "completed", label: "admin.completed", color: "var(--c4)" },
-] as const satisfies readonly { key: Exclude<keyof AdminStats, "users" | "kpi">; label: string; color: string }[];
+// Courbes rangées par question à trancher : la plateforme grandit-elle (et du bon côté) ? Les devis aboutissent-ils ? Les abonnements rapportent-ils ?
+// Une mesure garde sa couleur partout (menuisiers --c3, clients --c2, comme les tuiles) ; une courbe par graphique, jamais deux échelles.
+type ChartKey = Exclude<keyof AdminStats, "users" | "kpi">;
+const GROUPS = [
+  { id: "growth", charts: [
+    { key: "visitors", label: "admin.visitors", color: "var(--primary)" },
+    { key: "signups", label: "admin.signups", color: "var(--c1)" },
+    { key: "joiners", label: "admin.newJoiners", color: "var(--c3)" },
+    { key: "clients", label: "admin.newClients", color: "var(--c2)" },
+    { key: "logins", label: "admin.logins", color: "var(--c4)" },
+  ] },
+  { id: "quotes", charts: [
+    { key: "quotes", label: "admin.quotes", color: "var(--c3)" },
+    { key: "sent", label: "admin.sentQuotes", color: "var(--c1)" },
+    { key: "accepted", label: "admin.acceptedQuotes", color: "var(--c2)" },
+    { key: "completed", label: "admin.completed", color: "var(--c4)" },
+  ] },
+  { id: "revenue", charts: [{ key: "revenue", label: "admin.revenue", color: "var(--primary)", suffix: "Ar" }] },
+] as const satisfies readonly { id: string; charts: readonly { key: ChartKey; label: string; color: string; suffix?: string }[] }[];
 
 function Tile({ label, value, Icon, color, hint }: { label: string; value: number; Icon: typeof Users; color: string; hint?: string }) {
   return (
@@ -95,9 +107,17 @@ export default function AdminDashboard() {
             <Choice name="admin-unit" legend={t("admin.period")} value={unit} onChange={setUnit} dense options={(["day", "month", "year"] as const).map((u) => ({ value: u, label: t(`admin.unit.${u}`) }))} />
             <Choice name="admin-cumul" legend={t("admin.view")} value={cumul ? "cumul" : "period"} onChange={(v) => setCumul(v === "cumul")} dense options={[{ value: "period", label: t("admin.perPeriod") }, { value: "cumul", label: t("admin.cumul") }]} />
           </div>
-          <div className="grid gap-6 xl:grid-cols-2">
-            {CHARTS.map((c) => <SeriesChart key={c.key} title={t(c.label)} points={data[c.key][unit]} unit={unit} color={c.color} cumulative={cumul} base={data[c.key].base[unit]} />)}
-          </div>
+          {GROUPS.map((g) => (
+            <section key={g.id} aria-labelledby={`h-${g.id}`} className="space-y-3">
+              <div>
+                <h2 id={`h-${g.id}`} className="font-semibold">{t(`admin.grp.${g.id}`)}</h2>
+                <p className="text-sm text-muted">{t(`admin.grp.${g.id}.hint`)}</p>
+              </div>
+              <div className="grid gap-6 xl:grid-cols-2">
+                {g.charts.map((c) => <SeriesChart key={c.key} title={t(c.label)} points={data[c.key][unit]} unit={unit} color={c.color} cumulative={cumul} base={data[c.key].base[unit]} suffix={"suffix" in c ? c.suffix : ""} />)}
+              </div>
+            </section>
+          ))}
         </>
       )}
     </div>
