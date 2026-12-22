@@ -34,7 +34,7 @@ export default function Select({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [pos, setPos] = useState<{ left: number; width: number; top?: number; bottom?: number; max: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; width: number; top?: number; bottom?: number; max: number; host: HTMLElement } | null>(null);
   const withSearch = searchable ?? options.length >= SEARCH_FROM;
   const rich = options.some((o) => o.leading || o.description);
   const current = options.find((o) => o.value === value);
@@ -69,7 +69,7 @@ export default function Select({
     const up = below < 220 && above > below;
     const longest = options.reduce((m, o) => Math.max(m, o.label.length, (o.description ?? "").length * 0.85), 0);
     const width = Math.min(window.innerWidth - 16, Math.max(r.width, rich ? 288 : 0, 64 + longest * 9)); // assez large pour lire chaque libellé en entier
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), width, max: Math.min(360, up ? above : below), ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
+    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), width, max: Math.min(360, up ? above : below), host: btn.current?.closest("dialog") ?? document.body, ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }) });
   }, [open, rich, options]);
 
   useEffect(() => {
@@ -205,7 +205,7 @@ export default function Select({
               })}
             </ul>
           </div>,
-          document.body,
+          pos.host, // dans une fenêtre modale (couche supérieure), la liste doit y être pour passer devant
         )}
     </>
   );
