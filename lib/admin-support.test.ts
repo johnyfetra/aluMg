@@ -6,6 +6,7 @@ const repo = await import("./repo");
 const chat = await import("./chat");
 const dl = await import("./downloads");
 const admin = await import("./admin");
+const site = await import("./site-messages");
 
 const line = lineSchema.parse({ id: "x", category: "fenetre", opening: "coulissant", leaves: 2, shutter: "roulant", control: "manuel", guard: "barreaudage", range: "asiatique", finish: "blanc", infill: "vitree", glassType: "clair", thickness: "5", pattern: "none", extras: [], width: 1200, height: 1000, qty: 1, unit: 100000 });
 const quote = (status: Quote["status"] = "sent") => quoteSchema.parse({ id: crypto.randomUUID(), number: "", date: "", status, client: { name: "Hery", phone: "", address: "" }, project: "", delay: "", notes: "", lines: [line], terms: { tva: 20, deposit: 50, validityDays: 30 } });
@@ -121,3 +122,26 @@ describe("un seul compte de support pour toute l'administration", () => {
   });
 });
 
+describe("réponse à un message laissé sur le site", () => {
+  it("le message d'un compte devient le premier du fil de support, une seule fois, puis passe à traité", async () => {
+    await site.createSiteMessage({ name: "Rabe", phone: "034 11 111 11", message: "Comment ajouter mes articles ?", page: "/app" });
+    const sm = (await site.listSiteMessages()).items.find((x) => x.message === "Comment ajouter mes articles ?")!;
+    expect(sm).toMatchObject({ userId: m1, role: "menuisier", status: "new" });
+    const r = await chat.startConversation(asAdmin(boss), { siteMessage: sm.id });
+    if (!r.ok) throw new Error("conversation");
+    expect(await chat.startConversation(asAdmin(boss), { siteMessage: sm.id })).toEqual(r); // second clic : même fil, message pas recopié
+    expect(r).toEqual(await chat.startConversation(asAdmin(boss), { user: m1 })); // le fil de support habituel du menuisier
+    await chat.sendMessage(boss, r.id, { body: "Onglet Prix fournisseurs, bouton Ajouter un article.", files: [] });
+    const seen = (await chat.readMessages(m1, r.id))!.map((m) => [m.body, m.mine]); // le fil contient déjà les échanges des tests précédents
+    expect(seen.filter(([b]) => b === "Comment ajouter mes articles ?")).toHaveLength(1);
+    expect(seen.slice(-2)).toEqual([["Comment ajouter mes articles ?", true], ["Onglet Prix fournisseurs, bouton Ajouter un article.", false]]);
+    expect((await site.listSiteMessages()).items.find((x) => x.id === sm.id)?.status).toBe("done");
+  });
+  it("refuse un visiteur sans compte et tout autre qu'un administrateur", async () => {
+    await site.createSiteMessage({ name: "Passant", phone: "032 99 999 99", message: "Vous posez à Tamatave ?", page: "" });
+    const v = (await site.listSiteMessages()).items.find((x) => x.name === "Passant")!;
+    expect(await chat.startConversation(asAdmin(boss), { siteMessage: v.id })).toEqual({ ok: false, error: "not_found" });
+    expect(await chat.startConversation({ id: m1, role: "menuisier" }, { siteMessage: v.id })).toEqual({ ok: false, error: "forbidden" });
+    expect(await chat.startConversation(asAdmin(boss), { siteMessage: crypto.randomUUID() })).toEqual({ ok: false, error: "not_found" });
+  });
+});

@@ -21,7 +21,7 @@ export const messageSchema = z
   .refine((m) => m.body.length > 0 || m.files.length > 0 || !!m.quoteId, { message: "empty" });
 export type MessageInput = z.infer<typeof messageSchema>;
 // menuisier : profil public (annuaire) ; menuisierId : le menuisier d'un de mes devis (sans profil publié) ; client : un client qui a reçu ou demandé un de mes devis.
-export const startSchema = z.union([z.object({ menuisier: z.string().min(1).max(80) }), z.object({ menuisierId: z.uuid() }), z.object({ client: z.uuid() }), z.object({ user: z.uuid() }), z.object({ support: z.literal(true) })]); // { user } : l'administration écrit à un client ou à un menuisier
+export const startSchema = z.union([z.object({ menuisier: z.string().min(1).max(80) }), z.object({ menuisierId: z.uuid() }), z.object({ client: z.uuid() }), z.object({ user: z.uuid() }), z.object({ support: z.literal(true) }), z.object({ siteMessage: z.uuid() })]); // { user } : l'administration écrit à un client ou à un menuisier ; { siteMessage } : elle répond à un message laissé sur le site
 
 export { ATTACH, isAudioMime, isImageMime };
 export type Role = "client" | "menuisier" | "admin";
@@ -84,6 +84,7 @@ export async function startConversation(user: { id: string; role: Role }, target
   const db = await getDb();
   let clientId: string;
   let menuisierId: string;
+  if ("siteMessage" in target) return replyToSiteMessage(user, target.siteMessage);
   if ("support" in target) {
     // un client ou un menuisier écrit à la plateforme : le compte de support la représente (même fil que si l'administration avait écrit la première)
     if (user.role === "admin") return { ok: false, error: "forbidden" };
@@ -119,6 +120,26 @@ export async function startConversation(user: { id: string; role: Role }, target
   if (created) return { ok: true, id: created.id };
   const [again] = await db.select({ id: schema.conversations.id }).from(schema.conversations).where(and(eq(schema.conversations.clientId, clientId), eq(schema.conversations.menuisierId, menuisierId)));
   return { ok: true, id: again.id };
+}
+
+// Réponse de l'administration à un message laissé par la bulle du site, quand le numéro appartient à un compte : le message devient le premier du fil
+// de support (à sa date, sous le nom de son auteur), une seule fois, et le message du site passe à « traité ». La suite se poursuit dans la messagerie.
+async function replyToSiteMessage(user: { id: string; role: Role }, siteMessageId: string): Promise<StartResult> {
+  if (user.role !== "admin") return { ok: false, error: "forbidden" };
+  const db = await getDb();
+  const [sm] = await db.select().from(schema.siteMessages).where(eq(schema.siteMessages.id, siteMessageId));
+  if (!sm?.userId) return { ok: false, error: "not_found" }; // visiteur sans compte : rappel par téléphone ou WhatsApp
+  const r = await startConversation(user, { user: sm.userId });
+  if (!r.ok) return r;
+  const same = and(eq(schema.messages.conversationId, r.id), eq(schema.messages.senderId, sm.userId), eq(schema.messages.body, sm.message), eq(schema.messages.createdAt, sm.createdAt));
+  const [already] = await db.select({ id: schema.messages.id }).from(schema.messages).where(same).limit(1);
+  if (!already) {
+    await db.insert(schema.messages).values({ conversationId: r.id, senderId: sm.userId, body: sm.message, createdAt: sm.createdAt });
+    // l'auteur a lu son propre message ; le fil remonte s'il était plus ancien
+    await db.update(schema.conversations).set({ lastMessageAt: sql`greatest(${schema.conversations.lastMessageAt}, ${sm.createdAt})`, clientReadAt: sql`greatest(${schema.conversations.clientReadAt}, ${sm.createdAt})` }).where(eq(schema.conversations.id, r.id));
+  }
+  if (sm.status !== "done") await db.update(schema.siteMessages).set({ status: "done" }).where(eq(schema.siteMessages.id, sm.id));
+  return r;
 }
 
 // La conversation, seulement si l'utilisateur en est un participant ; renvoie aussi son côté.
