@@ -1054,6 +1054,7 @@ export const en: Messages = {
   "cat.items.refBadge": "Calculation reference",
   "cat.items.nameRequired": "Give the item a name.",
   "common.cancel": "Cancel",
+  "svc.fromCatalog": "From my catalogue",
   "sim.pctHint": "Increase or decrease applied to every price: profiles, accessories and glass.",
   "sim.supplements": "Price extras",
   "budget.accessories": "Accessories",

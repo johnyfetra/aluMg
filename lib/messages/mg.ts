@@ -1056,6 +1056,7 @@ export const mg: Messages = {
   "cat.items.refBadge": "Fototry ny kajy",
   "cat.items.nameRequired": "Omeo anarana ny entana.",
   "common.cancel": "Hanafoana",
+  "svc.fromCatalog": "Avy amin'ny katalaogiko",
   "sim.pctHint": "Fiakarana na fidinana ampiharina amin'ny vidiny rehetra: profilé, kojakoja ary fitaratra.",
   "sim.supplements": "Fanampiana vidiny",
   "budget.accessories": "Kojakoja",

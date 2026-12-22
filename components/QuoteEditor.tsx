@@ -546,7 +546,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
               ))}
           </section>
 
-          <ServicesEditor services={q.services ?? []} onChange={(services) => setQ((c) => ({ ...c, services }))} prices={settings.servicePrices} t={t} locked={locked} />
+          <ServicesEditor services={q.services ?? []} onChange={(services) => setQ((c) => ({ ...c, services }))} prices={settings.servicePrices} items={eff.market.items} t={t} locked={locked} />
 
           <fieldset disabled={locked} className="m-0 min-w-0 space-y-6 border-0 p-0">
             <ProfileNeeds lines={live} plan={plan} quoteId={persisted ? q.id : undefined} t={t} />

@@ -3,15 +3,21 @@ import { ArrowDownToLine, Hammer, Plus, Trash2, Truck, Wrench } from "lucide-rea
 import Select from "./Select";
 import { fmt } from "@/lib/calc";
 import type { T } from "@/lib/i18n";
-import { SERVICE_KINDS, type Service, type ServiceKind } from "@/lib/model";
+import { type CatalogItem, SERVICE_KINDS, type Service, type ServiceKind } from "@/lib/model";
 import { serviceTotal } from "@/lib/totals";
 
 const KIND_ICON = { pose: <Hammer size={16} aria-hidden />, depose: <ArrowDownToLine size={16} aria-hidden />, deplacement: <Truck size={16} aria-hidden />, autre: <Wrench size={16} aria-hidden /> } as const;
 
 // Prestations hors ouvrage : pose, dépose, déplacement… Lignes libres, comptées dans le total avant remise.
-export default function ServicesEditor({ services, onChange, prices, t, locked }: { services: Service[]; onChange: (s: Service[]) => void; prices: Record<string, { price: number; cost: number }>; t: T; locked: boolean }) {
+export default function ServicesEditor({ services, onChange, prices, items = [], t, locked }: { services: Service[]; onChange: (s: Service[]) => void; prices: Record<string, { price: number; cost: number }>; items?: CatalogItem[]; t: T; locked: boolean }) {
   const set = (i: number, patch: Partial<Service>) => onChange(services.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const add = (kind: ServiceKind) => onChange([...services, { id: crypto.randomUUID(), kind, label: t(`svc.${kind}`), qty: 1, price: prices[kind]?.price ?? 0, cost: prices[kind]?.cost ?? 0 }]); // prix et coût de « Mes tarifs »
+  // article du catalogue fournisseur : son prix d'achat devient le coût, le prix de vente part du même montant (à ajuster)
+  const addItem = (id: string) => {
+    const x = items.find((y) => y.id === id);
+    if (x) onChange([...services, { id: crypto.randomUUID(), kind: "autre", label: `${x.name} (${x.unit === "bar" && x.length ? `${t("cat.items.barOf")} ${x.length / 1000} m` : t(`cat.items.u.${x.unit}`)})`.slice(0, 120), qty: 1, price: x.price, cost: x.price }]);
+  };
+  const named = items.filter((x) => x.name.trim());
   const sum = services.reduce((a, s) => a + serviceTotal(s), 0);
   const n = (v: string) => Math.max(0, Number(v) || 0);
 
@@ -69,6 +75,9 @@ export default function ServicesEditor({ services, onChange, prices, t, locked }
                 {t(`svc.${k}`)}
               </button>
             ))}
+            {named.length > 0 && (
+              <Select value="" aria-label={t("svc.fromCatalog")} className="!min-h-9 !w-auto text-xs" searchable onChange={addItem} options={[{ value: "", label: t("svc.fromCatalog") }, ...named.map((x) => ({ value: x.id, label: x.name, description: x.supplier || undefined, meta: `${fmt(x.price)} ${t("common.currency")}`, group: t(`cat.tab.${x.tab}`) }))]} />
+            )}
           </div>
         ) : <span />}
         {services.length > 0 && (

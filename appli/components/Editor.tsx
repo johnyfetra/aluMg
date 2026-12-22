@@ -180,7 +180,7 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
         )}
       </section>
 
-      <ServicesEditor services={q.services ?? []} onChange={(services) => setQ((c) => ({ ...c, services }))} prices={settings.servicePrices} t={t} locked={false} />
+      <ServicesEditor services={q.services ?? []} onChange={(services) => setQ((c) => ({ ...c, services }))} prices={settings.servicePrices} items={settings.market.items} t={t} locked={false} />
 
       <section id="q-total" className="card scroll-mt-20 space-y-2 !p-4" aria-label="Total">
         <p className="text-xs text-muted">{t(q.terms.tva > 0 ? "editor.totalTtc" : "editor.totalPlain")}</p>

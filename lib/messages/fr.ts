@@ -1054,6 +1054,7 @@ export const fr = {
   "cat.items.refBadge": "Référence du calcul",
   "cat.items.nameRequired": "Donnez un nom à l'article.",
   "common.cancel": "Annuler",
+  "svc.fromCatalog": "Depuis mon catalogue",
   "sim.pctHint": "Hausse ou baisse appliquée à tous les prix : profilés, accessoires et verre.",
   "sim.supplements": "Suppléments de prix",
   "budget.accessories": "Accessoires",
