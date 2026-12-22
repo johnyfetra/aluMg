@@ -1,4 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
+import { canon } from "./twins";
 import { getDb, schema } from "./db";
 import { clientAccountById } from "./contacts";
 import { notify } from "./notifications";
@@ -71,7 +72,6 @@ export async function createQuote(userId: string, q: Quote, opts: { clientId?: s
 
 // Ce que devient une modification du menuisier selon le statut : voir `editMode` (lib/model.ts). Un devis terminé reste figé.
 // Comparaison indépendante de l'ordre des clés (le JSONB de la base les réordonne).
-const canon = (v: unknown): unknown => (Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, canon(x)])) : v);
 const content = (q: Quote) => JSON.stringify(canon([{ ...q.client, email: q.client.email ?? "" }, q.project, q.delay, q.notes, q.lines, q.discount ?? 0, q.services ?? [], q.warranty ?? 0]));
 
 // Condition « le devis est toujours dans l'état que j'ai lu » (statut + révision) : évite qu'une écriture concurrente (décision du client,

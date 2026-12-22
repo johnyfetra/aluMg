@@ -203,15 +203,12 @@ export function LineCard({
   );
   const sizePanel = (
         <Panel name="size" title={t("editor.sectionSizePlace")} className="order-3 @2xl:order-none">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <Field required htmlFor={p("w")} label={cat === "garde-corps" ? t("editor.length") : t("editor.width")} help="dims">
               <input id={p("w")} className="input" type="number" inputMode="numeric" value={l.width || ""} aria-invalid={!valid} onChange={(e) => onChange({ width: num(e.target.value) })} />
             </Field>
             <Field required htmlFor={p("h")} label={t("editor.height")} help="dims">
               <input id={p("h")} className="input" type="number" inputMode="numeric" value={l.height || ""} aria-invalid={!valid} onChange={(e) => onChange({ height: num(e.target.value) })} />
-            </Field>
-            <Field required htmlFor={p("q")} label={t("editor.qty")}>
-              <input id={p("q")} className="input" type="number" inputMode="numeric" min={1} value={l.qty || ""} onChange={(e) => onChange({ qty: num(e.target.value) })} />
             </Field>
           </div>
           {l.opening === "jalousie" && valid && (
@@ -517,6 +514,10 @@ export function LineCard({
                 <strong>{review.state === "request" ? t("line.requestedByClient") : review.state === "hold" ? t("line.heldByClient") : t("line.opinion")} :</strong> {review.message}
               </p>
             )}
+            {/* quantité en tête de l'ouvrage : plusieurs fenêtres identiques se comptent ici, pas en dupliquant l'ouvrage */}
+            <fieldset disabled={locked} className="mb-4">
+              <Stepper id={p("q")} label={t("editor.qty")} hint={t("editor.qtyHint")} value={l.qty || 1} min={1} max={999} onChange={(qty) => onChange({ qty })} />
+            </fieldset>
             {slides ? slidesBody : body}
           </div>
         </LockedCtx.Provider>

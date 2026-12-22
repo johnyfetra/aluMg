@@ -1,5 +1,6 @@
 "use client";
 import { BadgePercent, Check, ChevronUp, Mail, Plus, Pencil, Phone, ReceiptText, Save, UserCheck, Eye, Inbox, LayoutGrid, Rows3, Table2, Users } from "lucide-react";
+import { mergeTwins, twinGroups } from "@/lib/twins";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -504,6 +505,12 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
                 </div>
               </div>
             </div>
+            {!locked && twinGroups(q.lines).map((g) => (
+              <p key={q.lines[g[0]].id} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+                <span className="min-w-0 flex-1">{t("editor.twins").replace("{n}", g.map((i) => i + 1).join(", "))}</span>
+                <button type="button" className="btn-secondary !min-h-9" onClick={() => setQ((c) => ({ ...c, lines: mergeTwins(c.lines, g) }))}>{t("editor.twinsMerge").replace("{q}", String(g.reduce((a, i) => a + q.lines[i].qty, 0)))}</button>
+              </p>
+            ))}
             {layout === "table" ? (
               <LinesTable
                 lines={q.lines}
