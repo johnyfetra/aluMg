@@ -14,7 +14,7 @@ import { useI18n } from "@/lib/i18n";
 import { FINISHES, type FinishId, HIDDEN_OPENINGS, type Line, OPENINGS_BY_CATEGORY, leafMarks, leafMotion, splitOf, standardSizes } from "@/lib/model";
 import { cap } from "./quote/line";
 import { FinishSwatch } from "./Swatch";
-import { rnd, type Room, type Stage, Surroundings } from "./Stage3D";
+import { rnd, type Room, roomDepth, type Stage, Surroundings } from "./Stage3D";
 
 export type { Stage };
 
@@ -1172,6 +1172,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
 
   const dist = (Math.max(W, H) * 1.55 + 0.9) * (view?.dist ?? 1) * (bare || (stage && !dims) ? 1 : 1.12); // un peu de recul pour les cotes (plus dans un décor, pour voir aussi le mur)
   const sillY = stage?.sill ?? 0;
+  const roomD = roomDepth(dist); // pièce assez profonde pour reculer, dedans, autant que dehors
   const cam: [number, number, number] = view
     ? [dist * Math.cos((view.el * Math.PI) / 180) * Math.sin((view.az * Math.PI) / 180), sillY + H / 2 + dist * Math.sin((view.el * Math.PI) / 180), dist * Math.cos((view.el * Math.PI) / 180) * Math.cos((view.az * Math.PI) / 180)]
     : [dist * 0.55, H * 0.55 + 0.4, dist];
@@ -1284,7 +1285,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
             {stage ? <hemisphereLight args={[stage.sky, stage.ground, 0.45]} /> : <ambientLight intensity={0.35} />}
             {/* cadre d'ombre ajusté à l'ouvrage : ombres nettes de près (recréée quand la taille change, la caméra d'ombre ne suit pas ses props) */}
             <directionalLight key={shadowBox} position={[3, 5, 4]} intensity={stage ? 1.6 : 1.4} castShadow={qs.shadows} shadow-mapSize={[qs.shadowMap, qs.shadowMap]} shadow-camera-left={-shadowBox} shadow-camera-right={shadowBox} shadow-camera-top={shadowBox} shadow-camera-bottom={-shadowBox} shadow-bias={-0.0002} shadow-normalBias={0.002} shadow-radius={3} />
-            {stage && <Surroundings W={W} H={H} stage={stage} room={picker ? room : undefined} texture={qs.wallTexture} />}
+            {stage && <Surroundings W={W} H={H} stage={stage} room={picker ? room : undefined} texture={qs.wallTexture} depth={roomD} />}
             <group position={[0, sillY, 0]}>{body}</group>
             {!bare && !indoor && (dims ?? !stage) && <Dimensions W={W} H={H} leaves={v.category === "fenetre" || v.category === "porte" || v.category === "cloison" ? v.leaves : 1} />}
             {!stage && qs.contactShadows && <ContactShadows position={[0, 0, 0]} opacity={0.45} scale={Math.max(W, H) * 2.4} blur={2.4} far={Math.max(H, 1.5)} />}
@@ -1301,7 +1302,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
               target={target}
               minDistance={0.1}
               zoomToCursor // la molette ou le pincement rapprochent du point visé : on inspecte une poignée, un angle, un joint
-              maxDistance={indoor ? Math.min(dist * 1.6, 3.6) : dist * 2} // assez de recul pour voir l'ouvrage entier dans son mur, jamais au point d'en faire un petit objet perdu ; dedans, la pièce limite le recul
+              maxDistance={indoor ? roomD - 0.9 : dist * 2} // assez de recul pour voir l'ouvrage entier dans son mur, jamais au point d'en faire un petit objet perdu ; dedans, la pièce limite le recul
               mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }} // clic gauche maintenu : la rotation suit le curseur ; Maj/Ctrl + glisser ou clic droit : déplacement
               touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
               // regard d'une personne debout : un peu d'en haut, jamais sous le sol ; posé dans un mur, on reste devant la façade
@@ -1314,7 +1315,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
               onChange={(e) => {
                 const tg = (e?.target as unknown as Ctl | undefined)?.target;
                 if (!tg) return;
-                const [x, y0, y1, z0, z1] = !stage ? [W / 2 + 1, 0, H + 0.3, -1, 1] : indoor ? [2.6, 0.1, Math.min(2.5, sillY + H + 0.3), -3.6, 0.2] : [W / 2 + 2.5, 0.05, sillY + H + 0.3, -0.4, 2.5];
+                const [x, y0, y1, z0, z1] = !stage ? [W / 2 + 1, 0, H + 0.3, -1, 1] : indoor ? [Math.max(3.2, W / 2 + 1.5) - 0.6, 0.1, sillY + H + 0.3, -(roomD - 1), 0.2] : [W / 2 + 2.5, 0.05, sillY + H + 0.3, -0.4, 2.5];
                 tg.set(THREE.MathUtils.clamp(tg.x, -x, x), THREE.MathUtils.clamp(tg.y, y0, y1), THREE.MathUtils.clamp(tg.z, z0, z1));
                 // en reculant au-delà du point de départ, le point visé revient vers l'ouvrage : dézoomer le remet au centre au lieu de le laisser filer hors de l'écran
                 const cam3 = (e?.target as unknown as Ctl).object.position;

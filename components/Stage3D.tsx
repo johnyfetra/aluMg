@@ -297,9 +297,12 @@ function Plant({ p, s = 1 }: { p: [number, number, number]; s?: number }) {
 }
 
 export type Room = "living" | "kitchen" | "shower";
-const RW = 6.4;
-const RD = 4.6;
-const RH = 2.75;
+// pièce de base, agrandie pour les grands ouvrages (voir Interior) : on y recule assez pour voir l'ouvrage entier
+const RW0 = 6.4;
+const RD0 = 4.6;
+const RH0 = 2.75;
+// profondeur de pièce pour un recul de caméra donné (mètres) : le recul tient dans la pièce avec une marge
+export const roomDepth = (dist: number) => Math.max(RD0, dist + 1.2);
 const Z0 = -0.3; // face intérieure du mur de façade
 const TERRACE = 3.2; // profondeur de la terrasse devant la façade
 const STEP = 0.16; // hauteur d'une marche
@@ -307,7 +310,10 @@ const TREAD = 0.42; // giron d'une marche
 const BEACH = 18; // distance du fond de bord de mer
 
 // Pièce derrière la vitre : sol, murs, plafond, lumière chaude et mobilier élégant.
-function Interior({ kind, W, H, sill }: { kind: Room; W: number; H: number; sill: number }) {
+function Interior({ kind, W, H, sill, depth }: { kind: Room; W: number; H: number; sill: number; depth: number }) {
+  const RW = Math.max(RW0, W + 3);
+  const RD = depth;
+  const RH = Math.max(RH0, sill + H + 0.45);
   const floorTex = useMemo(() => (typeof document === "undefined" ? null : kind === "living" ? woodTex() : kind === "kitchen" ? tileTex("#d9d2c4", "#bdb5a4", 4) : tileTex("#d7dadc", "#b7bcc0", 4)), [kind]);
   const wallTex = useMemo(() => (typeof document === "undefined" || kind !== "shower" ? null : tileTex("#e4e7e8", "#c3c8cb", 4)), [kind]);
   const wall = kind === "shower" ? "#ffffff" : kind === "kitchen" ? "#eee9df" : "#efe7da";
@@ -419,7 +425,7 @@ function Interior({ kind, W, H, sill }: { kind: Room; W: number; H: number; sill
   );
 }
 
-export function Surroundings({ W, H, stage, room, texture = 512 }: { W: number; H: number; stage: Stage; room?: Room; texture?: number }) {
+export function Surroundings({ W, H, stage, room, texture = 512, depth = RD0 }: { W: number; H: number; stage: Stage; room?: Room; texture?: number; depth?: number }) {
   const sill = stage.sill ?? 0;
   const T = 0.3;
   const reach = 60; // la façade déborde loin de chaque côté : aucun bout de mur visible
@@ -448,7 +454,7 @@ export function Surroundings({ W, H, stage, room, texture = 512 }: { W: number; 
       {sill > PLINTH && plinth(W, 0)}
       {/* ni appui ni auvent : l'ouvrage reste seul dans le mur, rien ne perturbe la vue */}
       {/* pièce derrière la vitre, toujours là : on peut entrer regarder l'ouvrage depuis l'intérieur */}
-      <Interior kind={room ?? "living"} W={W} H={H} sill={sill} />
+      <Interior kind={room ?? "living"} W={W} H={H} sill={sill} depth={depth} />
       {/* terrasse en travertin le long de la façade, trois marches vers le jardin, pelouse jusqu'à la plage (photo) */}
       <mesh position={[0, -0.05, TERRACE / 2]} receiveShadow><boxGeometry args={[60, 0.1, TERRACE]} /><meshStandardMaterial map={trav ?? undefined} color="#ffffff" roughness={0.6} /></mesh>
       {[1, 2, 3].map((k) => (
