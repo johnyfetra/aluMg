@@ -1,5 +1,5 @@
 "use client";
-import { BadgePercent, Check, ChevronUp, Mail, Plus, Pencil, Phone, ReceiptText, UserCheck, Eye, Inbox, LayoutGrid, Rows3, Table2, Users } from "lucide-react";
+import { BadgePercent, Check, ChevronUp, Mail, Plus, Pencil, Phone, ReceiptText, Save, UserCheck, Eye, Inbox, LayoutGrid, Rows3, Table2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -282,6 +282,13 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
             <BadgePercent size={16} aria-hidden />
             {t("tariffs.title")}
           </button>
+          {/* même enregistrement que le bouton du récapitulatif, sans descendre jusqu'à lui */}
+          {!locked && (
+            <button type="button" className="btn-primary" onClick={() => submit(false)}>
+              <Save size={16} aria-hidden />
+              {mode === "reconfirm" ? t("editor.saveReconfirm") : revisable ? t("editor.saveRevision") : mode === "negotiate" || mode === "reopen" ? t("editor.saveChanges") : t("editor.saveDraft")}
+            </button>
+          )}
           <Link href="/devis" className="btn-secondary">
             {t("common.back")}
           </Link>
