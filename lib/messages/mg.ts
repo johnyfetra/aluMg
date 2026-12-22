@@ -285,7 +285,7 @@ export const mg: Messages = {
   "settings.stampHint": "Sarin'ny tombokase (PNG tsy misy loko ambadika raha azo atao) : apetraka eo ambanin'ny sonia.",
   "settings.docFoot": "Ambany devis",
   "settings.conditions": "Fepetra (iray isaky ny andalana)",
-  "settings.conditionsHint": "Ohatra : Fandoavana : 70 % mialoha, 30 % rehefa vita ny fametrahana. Aseho aorian'ny acompte sy ny solde.",
+  "settings.conditionsHint": "Ohatra : Manan-kery ho an'ny fametrahana hatramin'ny rihana faha-2. Aseho aorian'ny acompte sy ny solde : tsy ilaina averina.",
   "settings.signSupplierLabel": "Lohatenin'ny toerana anaovanao sonia",
   "settings.signClientLabel": "Lohatenin'ny toeran'ny mpanjifa",
   "settings.clear": "Esorina",

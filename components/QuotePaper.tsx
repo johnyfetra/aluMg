@@ -20,7 +20,7 @@ export default function QuotePaper({ q, s, t, locale, invoice }: { q: Quote; s: 
   const deposit = Math.round((ttc * q.terms.deposit) / 100);
   const paid = (invoice?.receipts ?? []).reduce((a, r) => a + r.amount, 0);
   const docName = t(invoice ? "inv.title" : "pdf.quote");
-  const accent = s.accent || "#1d4ed8";
+  const accent = s.accent || "#1a74c7";
   const cur = t("common.currency");
   const small = "text-xs text-slate-500";
   const label = "text-[10px] font-bold uppercase tracking-wider";

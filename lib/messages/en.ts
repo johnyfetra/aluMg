@@ -283,7 +283,7 @@ export const en: Messages = {
   "settings.stampHint": "Stamp image (PNG with a transparent background preferably): printed under the signature.",
   "settings.docFoot": "Quote footer",
   "settings.conditions": "Terms (one per line)",
-  "settings.conditionsHint": "E.g. Payment: 70% upfront, 30% on delivery and installation. Printed after the deposit and balance.",
+  "settings.conditionsHint": "E.g. Prices valid for installation up to the 2nd floor. Printed after the deposit and balance: no need to repeat them.",
   "settings.signSupplierLabel": "Title of your signature box",
   "settings.signClientLabel": "Title of the client's box",
   "settings.clear": "Remove",

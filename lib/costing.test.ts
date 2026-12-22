@@ -117,4 +117,9 @@ describe("chiffrage au prix de revient", () => {
     expect([old.pricing, old.overheadPct, old.labor.rate]).toEqual(["m2", 15, 5000]);
     expect(withDefaults({ labor: { rate: 7000 } } as Partial<Settings>).labor).toMatchObject({ rate: 7000, fixedMin: 30 });
   });
+  it("anciennes valeurs par défaut jamais changées : couleur de l'application, plus de « 70 % » contraire à l'acompte", () => {
+    const old = withDefaults({ accent: "#243b32", conditions: "Mode de paiement : 70 % à l'avance, 30 % à la livraison et pose." } as Partial<Settings>);
+    expect([old.accent, old.conditions]).toEqual(["#1a74c7", ""]);
+    expect(withDefaults({ accent: "#d71d55", conditions: "Pose comprise." } as Partial<Settings>)).toMatchObject({ accent: "#d71d55", conditions: "Pose comprise." });
+  });
 });

@@ -632,13 +632,13 @@ export const DEFAULT_SETTINGS: Settings = {
   paymentInfo: "",
   barLength: 6000,
   kerf: 5,
-  accent: "#243b32",
+  accent: "#1a74c7", // couleur de l'application (--primary)
   logo: "",
   signature: "",
   signer: "",
   stamp: "",
-  // conditions courantes proposées d'emblée (le menuisier les modifie ou les efface) ; acompte, solde, délai et garantie sont déjà imprimés à part
-  conditions: "Mode de paiement : 70 % à l'avance, 30 % à la livraison et pose.",
+  // acompte, solde, délai et garantie sont déjà imprimés à part : rien à répéter ici
+  conditions: "",
   signSupplierLabel: "",
   signClientLabel: "",
   tva: 20,
@@ -673,10 +673,17 @@ export const DEFAULT_SETTINGS: Settings = {
   market: DEFAULT_MARKET,
 };
 
+// Anciennes valeurs par défaut, enregistrées telles quelles par les comptes qui ne les ont jamais changées : l'ancien vert de l'application,
+// et une condition « 70 % à l'avance » qui contredisait l'acompte par défaut de 50 %.
+const LEGACY_ACCENT = "#243b32";
+const LEGACY_CONDITIONS = "Mode de paiement : 70 % à l'avance, 30 % à la livraison et pose.";
+
 // Complète une valeur lue en base avec les valeurs par défaut (nouvelles clés ajoutées après coup).
 export const withDefaults = (s: Partial<Settings> | null | undefined): Settings => ({
   ...DEFAULT_SETTINGS,
   ...s,
+  accent: !s?.accent || s.accent.toLowerCase() === LEGACY_ACCENT ? DEFAULT_SETTINGS.accent : s.accent,
+  conditions: s?.conditions === LEGACY_CONDITIONS ? "" : (s?.conditions ?? DEFAULT_SETTINGS.conditions),
   docStyle: { ...DEFAULT_SETTINGS.docStyle, ...s?.docStyle },
   labor: { ...DEFAULT_SETTINGS.labor, ...s?.labor },
   tariffs: { ...DEFAULT_SETTINGS.tariffs, ...s?.tariffs },

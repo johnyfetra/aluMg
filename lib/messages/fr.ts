@@ -283,7 +283,7 @@ export const fr = {
   "settings.stampHint": "Image du tampon (PNG à fond transparent de préférence) : imprimée sous la signature.",
   "settings.docFoot": "Bas du devis",
   "settings.conditions": "Conditions (une par ligne)",
-  "settings.conditionsHint": "Ex. : Mode de paiement : 70 % à l'avance, 30 % à la livraison et pose. Imprimées après l'acompte et le solde.",
+  "settings.conditionsHint": "Ex. : Prix valables pour une pose jusqu'au 2ᵉ étage. Imprimées après l'acompte et le solde : inutile de les répéter.",
   "settings.signSupplierLabel": "Titre de votre case de signature",
   "settings.signClientLabel": "Titre de la case du client",
   "settings.clear": "Supprimer",
