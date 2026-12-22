@@ -130,10 +130,11 @@ export function UserMenu({ prefs = false }: { prefs?: boolean }) {
             </div>
           </div>
           <Link href="/compte" role="menuitem" className={menuItem} onClick={close}><UserCircle size={17} aria-hidden className="text-muted" />{t("nav.account")}</Link>
-          <Link href="/reglages" role="menuitem" className={menuItem} onClick={close}><Settings size={17} aria-hidden className="text-muted" />{t("nav.settings")}</Link>
+          {/* l'administrateur n'a pas d'atelier à régler ni de support à contacter : c'est lui, le support */}
+          {me?.role !== "admin" && <Link href="/reglages" role="menuitem" className={menuItem} onClick={close}><Settings size={17} aria-hidden className="text-muted" />{t("nav.settings")}</Link>}
           {me?.role === "menuisier" && <Link href="/abonnement" role="menuitem" className={menuItem} onClick={close}><CreditCard size={17} aria-hidden className="text-muted" />{t("pay.title")}</Link>}
           {me?.role === "menuisier" && <Link href="/guide" role="menuitem" className={menuItem} onClick={close}><BookOpen size={17} aria-hidden className="text-muted" />{t("nav.guide")}</Link>}
-          <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" role="menuitem" className={menuItem} onClick={close}><MessageCircle size={17} aria-hidden className="text-muted" />{t("support.contact")}</a>
+          {me?.role !== "admin" && <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" role="menuitem" className={menuItem} onClick={close}><MessageCircle size={17} aria-hidden className="text-muted" />{t("support.contact")}</a>}
           <div className="my-1 border-t border-line" />
           <button type="button" role="menuitem" className={`${menuItem} text-danger`} onClick={signOut}><LogOut size={17} aria-hidden />{t("menu.logout")}</button>
         </>

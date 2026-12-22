@@ -150,7 +150,8 @@ export default function Shell({ children }: { children: ReactNode }) {
               </IconButton>
             )}
             {me?.role === "menuisier" && <GuideTour userId={me.id} />}
-            {me && <FeedbackButton role={me.role} />}
+            {/* l'administrateur lit les retours dans « Retours », il ne s'en envoie pas */}
+            {me && me.role !== "admin" && <FeedbackButton role={me.role} />}
             {me?.role === "client" && (
               <Link href="/espace-client/nouvelle" className="btn-primary !min-h-10 !rounded-full !px-0 max-sm:w-10 sm:!px-4" aria-label={t("cl.newRequest")} data-tooltip={t("cl.newRequest")}>
                 <FilePlus2 size={18} aria-hidden />

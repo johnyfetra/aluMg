@@ -61,7 +61,7 @@ const CLIENT: Nav = MVP
   ? { home: FULL_CLIENT.home, cta: FULL_CLIENT.cta, groups: FULL_CLIENT.groups.map((g) => ({ ...g, items: g.items.filter((i) => !HIDDEN_CLIENT.includes(i.href)) })) }
   : FULL_CLIENT;
 
-// L'administrateur garde l'accès aux écrans du menuisier, sous l'espace « Administration ».
+// L'administrateur ne voit que la gestion et le pilotage de la plateforme : pas les écrans de travail du menuisier (devis, clients, tarifs, vitrine).
 const ADMIN: Nav = {
   home: "/admin",
   groups: [
@@ -77,9 +77,9 @@ const ADMIN: Nav = {
         { href: "/admin/rendez-vous", key: "admin.demos", Icon: CalendarCheck, match: starts("/admin/rendez-vous") },
         { href: "/admin/messages-site", key: "admin.siteMsgs", Icon: MessagesSquare, match: starts("/admin/messages-site") },
         { href: "/admin/journal", key: "admin.audit", Icon: ScrollText, match: starts("/admin/journal") },
+        { href: "/messages", key: "nav.messages", Icon: MessageCircle, match: starts("/messages") }, // échanges avec les menuisiers et les clients (boutons « Contacter »)
       ],
     },
-    ...MENUISIER.groups,
   ],
 };
 
