@@ -22,16 +22,19 @@ function Form({ initial }: { initial: Settings }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const dirty = JSON.stringify(m) !== JSON.stringify(initial.market);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const persist = async (market: Market) => {
     try {
-      await save({ ...initial, market: m });
+      await save({ ...initial, market });
       setMsg(null);
       toast.success(t("toast.catalogSaved"), t("market.saved"));
     } catch {
       setMsg({ ok: false, text: t("common.error") });
       toast.error(t("toast.errorTitle"), t("toast.errorText"));
     }
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void persist(m);
   };
 
   return (
@@ -51,7 +54,7 @@ function Form({ initial }: { initial: Settings }) {
           </button>
         </div>
       </div>
-      <CatalogEditor market={m} onChange={setM} t={t} />
+      <CatalogEditor market={m} onChange={setM} onItemSaved={persist} t={t} />
     </form>
   );
 }

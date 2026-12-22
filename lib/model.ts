@@ -459,6 +459,13 @@ export type AccessoryKey = (typeof ACCESSORIES)[number]["key"];
 // Verre : prix au m² pour une épaisseur simple de 4 à 6 mm ; le double vitrage et les fortes épaisseurs sont majorés dans le calcul.
 export const GLASS_PRICE_DEFAULTS: Record<string, number> = { clair: 70000, "teinte-bronze": 95000, "teinte-gris": 95000, "teinte-vert": 95000, reflechissant: 120000, feuillete: 150000, trempe: 140000, depoli: 90000 };
 
+// Article ajouté par le menuisier (profilé, accessoire, verre ou autre matériau absent de la liste) : il ne passe pas dans le calcul automatique,
+// il s'ajoute à un devis comme prestation (voir ServicesEditor).
+export const ITEM_TABS = ["profiles", "accessories", "glass"] as const;
+export const ITEM_UNITS = ["bar", "ml", "piece", "m2"] as const;
+export type CatalogItem = { id: string; tab: (typeof ITEM_TABS)[number]; name: string; unit: (typeof ITEM_UNITS)[number]; price: number; length?: number; supplier?: string; of?: string };
+// length : longueur de la barre (mm), unité « barre » seulement ; supplier : chez qui ce prix (même article, prix différents selon le fournisseur) ;
+// of : ligne de la liste du calcul à laquelle l'article correspond (profilé « pf.* », accessoire « acc.* », verre), pour en devenir le prix de référence
 export type Offer = { length: number; price: number; off?: boolean }; // une barre à l'achat : longueur (mm), prix (Ar) ; off : plus disponible chez le fournisseur
 export type Market = {
   offers: Record<string, Offer[]>; // par profilé, pour la gamme asiatique et un profilé blanc
@@ -471,6 +478,7 @@ export type Market = {
   glassWaste?: number; // % de chute de découpe ajouté à la surface de verre et de panneau achetée
   supplier?: string; // fournisseur de référence de ces prix
   priceDate?: string; // date (AAAA-MM-JJ) de la dernière mise à jour des prix : un prix ancien est signalé
+  items?: CatalogItem[]; // articles ajoutés par le menuisier
   off?: { ranges?: Line["range"][]; finishes?: FinishId[]; profiles?: string[] }; // ce que les fournisseurs n'ont pas (tout est disponible par défaut)
 };
 
@@ -511,9 +519,32 @@ export const marketSchema = z.object({
   supplier: text(120).optional(),
   priceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   finishPct: z.partialRecord(z.enum(FINISH_IDS), z.number().min(-90).max(500)).optional(),
+  items: z.array(z.object({ id: z.string().min(1).max(64), tab: z.enum(ITEM_TABS), name: text(120), unit: z.enum(ITEM_UNITS), price: z.number().min(0).max(1e8), length: z.number().int().min(100).max(12000).optional(), supplier: text(120).optional(), of: z.string().max(40).optional() })).max(100).optional(),
   off: z.object({ ranges: z.array(z.enum(RANGES)).max(RANGES.length).optional(), finishes: z.array(z.enum(FINISH_IDS)).max(FINISHES.length).optional(), profiles: z.array(z.string().max(40)).max(40).optional() }).optional(),
 });
 
+
+// Article rattaché à une ligne du calcul : son unité est imposée par cette ligne (barre pour un profilé, unité de l'accessoire, m² pour un verre).
+export const itemUnitFor = (tab: CatalogItem["tab"], of: string): CatalogItem["unit"] =>
+  tab === "profiles" ? "bar" : tab === "glass" ? "m2" : (ACCESSORIES.find((a) => a.key === of)?.unit ?? "piece");
+// L'article est-il le prix que le calcul utilise ? Comparé au catalogue lui-même (jamais un drapeau qui pourrait mentir après une modification de la liste).
+export function isRefItem(m: Market, x: CatalogItem) {
+  if (!x.of) return false;
+  if (x.tab === "profiles") return profileOn(m, x.of) && !!m.offers[x.of]?.some((o) => !o.off && o.length === x.length && o.price === x.price);
+  return (x.tab === "glass" ? m.glass : m.accessories)?.[x.of] === x.price;
+}
+// Enregistre un article (ajout ou modification) ; asRef : son prix remplace celui de la ligne du calcul (pour un profilé, la barre de même longueur, ajoutée au besoin).
+export function saveItem(m: Market, x: CatalogItem, asRef: boolean): Market {
+  const items = m.items?.some((y) => y.id === x.id) ? m.items.map((y) => (y.id === x.id ? x : y)) : [...(m.items ?? []), x];
+  const next = { ...m, items };
+  if (!asRef || !x.of) return next;
+  if (x.tab === "glass") return { ...next, glass: { ...m.glass, [x.of]: x.price } };
+  if (x.tab === "accessories") return { ...next, accessories: { ...m.accessories, [x.of]: x.price } };
+  const length = x.length ?? 6000;
+  const list = m.offers[x.of] ?? [];
+  const offers = list.some((o) => o.length === length) ? list.map((o) => (o.length === length ? { length, price: x.price } : o)) : [...list, { length, price: x.price }].slice(-8);
+  return { ...next, offers: { ...m.offers, [x.of]: offers }, off: { ...m.off, profiles: m.off?.profiles?.filter((k) => k !== x.of) } }; // la référence remet le profilé en vente
+}
 
 // Révision des prix en un geste (hausse de l'aluminium, du verre, de l'ariary) : chaque prix varie de pct %, arrondi à 100 Ar ; un prix à 0 (non renseigné) reste à 0.
 export const revise = (price: number, pct: number) => (price > 0 ? Math.max(100, Math.round((price * (1 + pct / 100)) / 100) * 100) : price);
@@ -526,6 +557,7 @@ export function reviseMarket(m: Market, pct: number, today: string): Market {
     accessories: m.accessories && reviseAll(m.accessories, pct),
     glass: m.glass && reviseAll(m.glass, pct),
     panel: m.panel === undefined ? undefined : revise(m.panel, pct),
+    items: m.items?.map((x) => ({ ...x, price: revise(x.price, pct) })),
     priceDate: today,
   };
 }
@@ -661,6 +693,7 @@ export const withDefaults = (s: Partial<Settings> | null | undefined): Settings 
     glassWaste: s?.market?.glassWaste ?? DEFAULT_MARKET.glassWaste,
     supplier: s?.market?.supplier,
     priceDate: s?.market?.priceDate,
+    items: s?.market?.items,
     off: s?.market?.off,
   },
 });

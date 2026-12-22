@@ -1,12 +1,12 @@
 "use client";
 import { FinishSwatch } from "./Swatch";
-import { Droplet, Hammer, Layers, Palette } from "lucide-react";
+import { Droplet, Hammer, Layers, Palette, Plus } from "lucide-react";
 import { useState } from "react";
-import { AccessoriesEditor, GlassEditor, NumField, ProfilesEditor } from "./Catalog";
+import { AccessoriesEditor, CustomItems, GlassEditor, ItemDialog, NumField, ProfilesEditor, newItem } from "./Catalog";
 import PriceRevision from "./PriceRevision";
 import { Switch } from "./ui";
 import type { T } from "@/lib/i18n";
-import { FINISHES, FINISH_GROUPS, type FinishId, type Market, RANGES, finishMarkup, finishOn, groupMarkup, rangeOn, reviseMarket } from "@/lib/model";
+import { type CatalogItem, saveItem, FINISHES, FINISH_GROUPS, type FinishId, type Market, RANGES, finishMarkup, finishOn, groupMarkup, rangeOn, reviseMarket } from "@/lib/model";
 
 const toggle = <V,>(list: V[] | undefined, v: V, on: boolean) => (on ? (list ?? []).filter((x) => x !== v) : [...(list ?? []).filter((x) => x !== v), v]); // on = devient disponible
 
@@ -19,10 +19,22 @@ const TABS = [
 
 
 // Catalogue des fournisseurs en quatre onglets (profilés, accessoires, vitrage, couleurs et gammes). Sert au catalogue général et au catalogue propre à un devis.
-export default function CatalogEditor({ market: m, onChange, t }: { market: Market; onChange: (m: Market) => void; t: T }) {
+// onItemSaved : appelé après l'enregistrement d'un article dans sa fenêtre (la page des fournisseurs enregistre alors le catalogue sans attendre).
+export default function CatalogEditor({ market: m, onChange, onItemSaved, t }: { market: Market; onChange: (m: Market) => void; onItemSaved?: (m: Market) => void; t: T }) {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("profiles");
   const setM = (next: Market | ((cur: Market) => Market)) => onChange(typeof next === "function" ? next(m) : next);
   const setOff = (patch: NonNullable<Market["off"]>) => setM((cur) => ({ ...cur, off: { ...cur.off, ...patch } }));
+  const [draft, setDraft] = useState<CatalogItem | null>(null); // article ouvert dans la fenêtre (nouveau ou à modifier)
+  const addItem = (tab: CatalogItem["tab"]) => setDraft(newItem(tab, m.supplier));
+  const intro = (tab: CatalogItem["tab"], text: string) => (
+    <div className="flex max-w-4xl flex-wrap items-start justify-between gap-3">
+      <p className="min-w-0 flex-1 basis-80 text-sm text-muted">{text}</p>
+      <button type="button" className="btn-secondary !min-h-10 shrink-0" disabled={(m.items?.length ?? 0) >= 100} onClick={() => addItem(tab)}>
+        <Plus size={15} aria-hidden />
+        {t("cat.items.add")}
+      </button>
+    </div>
+  );
   const rangesOn = RANGES.filter((r) => rangeOn(m, r)).length;
   const colorsOn = FINISHES.filter((f) => finishOn(m, f.id)).length;
   const setPct = (id: FinishId, v: string) =>
@@ -56,23 +68,27 @@ export default function CatalogEditor({ market: m, onChange, t }: { market: Mark
         ))}
       </div>
 
+      <ItemDialog item={draft} market={m} t={t} onCancel={() => setDraft(null)} onSave={(x, asRef) => { const next = saveItem(m, x, asRef); onChange(next); setDraft(null); onItemSaved?.(next); }} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-4">
         {tab === "profiles" && (
           <>
-            <p className="max-w-3xl text-sm text-muted">{t("cat.profiles.intro")}</p>
+            {intro("profiles", t("cat.profiles.intro"))}
             <ProfilesEditor market={m} onChange={setM} t={t} />
+            <CustomItems tab="profiles" market={m} onChange={setM} onAdd={() => addItem("profiles")} onEdit={setDraft} t={t} />
           </>
         )}
         {tab === "accessories" && (
           <>
-            <p className="max-w-3xl text-sm text-muted">{t("cat.acc.intro")}</p>
+            {intro("accessories", t("cat.acc.intro"))}
             <AccessoriesEditor market={m} onChange={setM} t={t} />
+            <CustomItems tab="accessories" market={m} onChange={setM} onAdd={() => addItem("accessories")} onEdit={setDraft} t={t} />
           </>
         )}
         {tab === "glass" && (
           <>
-            <p className="max-w-3xl text-sm text-muted">{t("cat.glass.intro")}</p>
+            {intro("glass", t("cat.glass.intro"))}
             <GlassEditor market={m} onChange={setM} t={t} />
+            <CustomItems tab="glass" market={m} onChange={setM} onAdd={() => addItem("glass")} onEdit={setDraft} t={t} />
           </>
         )}
         {tab === "colors" && (
