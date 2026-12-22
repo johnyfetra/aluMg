@@ -1,6 +1,6 @@
 "use client";
-import { ArrowLeft, Moon, Sun, FileText, Plus, Settings2 } from "lucide-react";
-import { useEffect } from "react";
+import { ArrowLeft, Moon, Sun, FileText, Plus, RotateCw, Settings2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { useI18n } from "@/lib/i18n";
 import { setTheme, useTheme } from "@/lib/theme";
@@ -9,7 +9,7 @@ import { go, href, useRoute } from "../lib/route";
 import { useQuotes, useSettings } from "../lib/store";
 import { refreshAccount, useAccount, useGuest } from "../lib/account";
 import { refreshLicence, seeNow } from "../lib/licence";
-import { appReady, checkUpdate } from "../lib/update";
+import { appReady, checkUpdate, installNow } from "../lib/update";
 import Editor from "./Editor";
 import Preview from "./Preview";
 import QuoteList, { blankQuote } from "./QuoteList";
@@ -30,6 +30,7 @@ export default function AppShell() {
   const gate = useQuoteGate();
   useTrialNotice();
   const theme = useTheme();
+  const [update, setUpdate] = useState<string | null>(null); // paquet téléchargé : proposer de redémarrer
   const id = params.get("id") ?? "";
   // nouvel écran : on repart du haut (la navigation par ancre garderait la position de l'écran précédent)
   // corps en bloc : les WebView récents font renvoyer une promesse à scrollTo, que React prendrait pour la fonction de nettoyage
@@ -45,7 +46,7 @@ export default function AppShell() {
   // et nouvelle version du contenu téléchargée en arrière-plan (lib/update.ts)
   useEffect(() => {
     appReady();
-    const check = () => void Promise.all([refreshAccount(), refreshLicence(), checkUpdate()]);
+    const check = () => void Promise.all([refreshAccount(), refreshLicence(), checkUpdate().then((u) => u && setUpdate(u))]);
     seeNow();
     check();
     window.addEventListener("online", check);
@@ -126,6 +127,17 @@ export default function AppShell() {
       {screen === "list" && <button type="button" onClick={() => go("nouveau")} aria-label={t("nav.new")} title={t("nav.new")} className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-40 grid size-14 place-items-center rounded-full bg-primary text-on-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_24px_-6px_rgb(0_0_0/0.45)] transition-transform active:scale-95 print:hidden">
         <Plus size={28} strokeWidth={2.5} aria-hidden />
       </button>}
+      {/* nouvelle version prête : redémarrer maintenant ou au prochain lancement ; jamais sur un devis ouvert, pour ne pas couper une saisie */}
+      {update && !needsQuote && (
+        <div role="status" className="liquid fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(24rem,calc(100%-1.5rem))] items-center gap-2 rounded-2xl p-2 pl-3 print:hidden">
+          <p className="min-w-0 flex-1 text-xs">{t("app.upd.ready")}</p>
+          <button type="button" className="btn-secondary !min-h-9 !px-3 text-xs" onClick={() => setUpdate(null)}>{t("app.update.later")}</button>
+          <button type="button" className="btn-primary !min-h-9 !px-3 text-xs" onClick={() => installNow(update)}>
+            <RotateCw size={14} aria-hidden />
+            {t("app.upd.restartShort")}
+          </button>
+        </div>
+      )}
       {!needsQuote && <nav aria-label={t("nav.main")} className="liquid fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto grid w-[min(20rem,calc(100%-1.5rem))] grid-cols-2 gap-1 rounded-full p-1 print:hidden">
         {tabs.map(({ to, label, Icon, on }) => (
           <a key={to} href={href(to)} aria-current={on ? "page" : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-colors ${on ? "bg-primary/15 text-primary" : "text-muted"}`}>

@@ -4,7 +4,7 @@ import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { call, WEB_HOME } from "./account";
 
 // Mise à jour à chaud : l'app lit /downloads/appli/latest.json sur le site (écrit par publish-update.sh), télécharge le zip et le vérifie (SHA-256).
-// Automatique (réglage par défaut) : dès qu'il y a du réseau, téléchargée en arrière-plan puis installée au prochain lancement, jamais en pleine saisie.
+// Automatique (réglage par défaut) : dès qu'il y a du réseau, téléchargée en arrière-plan ; l'app propose alors de redémarrer, sinon elle s'installe au prochain lancement.
 // Manuelle : Réglages > Application > « Vérifier les mises à jour », puis « Redémarrer pour installer ».
 // Un paquet qui ne démarre pas (notifyAppReady non appelé) est annulé par le plugin. Les devis (localStorage) restent.
 export const BUNDLE = process.env.NEXT_PUBLIC_BUNDLE ?? "dev";
@@ -55,14 +55,15 @@ async function find(): Promise<Found> {
   return { kind: "ready", id: b.id, version: b.version };
 }
 
-// Recherche automatique (ouverture, retour du réseau) : rien si l'utilisateur l'a désactivée.
-export async function checkUpdate() {
-  if (!autoUpdateOn()) return;
+// Recherche automatique (ouverture, retour du réseau) : rien si l'utilisateur l'a désactivée. Rend l'id du paquet prêt, pour proposer de redémarrer.
+export async function checkUpdate(): Promise<string | null> {
+  if (!autoUpdateOn()) return null;
   const f = await findUpdate().catch(() => null);
-  if (f?.kind !== "ready") return;
+  if (f?.kind !== "ready") return null;
   await CapacitorUpdater.next({ id: f.id });
   // seulement au prochain lancement : pas de rechargement au retour de WhatsApp ou de l'impression
   await CapacitorUpdater.setMultiDelay({ delayConditions: [{ kind: "kill" }] });
+  return f.id;
 }
 
 // Installe tout de suite : l'app redémarre sur la nouvelle version (l'écran en cours est gardé, keepUrlPathAfterReload).
