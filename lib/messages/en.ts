@@ -228,6 +228,7 @@ export const en: Messages = {
   "editor.width": "Width (mm)",
   "editor.height": "Height (mm)",
   "editor.qty": "Quantity",
+  "editor.battement": "Central astragal between leaves",
   "editor.qtyHint": "How many identical units? Raise the quantity instead of duplicating.",
   "editor.twins": "Items {n} are identical: count them as one item with a quantity.",
   "editor.twinsMerge": "Merge (quantity {q})",

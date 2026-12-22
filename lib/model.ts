@@ -298,6 +298,7 @@ export const lineSchema = z.object({
   qty: z.number().int().min(1).max(999),
   room: text(60).optional(), // où l'ouvrage se pose (« Chambre 1, façade sud »)
   note: text(300).optional(), // remarque libre sur l'ouvrage (visible du client)
+  battement: z.boolean().optional(), // battement central entre deux vantaux battants : posé seulement si le menuisier le choisit
   splitAt: z.number().min(0.25).max(0.75).optional(), // position du séparateur (traverse) en fraction de la hauteur du vantail depuis le haut ; absent : milieu (traverse) ou 60 % (demi-vitrée)
   series: z.string().trim().max(24).optional(), // série du profilé chez le fournisseur (K56, T55 Max…) : les clients demandent « prix m² K56 », elle figure sur le devis
   ref: z.string().max(64).optional(), // même ouvrage demandé à plusieurs menuisiers : posé par le serveur à la demande, il relie les devis d'une même demande

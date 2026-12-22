@@ -228,6 +228,7 @@ export const fr = {
   "editor.width": "Largeur (mm)",
   "editor.height": "Hauteur (mm)",
   "editor.qty": "Quantité",
+  "editor.battement": "Battement central entre les vantaux",
   "editor.qtyHint": "Combien d'ouvrages identiques ? Augmentez la quantité au lieu de dupliquer.",
   "editor.twins": "Ouvrages {n} identiques : comptez-les en un seul ouvrage avec la quantité.",
   "editor.twinsMerge": "Regrouper (quantité {q})",

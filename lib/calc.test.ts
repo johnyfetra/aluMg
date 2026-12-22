@@ -71,8 +71,9 @@ describe("cutList", () => {
     expect(l3.glass[0].qty).toBe(3);
     expect(cutList({ ...base, leaves: 4, width: 3000 }).pieces).toContainEqual({ profile: "pf.sash", element: "el.sashV", len: 950, qty: 8 });
   });
-  it("ouvrant 2 vantaux ajoute un battement central", () => {
-    const { pieces } = cutList({ ...base, opening: "ouvrant", leaves: 2 });
+  it("ouvrant 2 vantaux : battement central seulement si le menuisier le choisit", () => {
+    expect(cutList({ ...base, opening: "ouvrant", leaves: 2 }).pieces.some((p) => p.element === "el.battement")).toBe(false);
+    const { pieces } = cutList({ ...base, opening: "ouvrant", leaves: 2, battement: true });
     expect(pieces).toContainEqual({ profile: "pf.battement", element: "el.battement", len: 970, qty: 1 });
   });
   it("porte pleine : panneaux, pas de verre ; semi-pleine : les deux", () => {
@@ -98,7 +99,7 @@ describe("nouvelles catégories et nombre de vantaux libre", () => {
     expect(c.pieces.find((p) => p.element === "el.sashH")?.qty).toBe(12);
   });
   it("ouvrant à 4 vantaux : 2 battements ; naco : lames de verre", () => {
-    expect(cutList({ ...base, opening: "ouvrant", leaves: 4, width: 2400 }).pieces.find((p) => p.element === "el.battement")?.qty).toBe(2);
+    expect(cutList({ ...base, opening: "ouvrant", leaves: 4, width: 2400, battement: true }).pieces.find((p) => p.element === "el.battement")?.qty).toBe(2);
     expect(cutList({ ...base, opening: "jalousie", leaves: 1 }).pieces.some((p) => p.profile === "pf.louvre")).toBe(true);
   });
   it("garde-corps : un poteau tous les 1,2 m, barreaux ou verre selon le type", () => {

@@ -230,6 +230,7 @@ export const mg: Messages = {
   "editor.width": "Sakany (mm)",
   "editor.height": "Haavony (mm)",
   "editor.qty": "Isa",
+  "editor.battement": "Battement eo afovoan'ny ravina",
   "editor.qtyHint": "Firy ny asa mitovy? Ampitomboy ny isa fa aza averina.",
   "editor.twins": "Mitovy ny asa {n} : ataovy asa iray miaraka amin'ny isa.",
   "editor.twinsMerge": "Atambatra (isa {q})",

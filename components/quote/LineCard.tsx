@@ -198,6 +198,9 @@ export function LineCard({
             </div>
           ) : null}
 
+          {!clientMode && openable && l.opening !== "coulissant" && l.opening !== "jalousie" && l.leaves >= 2 && (
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-[var(--primary)]" checked={!!l.battement} onChange={(e) => onChange({ battement: e.target.checked || undefined })} />{t("editor.battement")}</label>
+          )}
           {hasLeafConfig(l) && <LeafConfig l={l} t={t} onChange={onChange} id={l.id} />}
         </Panel>
   );

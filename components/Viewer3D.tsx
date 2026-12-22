@@ -18,7 +18,7 @@ import { rnd, type Room, roomDepth, type Stage, Surroundings } from "./Stage3D";
 
 export type { Stage };
 
-export type Viewable = Pick<Line, "category" | "opening" | "leaves" | "direction" | "leafCfg" | "shutter" | "control" | "guard" | "infill" | "finish" | "glassType" | "thickness" | "pattern" | "range" | "extras" | "width" | "height" | "splitAt">;
+export type Viewable = Pick<Line, "category" | "opening" | "leaves" | "direction" | "leafCfg" | "shutter" | "control" | "guard" | "infill" | "finish" | "glassType" | "thickness" | "pattern" | "range" | "extras" | "width" | "height" | "splitAt" | "battement">;
 
 // ---------- Matériaux ----------
 const GLASS: Record<string, { color: string; opacity: number; rough: number; metal: number }> = {
@@ -570,7 +570,7 @@ function Casement({ v, W, H, t, amounts, mode, bind }: { v: Viewable; W: number;
           );
         return <CasementLeaf key={i} hingeLeft={hingeLeft} mark={marks[i]} px={cx} lv={lv - 0.004} h={h - 0.004} v={v} mode={mode} amount={amounts[i] ?? 0} onToggle={bind(i, v.opening === "soufflet" ? "y" : "x", v.opening === "soufflet" ? 1 : hingeLeft ? -1 : 1)} />;
       })}
-      {n >= 2 && Array.from({ length: Math.floor(n / 2) }, (_, k) => <Bar key={k} element="el.battement" size={[0.03, h, 0.026]} position={[-w / 2 + (2 * k + 1) * lv, 0, -0.018]} />)}
+      {n >= 2 && v.battement && Array.from({ length: Math.floor(n / 2) }, (_, k) => <Bar key={k} element="el.battement" size={[0.03, h, 0.026]} position={[-w / 2 + (2 * k + 1) * lv, 0, -0.018]} />)}
     </group>
   );
 }

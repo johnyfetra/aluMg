@@ -6,7 +6,7 @@ type Label = keyof Messages;
 // Une coupe : quel profilé (section achetée en barres) sert à quel élément de l'ouvrage.
 export type Piece = { profile: Label; element: Label; len: number; qty: number; line?: number; range?: Line["range"]; finish?: Line["finish"] };
 export type Pane = { w: number; h: number; qty: number };
-export type Dims = Pick<Line, "category" | "opening" | "leaves" | "shutter" | "guard" | "infill" | "width" | "height"> & Partial<Pick<Line, "box" | "slat">>;
+export type Dims = Pick<Line, "category" | "opening" | "leaves" | "shutter" | "guard" | "infill" | "width" | "height"> & Partial<Pick<Line, "box" | "slat" | "battement">>;
 
 // Naco : des lames de verre de 100 mm empilées entre deux montants ; leur nombre découle de la hauteur (40 mm de jeu en haut et en bas), jamais saisi.
 export const NACO_BLADE = 100;
@@ -95,7 +95,7 @@ export function cutList(l: Dims) {
   const hv = slide ? H - 50 : H - 30;
   const drop = slide ? 70 : 100; // déduction vitrage/panneau
   pieces.push(P("pf.sash", "el.sashH", lv, 2 * n), P("pf.sash", "el.sashV", hv, 2 * n));
-  if (!slide && n >= 2) pieces.push(P("pf.battement", "el.battement", hv, Math.floor(n / 2)));
+  if (!slide && n >= 2 && l.battement) pieces.push(P("pf.battement", "el.battement", hv, Math.floor(n / 2)));
 
   const w = lv - drop;
   const h = hv - drop;
