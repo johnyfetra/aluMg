@@ -102,7 +102,13 @@ describe("réglages et devis", () => {
     }
     expect((await a.call("PUT", "/api/settings", { ...st, company: "Alu Mada", barLength: 5800, kerf: 4 })).status).toBe(200);
     expect((await a.call("GET", "/api/settings")).body.company).toBe("Alu Mada");
-    expect((await b.call("GET", "/api/settings")).body.company).toBe("");
+    expect((await b.call("GET", "/api/settings")).body.company).toBe("B"); // le nom saisi à l'inscription devient l'entête des devis
+    // articles ajoutés au catalogue fournisseur : gardés à la relecture, unité inconnue refusée
+    const items = [{ id: "i1", tab: "glass", name: "Verre imprimé", unit: "m2", price: 80000 }];
+    const cur = (await a.call("GET", "/api/settings")).body;
+    expect((await a.call("PUT", "/api/settings", { ...cur, market: { ...cur.market, items: [{ ...items[0], unit: "kg" }] } })).status).toBe(400);
+    expect((await a.call("PUT", "/api/settings", { ...cur, market: { ...cur.market, items } })).status).toBe(200);
+    expect((await a.call("GET", "/api/settings")).body.market.items).toEqual(items);
 
     expect((await a.call("POST", "/api/quotes", quote(1, { lines: [{ ...line, width: 100 }] }))).status).toBe(400);
     expect((await a.call("POST", "/api/quotes", quote(1, { lines: [{ ...line, glassType: "inconnu" }] }))).status).toBe(400);
