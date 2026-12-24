@@ -2335,6 +2335,7 @@ export const en: Messages = {
   "app.menu.open": "Open the menu",
   "app.menu.title": "Menu",
   "app.menu.guest": "No account",
+  "app.menu.help": "Other ways to contact us",
   "app.menu.profile": "Company profile",
   "app.menu.config": "Settings",
   "app.tab.company": "Company",
