@@ -6,6 +6,7 @@ import { useToast } from "@/components/Toast";
 import { LineCard } from "@/components/quote/LineCard";
 import TwinsNotice from "@/components/quote/TwinsNotice";
 import { Field } from "@/components/ui";
+import { isPhone } from "@/lib/phone";
 import { fmt, meters } from "@/lib/calc";
 import { marginBasis, quoteMargin } from "@/lib/costing";
 import { useI18n } from "@/lib/i18n";
@@ -81,8 +82,8 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
       <Field htmlFor="cn" label={t("editor.clientName")} required>
         <input id="cn" className="input" autoComplete="name" required maxLength={120} value={q.client.name} onChange={(e) => setClient({ name: e.target.value })} />
       </Field>
-      <Field htmlFor="cp" label={t("editor.clientPhone")}>
-        <input id="cp" className="input" type="tel" maxLength={40} value={q.client.phone} onChange={(e) => setClient({ phone: e.target.value })} />
+      <Field htmlFor="cp" label={t("editor.clientPhone")} error={q.client.phone.trim() !== "" && !isPhone(q.client.phone) ? t("auth.err.phone") : undefined}>
+        <input id="cp" className="input" type="tel" inputMode="tel" maxLength={40} placeholder="034 00 000 00" aria-invalid={q.client.phone.trim() !== "" && !isPhone(q.client.phone) || undefined} aria-describedby={q.client.phone.trim() !== "" && !isPhone(q.client.phone) ? "cp-error" : undefined} value={q.client.phone} onChange={(e) => setClient({ phone: e.target.value })} />
       </Field>
       <Field htmlFor="ca" label={t("editor.clientAddress")}>
         <input id="ca" className="input" autoComplete="street-address" maxLength={200} value={q.client.address} onChange={(e) => setClient({ address: e.target.value })} />

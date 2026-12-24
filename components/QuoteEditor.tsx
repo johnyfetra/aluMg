@@ -14,6 +14,7 @@ import ClientMessage from "./quote/ClientMessage";
 import ServicesEditor from "./ServicesEditor";
 import LinesTable from "./LinesTable";
 import { Avatar, Field } from "./ui";
+import { isPhone } from "@/lib/phone";
 import { marginBasis, productionDays, quoteMargin } from "@/lib/costing";
 import { initSim, simulate } from "@/lib/procure";
 import { useContacts } from "@/lib/client";
@@ -403,8 +404,8 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
                   <Field required htmlFor="cn" label={t("editor.clientName")}>
                     <input id="cn" className="input" autoComplete="name" maxLength={120} value={q.client.name} onChange={(e) => setClient({ name: e.target.value })} />
                   </Field>
-                  <Field htmlFor="cp" label={t("editor.clientPhone")}>
-                    <input id="cp" className="input" type="tel" autoComplete="tel" maxLength={40} value={q.client.phone} onChange={(e) => setClient({ phone: e.target.value })} />
+                  <Field htmlFor="cp" label={t("editor.clientPhone")} error={q.client.phone.trim() !== "" && !isPhone(q.client.phone) ? t("auth.err.phone") : undefined}>
+                    <input id="cp" className="input" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="034 00 000 00" aria-invalid={q.client.phone.trim() !== "" && !isPhone(q.client.phone) || undefined} aria-describedby={q.client.phone.trim() !== "" && !isPhone(q.client.phone) ? "cp-error" : undefined} value={q.client.phone} onChange={(e) => setClient({ phone: e.target.value })} />
                   </Field>
                   <Field htmlFor="ce" label={t("editor.clientEmail")}>
                     <input id="ce" className="input" type="email" autoComplete="email" maxLength={160} title={t("editor.clientEmailHint")} placeholder={q.clientId ? "" : "client@exemple.mg"} value={q.client.email ?? ""} disabled={!!q.clientId} onChange={(e) => setClient({ email: e.target.value })} />

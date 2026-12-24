@@ -7,6 +7,7 @@ import { mutate } from "swr";
 import ChatButton from "@/components/ChatButton";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Avatar, Field } from "@/components/ui";
+import { isPhone } from "@/lib/phone";
 import { ApiError, request, useContacts, useProfile } from "@/lib/client";
 import type { ContactView } from "@/lib/contacts";
 import { useToast } from "@/components/Toast";
@@ -52,6 +53,7 @@ export default function ClientsPage() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (draft.phone.trim() && !isPhone(draft.phone)) return; // message sous le champ
     try {
       await (editing === "new" ? request("POST", "/api/contacts", draft) : request("PUT", `/api/contacts/${editing}`, draft));
       await mutate("/api/contacts");
@@ -74,8 +76,8 @@ export default function ClientsPage() {
         <Field required htmlFor="ct-n" label={t("ct.name")}>
           <input id="ct-n" className="input" required maxLength={120} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
         </Field>
-        <Field htmlFor="ct-p" label={t("ct.phone")}>
-          <input id="ct-p" className="input" type="tel" maxLength={40} value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
+        <Field htmlFor="ct-p" label={t("ct.phone")} error={draft.phone.trim() !== "" && !isPhone(draft.phone) ? t("auth.err.phone") : undefined}>
+          <input id="ct-p" className="input" type="tel" inputMode="tel" maxLength={40} placeholder="034 00 000 00" aria-invalid={draft.phone.trim() !== "" && !isPhone(draft.phone) || undefined} aria-describedby={draft.phone.trim() !== "" && !isPhone(draft.phone) ? "ct-p-error" : undefined} value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
         </Field>
         <Field htmlFor="ct-e" label={t("ct.email")}>
           <input id="ct-e" className="input" type="email" maxLength={160} value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />

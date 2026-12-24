@@ -1,13 +1,13 @@
 import { and, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "./db";
-import { maskEmail, maskPhone, normalizePhone } from "./phone";
+import { isPhone, maskEmail, maskPhone, normalizePhone } from "./phone";
 import { phoneOwner } from "./phones";
 
 // Carnet de clients : toujours borné au menuisier (userId). Le compte client est retrouvé par l'e-mail, jamais choisi par l'appelant.
 export const contactSchema = z.object({
   name: z.string().trim().min(1).max(120),
-  phone: z.string().trim().max(40).default(""),
+  phone: z.string().trim().max(40).refine((s) => !s || isPhone(s), "invalid_phone").default(""),
   email: z.union([z.literal(""), z.email().max(160)]).default(""),
   note: z.string().trim().max(500).default(""),
   discount: z.number().int().min(0).max(100).default(0), // remise habituelle en %

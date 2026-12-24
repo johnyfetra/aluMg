@@ -62,14 +62,14 @@ describe("vérification par SMS, appel ou e-mail", () => {
 
   for (const channel of ["sms", "call", "email"] as const) {
     it(`${channel} : envoi puis confirmation → compte vérifié`, async () => {
-      const id = (await repo.createUser(`${channel}@ex.mg`, `V ${channel}`, "h", "client", `035 00 000 0${["sms", "call", "email"].indexOf(channel)}`))!;
+      const id = (await repo.createUser(`${channel}@ex.mg`, `V ${channel}`, "h", "client", `038 00 000 0${["sms", "call", "email"].indexOf(channel)}`))!;
       setSenderForTests(fake());
       expect((await repo.findUserById(id))!.phoneVerifiedAt).toBeNull();
       const r = await v.sendCode(id, channel);
       expect(r.ok).toBe(true);
       expect(sent).toHaveLength(1);
       expect(sent[0].channel).toBe(channel);
-      expect(sent[0].to).toBe(channel === "email" ? `${channel}@ex.mg` : "+261350000000".slice(0, -1) + ["sms", "call", "email"].indexOf(channel));
+      expect(sent[0].to).toBe(channel === "email" ? `${channel}@ex.mg` : "+261380000000".slice(0, -1) + ["sms", "call", "email"].indexOf(channel));
       expect(sent[0].code).toMatch(/^\d{6}$/);
       expect(await v.confirmCode(id, sent[0].code)).toEqual({ ok: true, channel });
       const u = (await repo.findUserById(id))!;
@@ -99,7 +99,7 @@ describe("vérification par SMS, appel ou e-mail", () => {
 });
 
 describe("garde-fous", () => {
-  const fresh = async (n: number) => (await repo.createUser("", `G${n}`, "h", "client", `036 00 000 0${n}`))!;
+  const fresh = async (n: number) => (await repo.createUser("", `G${n}`, "h", "client", `039 00 000 0${n}`))!;
 
   it("code faux : décompte des essais puis verrouillage, même avec le bon code ensuite", async () => {
     const id = await fresh(1);

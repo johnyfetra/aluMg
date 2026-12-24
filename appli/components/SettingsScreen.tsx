@@ -6,6 +6,7 @@ import FileDrop from "@/components/FileDrop";
 import SignaturePad from "@/components/SignaturePad";
 import { useToast } from "@/components/Toast";
 import { Choice, Field } from "@/components/ui";
+import { isPhone } from "@/lib/phone";
 import { tariffLabel } from "@/lib/describe";
 import { type Locale, useI18n } from "@/lib/i18n";
 import { fileToDataUrl } from "@/lib/image";
@@ -40,9 +41,10 @@ export default function SettingsScreen({ settings, initialTab, profile }: { sett
   }, [s]); // eslint-disable-line react-hooks/exhaustive-deps -- enregistre à chaque changement
   const set = (patch: Partial<Settings>) => setS((cur) => ({ ...cur, ...patch }));
 
+  const bad = (key: string) => key === "phone" && !!s.phone?.trim() && !isPhone(s.phone); // numéro de l'entête : signalé sous le champ
   const text = (id: string, key: "company" | "address" | "phone" | "email" | "nif" | "stat" | "signer" | "paymentInfo" | "signSupplierLabel" | "signClientLabel", label: string, type = "text", placeholder?: string) => (
-    <Field htmlFor={id} label={label}>
-      <input id={id} type={type} className="input" placeholder={placeholder} value={s[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
+    <Field htmlFor={id} label={label} error={bad(key) ? t("auth.err.phone") : undefined}>
+      <input id={id} type={type} inputMode={type === "tel" ? "tel" : undefined} className="input" placeholder={placeholder ?? (type === "tel" ? "034 00 000 00" : undefined)} aria-invalid={bad(key) || undefined} aria-describedby={bad(key) ? `${id}-error` : undefined} value={s[key] ?? ""} onChange={(e) => set({ [key]: e.target.value })} />
     </Field>
   );
   const numeric = (id: string, key: "tva" | "deposit" | "validityDays" | "minArea" | "kerf" | "minMarginPct", label: string) => (

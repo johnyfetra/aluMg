@@ -6,13 +6,23 @@ export const DEFAULT_COUNTRY = "261";
 export const PHONE = /^\+?[0-9][0-9 ().-]{5,22}$/;
 export const isPhone = (raw: string) => PHONE.test(raw.trim()) && normalizePhone(raw) !== null;
 
+// Madagascar : 9 chiffres après +261, commençant par un préfixe attribué (mobiles 32, 33, 34, 37, 38, 39 ; fixe 20).
+export const MG_PREFIXES = ["20", "32", "33", "34", "37", "38", "39"];
+const mg = (national: string) => (national.length === 9 && MG_PREFIXES.includes(national.slice(0, 2)) ? `+${DEFAULT_COUNTRY}${national}` : null);
+
 export function normalizePhone(raw: string): string | null {
   const s = raw.trim();
   const digits = s.replace(/\D/g, "");
   if (!digits) return null;
-  const n = s.replace(/[^\d+]/g, "").startsWith("+") ? `+${digits}` : digits.startsWith("00") ? `+${digits.slice(2)}` : digits.startsWith("0") ? `+${DEFAULT_COUNTRY}${digits.slice(1)}` : `+${digits}`;
-  // E.164 : 8 à 15 chiffres au total
-  return /^\+\d{8,15}$/.test(n) ? n : null;
+  const intl = s.replace(/[^\d+]/g, "").startsWith("+") ? digits : digits.startsWith("00") ? digits.slice(2) : null;
+  if (intl !== null) {
+    if (!intl.startsWith(DEFAULT_COUNTRY)) return /^\d{8,15}$/.test(intl) ? `+${intl}` : null; // autre pays : E.164, 8 à 15 chiffres
+    const national = intl.slice(DEFAULT_COUNTRY.length);
+    return mg(national.length === 10 && national.startsWith("0") ? national.slice(1) : national); // « +261 (0)34 … » : le 0 national en trop est retiré
+  }
+  if (digits.startsWith(DEFAULT_COUNTRY) && digits.length === 12) return mg(digits.slice(3)); // 261 34 … sans le +
+  if (digits.startsWith("0")) return mg(digits.slice(1)); // 034 …
+  return mg(digits); // 34 … sans le 0 ; sans indicatif, un numéro étranger est ambigu : refusé
 }
 
 // « +261 34 •• ••• 44 » : pour dire à l'utilisateur où le code part, sans exposer le numéro entier.
