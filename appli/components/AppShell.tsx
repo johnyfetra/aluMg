@@ -19,6 +19,7 @@ import SettingsScreen from "./SettingsScreen";
 import WorkPicker, { lineOf } from "@/components/quote/WorkPicker";
 import WorkshopScreen from "./WorkshopScreen";
 import Login from "./Login";
+import AppMenu from "./AppMenu";
 import { PlanChip, useQuoteGate, useTrialNotice } from "./Plan";
 
 // Cadre de l'application : barre du haut, écran courant, barre d'onglets en bas (pouce).
@@ -92,8 +93,8 @@ export default function AppShell() {
   const quote = quotes.find((q) => q.id === id);
   const needsQuote = screen === "devis" || screen === "atelier" || screen === "apercu";
   const tabs = [
-    { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen !== "reglages" },
-    { to: "reglages", label: t("nav.settings"), Icon: Settings2, on: screen === "reglages" },
+    { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen !== "reglages" && screen !== "profil" },
+    { to: "reglages", label: t("app.menu.config"), Icon: Settings2, on: screen === "reglages" },
   ] as const;
 
   return (
@@ -112,6 +113,7 @@ export default function AppShell() {
         <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={t("theme.toggle")} title={t("theme.toggle")} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2/70">
           {theme === "dark" ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
         </button>
+        <AppMenu />
         </div>
       </header>
       {/* écrans d'un devis (édition, atelier, aperçu) : pas de barre d'onglets, l'éditeur a sa propre barre d'actions en bas */}
@@ -140,7 +142,9 @@ export default function AppShell() {
         ) : screen === "connexion" ? (
           <Login settings={settings} />
         ) : screen === "reglages" ? (
-          <SettingsScreen settings={settings} initialTab={params.get("tab")} />
+          <SettingsScreen key="reglages" settings={settings} initialTab={params.get("tab")} />
+        ) : screen === "profil" ? (
+          <SettingsScreen key="profil" settings={settings} profile />
         ) : (
           <QuoteList quotes={quotes} canCreate={gate} />
         )}

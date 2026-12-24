@@ -79,7 +79,7 @@ export default function Preview({ quote, settings }: { quote: Quote; settings: S
         </button>
         <p className="text-xs text-muted">{t("app.sync.hint")}</p>
       </div>
-      <a href={href("reglages", { tab: "company" })} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+      <a href={href("profil")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
         <PenLine size={15} aria-hidden />
         {t("app.editHeader")}
       </a>
