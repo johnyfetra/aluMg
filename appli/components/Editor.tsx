@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ServicesEditor from "@/components/ServicesEditor";
 import { useToast } from "@/components/Toast";
 import { LineCard } from "@/components/quote/LineCard";
+import TwinsNotice from "@/components/quote/TwinsNotice";
 import { Field } from "@/components/ui";
 import { fmt, meters } from "@/lib/calc";
 import { marginBasis, quoteMargin } from "@/lib/costing";
@@ -143,6 +144,15 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
         <h2 id="h-lines" className="text-lg font-semibold">
           {t("editor.lines")} <span className="text-sm font-normal text-muted">({q.lines.length})</span>
         </h2>
+        <TwinsNotice
+          t={t}
+          lines={q.lines}
+          onLines={(lines) => setQ((c) => ({ ...c, lines }))}
+          onEdit={(id) => {
+            setOpenIds((o) => new Set(o).add(id));
+            requestAnimationFrame(() => document.getElementById(`line-${id}`)?.scrollIntoView({ block: "start" }));
+          }}
+        />
         {q.lines.map((l, i) => (
           <LineCard
             key={l.id}
