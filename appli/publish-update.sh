@@ -7,6 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 MIN_NATIVE="1.12"
 export NEXT_PUBLIC_BUNDLE="${NEXT_PUBLIC_BUNDLE:-$(date -u +%Y%m%d%H%M%S)}"
+# fichiers du site dont l'app a besoin (décor de la vue 3D) : l'export ne sert que appli/public
+rm -rf public && mkdir -p public && cp -R ../public/3d public/
 (cd .. && ./node_modules/.bin/next build appli)
 dest=../public/downloads/appli
 mkdir -p "$dest"

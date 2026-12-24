@@ -1,9 +1,11 @@
 "use client";
+import { LogOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccessoriesEditor, GlassEditor, ProfilesEditor } from "@/components/Catalog";
 import DocStyleEditor from "@/components/DocStyleEditor";
 import FileDrop from "@/components/FileDrop";
 import SignaturePad from "@/components/SignaturePad";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { Choice, Field } from "@/components/ui";
 import { tariffLabel } from "@/lib/describe";
@@ -29,6 +31,7 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
   const toast = useToast();
   const { save } = useSettings();
   const saved = useAccount();
+  const ask = useConfirm();
   const [s, setS] = useState(settings);
   const [tab, setTab] = useState<Tab>(TABS.find((x) => x === initialTab) ?? "company");
   const first = useRef(true);
@@ -70,6 +73,28 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold">{t("nav.settings")}</h1>
+      {/* compte en tête, sur tous les onglets : la déconnexion se trouve sans chercher */}
+      {saved ? (
+        <section className="card flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-sm font-medium">{t("app.account.connected").replace("{name}", saved.account.name)}</p>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={async () => {
+              if (await ask({ message: t("app.account.logoutConfirm"), confirmLabel: t("app.account.logout"), tone: "danger" })) logout();
+            }}
+          >
+            <LogOut size={16} aria-hidden />
+            {t("app.account.logout")}
+          </button>
+        </section>
+      ) : (
+        // connexion facultative : elle sert à l'abonnement
+        <section className="card flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-muted">{t("app.account.none")}</p>
+          <a href={href("connexion")} className="btn-secondary">{t("app.login.submit")}</a>
+        </section>
+      )}
       <div role="tablist" className="flex flex-wrap gap-1.5">
         {TABS.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold ${tab === k ? "bg-primary text-on-primary" : "border border-line text-muted"}`}>
@@ -208,19 +233,6 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
           <Choice name="lang" legend={t("app.language")} value={APP_LOCALES.includes(locale) ? locale : "fr"} options={APP_LOCALES.map((l) => ({ value: l, label: l === "fr" ? "Français" : "English" }))} onChange={setLocale} />
           <Choice name="theme" legend={t("theme.toggle")} value={theme} options={[{ value: "light", label: t("theme.light") }, { value: "dark", label: t("theme.dark") }]} onChange={setTheme} />
           <p className="text-sm text-muted">{t("app.local")}</p>
-          {saved ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm font-medium">{t("app.account.connected").replace("{name}", saved.account.name)}</p>
-              {/* les devis restent dans le téléphone */}
-              <button type="button" className="btn-secondary" onClick={logout}>{t("app.account.logout")}</button>
-            </div>
-          ) : (
-            // connexion facultative : elle sert à l'abonnement
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted">{t("app.account.none")}</p>
-              <a href={href("connexion")} className="btn-secondary">{t("app.login.submit")}</a>
-            </div>
-          )}
           <Community />
         </section>
       )}

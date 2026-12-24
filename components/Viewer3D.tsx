@@ -1,7 +1,7 @@
 "use client";
 import { ContactShadows, Line as DLine, OrbitControls, RoundedBox, useTexture } from "@react-three/drei";
 import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { createContext, type ReactNode, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronDown, LocateFixed, Maximize2, Minimize2, Minus, Plus } from "lucide-react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -14,7 +14,7 @@ import { useI18n } from "@/lib/i18n";
 import { FINISHES, type FinishId, HIDDEN_OPENINGS, type Line, OPENINGS_BY_CATEGORY, leafMarks, leafMotion, splitOf, standardSizes } from "@/lib/model";
 import { cap } from "./quote/line";
 import { FinishSwatch } from "./Swatch";
-import { rnd, type Room, roomDepth, type Stage, Surroundings } from "./Stage3D";
+import { Optional, rnd, type Room, roomDepth, type Stage, Surroundings } from "./Stage3D";
 
 export type { Stage };
 
@@ -1280,7 +1280,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
         )}
         <Canvas shadows={qs.shadows ? "percentage" : false} scene={stage ? { environmentIntensity: 0.85 } : undefined} dpr={bare ? 1 : qs.dpr} frameloop="demand" camera={{ position: cam, fov: 32, near: 0.01, far: 80 }} aria-label={t("viewer.aria")} role="img" gl={{ antialias: true, preserveDrawingBuffer: bare, toneMapping: THREE.NeutralToneMapping }}>
           <SceneCtx.Provider value={ctx}>
-            {stage ? <Suspense fallback={<OutdoorEnv />}><PhotoEnv /></Suspense> : <Env />}
+            {stage ? <Optional fallback={<OutdoorEnv />}><PhotoEnv /></Optional> : <Env />}
             {/* lumière du ciel en haut, rebond du sol en bas : plus naturel qu'une ambiance uniforme */}
             {stage ? <hemisphereLight args={[stage.sky, stage.ground, 0.45]} /> : <ambientLight intensity={0.35} />}
             {/* cadre d'ombre ajusté à l'ouvrage : ombres nettes de près (recréée quand la taille change, la caméra d'ombre ne suit pas ses props) */}

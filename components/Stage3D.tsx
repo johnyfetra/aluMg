@@ -1,7 +1,18 @@
 "use client";
 import { RoundedBox, useTexture } from "@react-three/drei";
-import { Suspense, useEffect, useMemo } from "react";
+import { Component, type ReactNode, Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
+
+// Décor photo facultatif : chargé en arrière-plan ; une image introuvable (hors ligne, fichier absent) le retire au lieu de faire tomber la page.
+export class Optional extends Component<{ children: ReactNode; fallback?: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (this.props.fallback ?? null) : <Suspense fallback={this.props.fallback ?? null}>{this.props.children}</Suspense>;
+  }
+}
 
 // Décor de la vue 3D : façade en crépi, terrasse en travertin qui descend en gradins vers un jardin de bord de mer (photo en fond),
 // et pièce intérieure (salon en photo, cuisine, douche) pour regarder l'ouvrage depuis dedans. Textures canvas générées en local ; photos dans public/3d.
@@ -360,7 +371,7 @@ function Interior({ kind, W, H, sill, depth }: { kind: Room; W: number; H: numbe
           <Box s={[0.26, 0.04, 0.2]} p={[0.12, 0.455, zb + 1.8]} c="#5a6b73" r={0.8} />
           {/* tableau encadré au-dessus du canapé : une photo de bord de mer */}
           <Box s={[1.5, 0.9, 0.03]} p={[0, 1.6, zb + 0.016]} c="#1e1f22" r={0.5} />
-          <Suspense fallback={null}><Photo url="/3d/plage.webp" size={[1.42, 0.8]} position={[0, 1.6, zb + 0.034]} lit /></Suspense>
+          <Optional><Photo url="/3d/plage.webp" size={[1.42, 0.8]} position={[0, 1.6, zb + 0.034]} lit /></Optional>
           {/* lampadaire, plante près de la fenêtre, suspension */}
           <Cyl r={0.15} h={0.02} p={[-1.75, 0.01, zb + 0.45]} c="#1e1f22" m={0.6} />
           <Cyl r={0.012} h={1.5} p={[-1.75, 0.76, zb + 0.45]} c="#1e1f22" m={0.6} />
@@ -467,7 +478,7 @@ export function Surroundings({ W, H, stage, room, texture = 512, depth = RD0 }: 
         <planeGeometry args={[80, BEACH - TERRACE - 3 * TREAD]} />
         <meshStandardMaterial map={grass ?? undefined} color={grass ? "#ffffff" : stage.ground} roughness={1} />
       </mesh>
-      <Suspense fallback={null}><Photo url="/3d/plage.webp" size={[44, 44 / 1.78]} position={[0, 2.2, BEACH]} /></Suspense>
+      <Optional><Photo url="/3d/plage.webp" size={[44, 44 / 1.78]} position={[0, 2.2, BEACH]} /></Optional>
       <fog attach="fog" args={[stage.sky, 18, 60]} />
       <color attach="background" args={[stage.sky]} />
     </group>
