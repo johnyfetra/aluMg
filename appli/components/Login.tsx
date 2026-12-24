@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/Logo";
 import { Field } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
-import type { Settings } from "@/lib/model";
-import { fillCompany, login, signupUrl, tryWithoutAccount, useGuest } from "../lib/account";
+import { login, signupUrl, tryWithoutAccount, useGuest } from "../lib/account";
 import { go, useRoute } from "../lib/route";
-import { useSettings } from "../lib/store";
+import { fillFromAccount } from "../lib/store";
 import { SUPPORT_PHONE_DISPLAY, supportUrl } from "@/lib/support";
 
 const ERRORS = ["invalid_credentials", "not_menuisier", "suspended", "rate_limited", "offline", "invalid_code"] as const;
@@ -15,9 +14,8 @@ const ERRORS = ["invalid_credentials", "not_menuisier", "suspended", "rate_limit
 // Connexion au compte AluMg menuisier, demandée une seule fois au premier lancement (il faut internet) ; ensuite tout marche hors ligne.
 // Elle rattache aussi l'abonnement payé sur le site. Les devis du téléphone sont gardés.
 // Pas encore de compte : l'inscription s'ouvre sur le site, qui rouvre ensuite l'app déjà connectée (lien mg.alumg.devis://, voir lib/account.ts).
-export default function Login({ settings }: { settings: Settings }) {
+export default function Login() {
   const { t } = useI18n();
-  const { save } = useSettings();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const err = useRoute().params.get("err"); // échec du lien de retour du site (AppShell)
@@ -34,7 +32,7 @@ export default function Login({ settings }: { settings: Settings }) {
     try {
       const { account } = await login(identifier.trim(), password);
       try {
-        save(fillCompany(settings, account)); // entête des devis préremplie avec le compte
+        fillFromAccount(account); // entête des devis du compte préremplie (chaque compte a ses propres réglages, lib/store.ts)
       } catch {} // stockage plein : la connexion reste valable, l'entête se remplit à la main
       go("list");
     } catch (err) {

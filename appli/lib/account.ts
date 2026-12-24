@@ -40,6 +40,9 @@ const getSaved = () => (cache.saved === undefined ? (cache.saved = read<Saved>(K
 
 // undefined : prérendu (rien à lire) ; null : pas encore connecté.
 export const useAccount = () => useSyncExternalStore(subscribe, getSaved, () => undefined);
+// Espace des données du téléphone (lib/store.ts) : un par compte ; "" sans compte, ou compte enregistré avant que le serveur ne donne son identifiant.
+export const accountScope = () => getSaved()?.account.id ?? "";
+export { subscribe as subscribeAccount };
 const getGuest = () => (cache.guest === undefined ? (cache.guest = read<boolean>(GUEST) === true) : cache.guest);
 export const useGuest = () => useSyncExternalStore(subscribe, getGuest, () => false);
 // Essayer sans compte : ni internet, ni inscription ; le compte n'est demandé que pour activer l'abonnement.

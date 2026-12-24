@@ -40,6 +40,7 @@ export async function appAccount(userId: string, now = new Date()) {
   const u = schema.users;
   const [[user], s] = await Promise.all([db.select({ name: u.name, email: u.email, phone: u.phone, paidUntil: u.paidUntil }).from(u).where(eq(u.id, userId)), getSettings(userId)]);
   return {
+    id: userId, // l'app range les devis et réglages de chaque compte à part dans le téléphone
     name: user.name,
     email: user.email ?? "",
     phone: user.phone,

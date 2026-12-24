@@ -80,7 +80,7 @@ export default function AppShell() {
   if (saved === null && !guest)
     return (
       <main className="mx-auto min-h-dvh w-full max-w-3xl px-2.5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+1rem)]">
-        <Login settings={settings} />
+        <Login />
       </main>
     );
   // le devis n'est créé qu'une fois l'ouvrage choisi : pas de devis vide laissé dans la liste
@@ -141,7 +141,7 @@ export default function AppShell() {
             <WorkPicker onPick={create} />
           </div>
         ) : screen === "connexion" ? (
-          <Login settings={settings} />
+          <Login />
         ) : screen === "reglages" ? (
           <SettingsScreen key={`reglages-${params.get("tab") ?? ""}`} settings={settings} initialTab={params.get("tab")} />
         ) : screen === "profil" ? (

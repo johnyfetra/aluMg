@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS } from "@/lib/model";
 import { fillCompany, unlimited } from "./account";
 
 const now = new Date(2026, 10, 28, 10);
-const account = { name: "Rija", email: "r@ex.mg", phone: "0341111111", company: { company: "Alu Sud", address: "Tuléar", phone: "0341111111", email: "r@ex.mg", nif: "", stat: "" }, paidUntil: null, freeQuotes: 10, now: now.toISOString() };
+const account = { id: "00000000-0000-4000-8000-000000000001", name: "Rija", email: "r@ex.mg", phone: "0341111111", company: { company: "Alu Sud", address: "Tuléar", phone: "0341111111", email: "r@ex.mg", nif: "", stat: "" }, paidUntil: null, freeQuotes: 10, now: now.toISOString() };
 
 describe("formule de l'application", () => {
   it("abonnement en cours : illimité ; échu ou absent : non", () => {
