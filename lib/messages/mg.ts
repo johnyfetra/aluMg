@@ -2315,6 +2315,7 @@ export const mg: Messages = {
   "app.messengerSub": "Messenger, pejin'i AluMg",
   "app.account.connected": "Tafiditra : {name}",
   "app.account.logout": "Hivoaka",
+  "app.account.logoutConfirm": "Mijanona ao amin'ny finday ny tolo-bidinao. Mila aterineto ianao raha hiditra indray.",
   "app.trial.ended": "Tapitra ny andrana maimaim-poana. Ampandehano ny famandrihana ao amin'ny tranonkala hamoronana tetibidy vaovao. Mbola azo jerena ny tetibidinao.",
   "app.trial.text": "Maimaim-poana mandritra ny {days} andro ny AluMg Devis, hatramin'ny {date}. Aorian'izay, ampandehano ny famandrihana ao amin'ny tranonkala raha hanohy hamorona tetibidy. Mijanona ao amin'ny finday ny tetibidinao.",
   "app.trial.title": "Andrana maimaim-poana iray volana",

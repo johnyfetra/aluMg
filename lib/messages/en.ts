@@ -2313,6 +2313,7 @@ export const en: Messages = {
   "app.messengerSub": "Messenger, AluMg page",
   "app.account.connected": "Signed in: {name}",
   "app.account.logout": "Sign out",
+  "app.account.logoutConfirm": "Your quotes stay on the phone. You will need internet to sign in again.",
   "app.trial.ended": "The free trial is over. Activate your subscription on the website to create new quotes. Your quotes stay viewable.",
   "app.trial.text": "AluMg Devis stays free for {days} days, until {date}. After that, activate your subscription on the website to keep creating quotes. Your quotes stay on the phone.",
   "app.trial.title": "One-month free trial",

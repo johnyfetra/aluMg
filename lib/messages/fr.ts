@@ -2313,6 +2313,7 @@ export const fr = {
   "app.messengerSub": "Messenger, page AluMg",
   "app.account.connected": "Connecté : {name}",
   "app.account.logout": "Se déconnecter",
+  "app.account.logoutConfirm": "Vos devis restent dans le téléphone. Il faudra internet pour vous reconnecter.",
   "app.trial.ended": "L'essai gratuit est terminé. Activez votre abonnement sur le site pour créer de nouveaux devis. Vos devis restent consultables.",
   "app.trial.text": "AluMg Devis reste gratuit pendant {days} jours, jusqu'au {date}. Ensuite, activez votre abonnement sur le site pour continuer à créer des devis. Vos devis restent dans le téléphone.",
   "app.trial.title": "Essai gratuit d'un mois",
