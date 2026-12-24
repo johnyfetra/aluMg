@@ -14,7 +14,7 @@ import { useI18n } from "@/lib/i18n";
 import { FINISHES, type FinishId, HIDDEN_OPENINGS, type Line, OPENINGS_BY_CATEGORY, leafMarks, leafMotion, splitOf, standardSizes } from "@/lib/model";
 import { cap } from "./quote/line";
 import { FinishSwatch } from "./Swatch";
-import { Optional, rnd, type Room, roomDepth, type Stage, Surroundings } from "./Stage3D";
+import { Optional, rnd, type Room, roomBox, roomDepth, type Stage, Surroundings } from "./Stage3D";
 
 export type { Stage };
 
@@ -1332,6 +1332,11 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
                 const cam3 = (e?.target as unknown as Ctl).object.position;
                 const back = THREE.MathUtils.clamp((cam3.distanceTo(tg) - dist) / dist, 0, 1);
                 if (back > 0) tg.lerp(new THREE.Vector3(...target), back * 0.25);
+                // dedans : la caméra reste dans la pièce (marge de 25 cm aux murs, au sol et au plafond)
+                if (indoor && stage) {
+                  const b = roomBox(W, H, sillY, roomD);
+                  cam3.set(THREE.MathUtils.clamp(cam3.x, -b.halfW + 0.25, b.halfW - 0.25), THREE.MathUtils.clamp(cam3.y, 0.25, b.h - 0.25), THREE.MathUtils.clamp(cam3.z, b.back + 0.25, -0.55));
+                }
               }}
             />
           </SceneCtx.Provider>

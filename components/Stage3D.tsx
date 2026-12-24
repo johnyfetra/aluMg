@@ -314,6 +314,9 @@ const RD0 = 4.6;
 const RH0 = 2.75;
 // profondeur de pièce pour un recul de caméra donné (mètres) : le recul tient dans la pièce avec une marge
 export const roomDepth = (dist: number) => Math.max(RD0, dist + 1.2);
+// Boîte de la pièce (largeur, hauteur, face du mur du fond) : la caméra du mode intérieur y reste, sinon elle passe derrière un mur
+// (vu de dos, il disparaît) et montre le dessous du plancher.
+export const roomBox = (W: number, H: number, sill: number, depth: number) => ({ halfW: Math.max(RW0, W + 3) / 2, h: Math.max(RH0, sill + H + 0.45), back: Z0 - depth });
 const Z0 = -0.3; // face intérieure du mur de façade
 const TERRACE = 3.2; // profondeur de la terrasse devant la façade
 const STEP = 0.16; // hauteur d'une marche
@@ -322,9 +325,10 @@ const BEACH = 18; // distance du fond de bord de mer
 
 // Pièce derrière la vitre : sol, murs, plafond, lumière chaude et mobilier élégant.
 function Interior({ kind, W, H, sill, depth }: { kind: Room; W: number; H: number; sill: number; depth: number }) {
-  const RW = Math.max(RW0, W + 3);
+  const box = roomBox(W, H, sill, depth);
+  const RW = box.halfW * 2;
   const RD = depth;
-  const RH = Math.max(RH0, sill + H + 0.45);
+  const RH = box.h;
   const floorTex = useMemo(() => (typeof document === "undefined" ? null : kind === "living" ? woodTex() : kind === "kitchen" ? tileTex("#d9d2c4", "#bdb5a4", 4) : tileTex("#d7dadc", "#b7bcc0", 4)), [kind]);
   const wallTex = useMemo(() => (typeof document === "undefined" || kind !== "shower" ? null : tileTex("#e4e7e8", "#c3c8cb", 4)), [kind]);
   const wall = kind === "shower" ? "#ffffff" : kind === "kitchen" ? "#eee9df" : "#efe7da";
