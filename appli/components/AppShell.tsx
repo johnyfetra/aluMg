@@ -1,13 +1,15 @@
 "use client";
 import { ArrowLeft, Moon, Sun, FileText, Plus, RotateCw, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { LogoMark } from "@/components/Logo";
 import { useI18n } from "@/lib/i18n";
 import { setTheme, useTheme } from "@/lib/theme";
 import type { WorkType } from "@/lib/model";
 import { go, href, useRoute } from "../lib/route";
-import { useQuotes, useSettings } from "../lib/store";
-import { refreshAccount, useAccount, useGuest } from "../lib/account";
+import { fillFromAccount, useQuotes, useSettings } from "../lib/store";
+import { loginWithLink, refreshAccount, useAccount, useGuest } from "../lib/account";
 import { refreshLicence, seeNow } from "../lib/licence";
 import { appReady, checkUpdate, installNow } from "../lib/update";
 import Editor from "./Editor";
@@ -51,6 +53,26 @@ export default function AppShell() {
     check();
     window.addEventListener("online", check);
     return () => window.removeEventListener("online", check);
+  }, []);
+  // retour du site après inscription (mg.alumg.devis://connexion?code=…) : app déjà ouverte (appUrlOpen) ou lancée par le lien (getLaunchUrl)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let last = ""; // au lancement par le lien, getLaunchUrl et appUrlOpen peuvent rendre le même : un seul échange
+    const open = (url = "") =>
+      url !== last &&
+      void loginWithLink((last = url))
+        .then((s) => {
+          if (!s) return;
+          try {
+            fillFromAccount(s.account);
+          } catch {} // stockage plein : la connexion reste valable, l'entête se remplit à la main
+          go("list");
+        })
+        .catch((e: Error) => go("connexion", { err: e.message }));
+    // coques 1.12 (sans le plugin App) mises à jour par le contenu : pas de lien de retour, la connexion par mot de passe reste
+    App.getLaunchUrl().then((r) => open(r?.url), () => {});
+    const sub = App.addListener("appUrlOpen", (e) => open(e.url)).catch(() => null);
+    return () => void sub.then((h) => h?.remove());
   }, []);
   if (!settings || !quotes || saved === undefined) return <Splash />; // prérendu
   // premier lancement : se connecter (internet requis une fois) ou essayer sans compte, hors ligne compris ; le compte reste gardé dans le téléphone

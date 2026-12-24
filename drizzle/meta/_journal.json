@@ -239,6 +239,13 @@
       "when": 1797573046287,
       "tag": "0033_lien_facebook",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798101151144,
+      "tag": "0034_lien_app",
+      "breakpoints": true
     }
   ]
 }

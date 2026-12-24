@@ -512,6 +512,17 @@ export const appTrials = pgTable("app_trials", {
   checks: integer("checks").notNull().default(1),
 });
 
+// Retour du site vers l'application AluMg Devis après inscription ou connexion (lib/app-handoff.ts) : code à usage unique, valable quelques minutes.
+// `challenge` : empreinte du secret gardé par l'application (PKCE) ; une autre appli qui intercepterait le lien ne peut pas échanger le code.
+export const appHandoffs = pgTable("app_handoffs", {
+  codeHash: text("code_hash").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  challenge: text("challenge").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
 // Réglages globaux décidés par l'équipe, une ligne par clé. « app_licence » : l'application AluMg Devis passe à l'essai de 7 jours puis demande l'abonnement.
 export const siteConfig = pgTable("site_config", {
   key: text("key").primaryKey(),

@@ -1,6 +1,8 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { type Quote, type Settings, withDefaults } from "@/lib/model";
+import type { AppAccount } from "@/lib/app-account";
+import { fillCompany } from "./account";
 
 // Données de l'application : réglages et devis gardés dans le téléphone (localStorage du WebView), sans compte ni serveur.
 // shortcut: localStorage (~5 Mo) suffit pour des centaines de devis sans photo ; passer à IndexedDB si les devis portent des images.
@@ -41,6 +43,9 @@ export function useSettings() {
   const settings = useSyncExternalStore(subscribe, getSettings, () => undefined);
   return { settings, save: (s: Settings) => write(SETTINGS, s) };
 }
+
+// Entête des devis préremplie avec le compte, hors composant (connexion par le lien de retour du site).
+export const fillFromAccount = (a: AppAccount) => write(SETTINGS, fillCompany(getSettings(), a));
 
 export function useQuotes() {
   const quotes = useSyncExternalStore(subscribe, getQuotes, () => undefined);

@@ -8,9 +8,9 @@ import type { Settings } from "@/lib/model";
 // Le jeton et le compte sont gardés dans le téléphone ; dès qu'il y a du réseau, le compte est relu (abonnement, suspension).
 // La connexion est facultative : elle sert à l'abonnement (paidUntil), demandé seulement quand la licence est activée et l'essai fini (lib/licence.ts).
 export const WEB_HOME = "https://alumg.vercel.app";
-export const WEB_SIGNUP = `${WEB_HOME}/inscription?role=menuisier`;
 export const WEB_UPGRADE = `${WEB_HOME}/abonnement`;
 const KEY = "alumg.app.account";
+const VERIFIER = "alumg.app.verifier"; // secret du retour depuis le site (PKCE, voir lib/app-handoff.ts du site), gardé jusqu'à son usage
 const GUEST = "alumg.app.guest"; // essai sans compte choisi au premier lancement : l'app s'ouvre directement, hors ligne compris
 
 export type Saved = { token: string; account: AppAccount };
@@ -96,6 +96,40 @@ export async function refreshAccount() {
 }
 
 export const logout = () => write(KEY, null);
+
+// Inscription sur le site : une fois le compte créé et vérifié, la page /retour-app rouvre l'app (mg.alumg.devis://connexion?code=…), déjà connectée.
+// Le secret reste le même tant qu'il n'a pas servi : l'app peut être fermée pendant l'inscription.
+const b64url = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export async function signupUrl() {
+  let verifier = read<string>(VERIFIER);
+  if (!verifier) {
+    verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+    write(VERIFIER, verifier);
+  }
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  return `${WEB_HOME}/inscription?role=menuisier&next=${encodeURIComponent(`/retour-app?c=${challenge}`)}`;
+}
+
+// Lien de retour reçu du site. Erreurs : invalid_code (périmé ou ouvert sur un autre téléphone), rate_limited, offline.
+export async function loginWithLink(url: string): Promise<Saved | null> {
+  const code = /^mg\.alumg\.devis:\/\/connexion\?code=([\w-]{32})$/.exec(url)?.[1];
+  const verifier = read<string>(VERIFIER);
+  if (!code || !verifier) return null; // pas de lien, ou déjà utilisé (relance de l'app par le même lien)
+  let r: { status: number; data: unknown };
+  try {
+    r = await call("POST", "/api/app/handoff/exchange", { code, verifier });
+  } catch {
+    throw new Error("offline");
+  }
+  const d = r.data as { token?: string; account?: AppAccount } | null;
+  if (r.status === 200 && d?.token && d.account) {
+    const saved = { token: d.token, account: d.account };
+    write(VERIFIER, null);
+    write(KEY, saved);
+    return saved;
+  }
+  throw new Error(r.status === 429 ? "rate_limited" : r.status === 401 ? "invalid_code" : "offline");
+}
 
 // Message à l'équipe AluMg depuis l'application (bulle « Messages du site » de l'administration), au nom du compte connecté.
 export async function sendToTeam(message: string): Promise<boolean> {
