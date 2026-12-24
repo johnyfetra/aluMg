@@ -131,6 +131,26 @@ export async function loginWithLink(url: string): Promise<Saved | null> {
   throw new Error(r.status === 429 ? "rate_limited" : r.status === 401 ? "invalid_code" : "offline");
 }
 
+// Partage au client : le devis (et l'entête des réglages) est synchronisé avec le compte, puis son lien /d/<code> est rendu.
+// Le client qui l'ouvre crée son compte client et retrouve le devis dans son espace. Erreurs : no_account, offline, locked, incomplete, error.
+export async function syncQuote(quote: unknown, settings: Settings): Promise<{ url: string; number: string }> {
+  const saved = getSaved();
+  if (!saved) throw new Error("no_account");
+  let r: { status: number; data: unknown };
+  try {
+    r = await call("POST", "/api/app/quotes", { quote, settings }, saved.token);
+  } catch {
+    throw new Error("offline");
+  }
+  const d = r.data as { token?: string; number?: string; error?: string } | null;
+  if (r.status === 200 && d?.token) return { url: `${WEB_HOME}/d/${d.token}`, number: d.number ?? "" };
+  if (r.status === 401) {
+    write(KEY, null); // jeton révoqué : se reconnecter
+    throw new Error("no_account");
+  }
+  throw new Error(d?.error === "locked" || d?.error === "incomplete" ? d.error : "error");
+}
+
 // Message à l'équipe AluMg depuis l'application (bulle « Messages du site » de l'administration), au nom du compte connecté.
 export async function sendToTeam(message: string): Promise<boolean> {
   const saved = getSaved();

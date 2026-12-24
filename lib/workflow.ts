@@ -210,6 +210,23 @@ export async function getSharedQuote(token: string): Promise<ClientQuote | null>
   return row ? toClientQuote(row, false, sharedView) : null;
 }
 
+// Client connecté qui ouvre le lien : le devis encore sans client est rattaché à son compte (il le retrouve dans son espace, peut l'accepter
+// ou demander une modification). Un brouillon complet passe « envoyé ». Rend l'identifiant du devis s'il est (ou devient) à ce client, sinon null.
+export async function claimSharedQuote(clientId: string, token: string): Promise<string | null> {
+  const db = await getDb();
+  const [row] = await db.select().from(schema.quotes).where(eq(schema.quotes.shareToken, token));
+  if (!row || row.userId === clientId) return null;
+  if (row.clientId) return row.clientId === clientId ? row.id : null;
+  const send = ["draft", "requested"].includes(row.status) && row.data.lines.every((l) => l.unit > 0);
+  const status = (send ? "sent" : row.status) as Status;
+  const done = await db.transaction(async (tx) => {
+    const ok = await tx.update(schema.quotes).set({ clientId, status, data: { ...row.data, clientId, status } }).where(and(eq(schema.quotes.id, row.id), sql`${schema.quotes.clientId} is null`)).returning({ id: schema.quotes.id });
+    if (ok.length && send) await tx.insert(schema.quoteEvents).values({ quoteId: row.id, actorId: row.userId, kind: "sent", message: "", data: {} });
+    return ok.length > 0;
+  });
+  return done ? row.id : null;
+}
+
 // ---------- Une même demande envoyée à plusieurs menuisiers ----------
 // Chaque menuisier a son devis (même `request.group`, mêmes `ref` d'ouvrages). Dès que le client valide un ouvrage, ou le devis entier, chez l'un d'eux,
 // cet ouvrage n'est plus valable chez les autres : il y est marqué (`taken`), ne compte plus dans le prix, et le menuisier concerné est prévenu

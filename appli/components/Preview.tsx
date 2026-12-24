@@ -1,12 +1,15 @@
 "use client";
 import { Capacitor } from "@capacitor/core";
-import { ArrowLeft, MessageCircle, PenLine, Printer, Share2 } from "lucide-react";
+import { ArrowLeft, Link2, MessageCircle, PenLine, Printer, Share2 } from "lucide-react";
 import { useState } from "react";
 import QuotePaper from "@/components/QuotePaper";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { useI18n } from "@/lib/i18n";
 import { type Quote, type Settings, lineSchema } from "@/lib/model";
-import { href } from "../lib/route";
+import { normalizePhone } from "@/lib/phone";
+import { syncQuote } from "../lib/account";
+import { go, href } from "../lib/route";
 import { sharePdf, sharePdfWhatsApp } from "../lib/share";
 import ZoomBox from "./ZoomBox";
 
@@ -24,6 +27,26 @@ export default function Preview({ quote, settings }: { quote: Quote; settings: S
     } catch (e) {
       // l'utilisateur qui ferme la feuille de partage n'est pas une erreur
       if (!String(e).includes("cancel")) toast.error(t("toast.errorTitle"), t("toast.errorText"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  // lien du devis pour le client : synchronisé avec le compte (internet requis), puis envoyé par WhatsApp au numéro du client s'il est connu
+  const ask = useConfirm();
+  const link = async () => {
+    setBusy(true);
+    try {
+      const { url } = await syncQuote(quote, settings);
+      const text = `${t("msg.clientHello")} ${q.client.name.trim()}, ${t("share.msg")} ${url}`.replace(/\s+/g, " ");
+      const phone = (normalizePhone(q.client.phone) ?? "").replace(/\D/g, "");
+      const a = Object.assign(document.createElement("a"), { href: `https://wa.me/${phone}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" });
+      a.click(); // même chemin qu'un lien : Capacitor ouvre WhatsApp
+      toast.success(t("app.sync.done"), url);
+    } catch (e) {
+      const code = e instanceof Error ? e.message : "";
+      if (code === "no_account") {
+        if (await ask({ title: t("app.sync.title"), message: t("app.sync.needAccount"), confirmLabel: t("app.login.submit") })) go("connexion");
+      } else toast.error(t("toast.errorTitle"), t(code === "offline" ? "app.login.err.offline" : code === "locked" ? "app.sync.locked" : code === "incomplete" ? "app.sync.incomplete" : "toast.errorText"));
     } finally {
       setBusy(false);
     }
@@ -48,6 +71,13 @@ export default function Preview({ quote, settings }: { quote: Quote; settings: S
           <MessageCircle size={16} aria-hidden />
           WhatsApp
         </button>
+      </div>
+      <div className="card space-y-2">
+        <button type="button" className="btn-primary !min-h-12 w-full" disabled={busy} onClick={link}>
+          <Link2 size={18} aria-hidden />
+          {t("app.sync.share")}
+        </button>
+        <p className="text-xs text-muted">{t("app.sync.hint")}</p>
       </div>
       <a href={href("reglages", { tab: "company" })} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
         <PenLine size={15} aria-hidden />
