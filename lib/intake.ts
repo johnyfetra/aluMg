@@ -270,13 +270,7 @@ function fill(head: Spec, raw: string, c: string): IntakeItem {
     }
   }
 
-  // options
-  if (cat === "fenetre" || cat === "porte") {
-    const extras: Line["extras"] = [];
-    if (/moustiquaire|anti[- ]?moustique/.test(c)) extras.push("moustiquaire");
-    if (/grille de (?:defense|protection)|barreaux de protection|grillage/.test(c)) extras.push("grille");
-    if (extras.length) spec.extras = extras;
-  }
+  // options moustiquaire et grille : plus déduites de la demande tant qu'elles sont masquées dans l'éditeur (components/quote/LineCard.tsx)
   if (cat === "volet") {
     if (/motoris|electrique|telecommande|moteur|automatique/.test(c)) spec.control = "motorise";
     else if (/manivelle|manuel|sangle|a la main/.test(c)) spec.control = "manuel";

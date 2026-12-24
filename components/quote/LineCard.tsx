@@ -105,11 +105,12 @@ export function LineCard({
             </div>
           )}
 
-          {openable && (
+          {/* moustiquaire et grille masquées tant que leur rendu 3D n'est pas présentable : seul un ouvrage qui en a déjà les montre, pour pouvoir les retirer */}
+          {openable && l.extras.length > 0 && (
             <fieldset>
               <legend className="mb-1 text-sm font-semibold text-ink">{t("editor.extras")}</legend>
               <div className="flex flex-wrap gap-2">
-                {EXTRAS.map((x) => (
+                {EXTRAS.filter((x) => l.extras.includes(x)).map((x) => (
                   <label key={x} className="cursor-pointer">
                     <input type="checkbox" className="peer sr-only" checked={l.extras.includes(x)} onChange={(e) => onChange({ extras: e.target.checked ? [...l.extras, x] : l.extras.filter((y) => y !== x) })} />
                     <span className="flex min-h-9 items-center rounded-lg border border-line bg-surface px-2.5 text-sm font-medium peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-primary">{t(`extra.${x}`)}</span>

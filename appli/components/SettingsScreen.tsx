@@ -65,7 +65,7 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
     </>
   );
   const unitOf = (k: string): TariffUnit => s.tariffUnits?.[k] ?? "m2";
-  const groups = [...new Set(SURCHARGES.map((x) => x.group))];
+  const groups = [...new Set(SURCHARGES.map((x) => x.group))].filter((g) => g !== "surcharge.group.extras"); // moustiquaire et grille masquées (components/quote/LineCard.tsx)
 
   return (
     <div className="space-y-5">

@@ -47,8 +47,10 @@ describe("assistant de demande de devis : comprendre un texte libre", () => {
     expect(one("vitrine fixe 220 x 200").spec).toMatchObject({ opening: "fixe", width: 2200, height: 2000 });
     expect(one("rideau métallique 3m x 2,5m pour le garage").spec).toMatchObject({ category: "volet", shutter: "rideau", room: "Garage" });
   });
-  it("options : double vitrage, moustiquaire, oscillo-battant, couleur bois", () => {
-    expect(one("fenêtre oscillo-battante 100x130 double vitrage avec moustiquaire chêne doré").spec).toMatchObject({ opening: "ouvrant", thickness: "4/12/4", extras: ["moustiquaire"], finish: "chene-dore" });
+  it("options : double vitrage, oscillo-battant, couleur bois ; la moustiquaire (masquée) n'est pas ajoutée", () => {
+    const s = one("fenêtre oscillo-battante 100x130 double vitrage avec moustiquaire chêne doré").spec;
+    expect(s).toMatchObject({ opening: "ouvrant", thickness: "4/12/4", finish: "chene-dore" });
+    expect(s.extras).toBeUndefined();
   });
   it("porte-fenêtre et porte pleine", () => {
     expect(one("une porte-fenêtre coulissante 2 m x 2,1 m sur la terrasse").spec).toMatchObject({ category: "porte", opening: "coulissant" });
