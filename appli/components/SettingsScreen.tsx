@@ -1,7 +1,7 @@
 "use client";
 import { LogOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AccessoriesEditor, GlassEditor, ProfilesEditor } from "@/components/Catalog";
+import CatalogEditor from "@/components/CatalogEditor";
 import DocStyleEditor from "@/components/DocStyleEditor";
 import FileDrop from "@/components/FileDrop";
 import SignaturePad from "@/components/SignaturePad";
@@ -12,7 +12,7 @@ import { tariffLabel } from "@/lib/describe";
 import { type Locale, useI18n } from "@/lib/i18n";
 import { fileToDataUrl } from "@/lib/image";
 import PriceRevision from "@/components/PriceRevision";
-import { SURCHARGES, type Settings, TARIFF_KEYS, type TariffUnit, reviseAll, reviseMarket } from "@/lib/model";
+import { SURCHARGES, type Settings, TARIFF_KEYS, type TariffUnit, reviseAll } from "@/lib/model";
 import { setTheme, useTheme } from "@/lib/theme";
 import { logout, useAccount } from "../lib/account";
 import { href } from "../lib/route";
@@ -204,15 +204,9 @@ export default function SettingsScreen({ settings, initialTab }: { settings: Set
       {tab === "suppliers" && (
         <>
           <section className="card grid gap-4 sm:grid-cols-2">{numeric("kerf", "kerf", t("settings.kerf"))}</section>
-          <PriceRevision t={t} onApply={(pct) => set({ market: reviseMarket(s.market, pct, new Date().toLocaleDateString("en-CA")) })} />
-          <section className="card space-y-3 overflow-x-auto">
-            <ProfilesEditor market={s.market} onChange={(market) => set({ market })} t={t} />
-          </section>
-          <section className="card space-y-3 overflow-x-auto">
-            <AccessoriesEditor market={s.market} onChange={(market) => set({ market })} t={t} />
-          </section>
-          <section className="card space-y-3 overflow-x-auto">
-            <GlassEditor market={s.market} onChange={(market) => set({ market })} t={t} />
+          {/* même catalogue que la page Fournisseurs du site : fournisseur de référence, date des prix, articles ajoutés, couleurs et gammes */}
+          <section className="card overflow-x-auto">
+            <CatalogEditor market={s.market} onChange={(market) => set({ market })} t={t} />
           </section>
         </>
       )}
