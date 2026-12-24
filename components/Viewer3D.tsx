@@ -731,6 +731,13 @@ function Partition({ v, W, H, t }: { v: Viewable; W: number; H: number; t: numbe
   );
 }
 
+// Rapport largeur / hauteur de la vue : un téléphone en portrait voit peu de largeur, le recul permis grandit d'autant.
+function Aspect({ onChange }: { onChange: (a: number) => void }) {
+  const a = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  useEffect(() => onChange(a), [a, onChange]);
+  return null;
+}
+
 // ---------- Options : grille de sécurité et moustiquaire ----------
 function Extras({ v, W, H, t }: { v: Viewable; W: number; H: number; t: number }) {
   const tex = useMemo(() => {
@@ -1170,9 +1177,12 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
     };
   }, [quality, v.finish, v.glassType, v.pattern, v.thickness, highlight, reduced, bare, stage, dims, indoor, v.width, v.height, wood, finishDef]);
 
+  const [aspect, setAspect] = useState(1.6); // largeur / hauteur de la vue, lue dans le Canvas (Aspect)
   const dist = (Math.max(W, H) * 1.55 + 0.9) * (view?.dist ?? 1) * (bare || (stage && !dims) ? 1 : 1.12); // un peu de recul pour les cotes (plus dans un décor, pour voir aussi le mur)
   const sillY = stage?.sill ?? 0;
-  const roomD = roomDepth(dist); // pièce assez profonde pour reculer, dedans, autant que dehors
+  // écran étroit (téléphone en portrait, plein écran) : peu de largeur visible, il faut reculer davantage pour voir l'ouvrage entier
+  const fit = Math.min(3, Math.max(1, 1.4 / aspect));
+  const roomD = roomDepth(dist * fit); // pièce assez profonde pour reculer, dedans, autant que dehors
   const cam: [number, number, number] = view
     ? [dist * Math.cos((view.el * Math.PI) / 180) * Math.sin((view.az * Math.PI) / 180), sillY + H / 2 + dist * Math.sin((view.el * Math.PI) / 180), dist * Math.cos((view.el * Math.PI) / 180) * Math.cos((view.az * Math.PI) / 180)]
     : [dist * 0.55, H * 0.55 + 0.4, dist];
@@ -1289,6 +1299,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
             <group position={[0, sillY, 0]}>{body}</group>
             {!bare && !indoor && (dims ?? !stage) && <Dimensions W={W} H={H} leaves={v.category === "fenetre" || v.category === "porte" || v.category === "cloison" ? v.leaves : 1} />}
             {!stage && qs.contactShadows && <ContactShadows position={[0, 0, 0]} opacity={0.45} scale={Math.max(W, H) * 2.4} blur={2.4} far={Math.max(H, 1.5)} />}
+            <Aspect onChange={setAspect} />
             <OrbitControls
               ref={(c) => {
                 controls.current = c as unknown as Ctl | null;
@@ -1302,7 +1313,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
               target={target}
               minDistance={0.1}
               zoomToCursor // la molette ou le pincement rapprochent du point visé : on inspecte une poignée, un angle, un joint
-              maxDistance={indoor ? roomD - 0.9 : dist * 2} // assez de recul pour voir l'ouvrage entier dans son mur, jamais au point d'en faire un petit objet perdu ; dedans, la pièce limite le recul
+              maxDistance={indoor ? roomD - 0.9 : dist * Math.max(2, fit * 1.3)} // assez de recul pour voir l'ouvrage entier dans son mur, jamais au point d'en faire un petit objet perdu ; dedans, la pièce limite le recul
               mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }} // clic gauche maintenu : la rotation suit le curseur ; Maj/Ctrl + glisser ou clic droit : déplacement
               touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
               // regard d'une personne debout : un peu d'en haut, jamais sous le sol ; posé dans un mur, on reste devant la façade
