@@ -2336,6 +2336,7 @@ export const fr = {
   "app.menu.title": "Menu",
   "app.menu.guest": "Sans compte",
   "app.menu.help": "Autres moyens de contact",
+  "app.menu.profileShort": "Profil",
   "app.menu.profile": "Profil de l'entreprise",
   "app.menu.config": "Configuration",
   "app.tab.company": "Entreprise",

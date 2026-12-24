@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Moon, Sun, FileText, Plus, RotateCw, Settings2 } from "lucide-react";
+import { ArrowLeft, Building2, Moon, Sun, FileText, Plus, RotateCw, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -94,6 +94,7 @@ export default function AppShell() {
   const needsQuote = screen === "devis" || screen === "atelier" || screen === "apercu";
   const tabs = [
     { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen !== "reglages" && screen !== "profil" },
+    { to: "profil", label: t("app.menu.profileShort"), Icon: Building2, on: screen === "profil" },
     { to: "reglages", label: t("app.menu.config"), Icon: Settings2, on: screen === "reglages" },
   ] as const;
 
@@ -117,7 +118,7 @@ export default function AppShell() {
         </div>
       </header>
       {/* écrans d'un devis (édition, atelier, aperçu) : pas de barre d'onglets, l'éditeur a sa propre barre d'actions en bas */}
-      <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${screen === "list" ? "pb-40" : needsQuote && screen !== "devis" ? "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" : "pb-24"}`}>
+      <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${screen === "list" ? "pb-40" : needsQuote && screen !== "devis" ? "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+5rem)]"}`}>
         {needsQuote && !quote ? (
           <p className="card">
             {t("editor.notFound")}{" "}
@@ -142,7 +143,7 @@ export default function AppShell() {
         ) : screen === "connexion" ? (
           <Login settings={settings} />
         ) : screen === "reglages" ? (
-          <SettingsScreen key="reglages" settings={settings} initialTab={params.get("tab")} />
+          <SettingsScreen key={`reglages-${params.get("tab") ?? ""}`} settings={settings} initialTab={params.get("tab")} />
         ) : screen === "profil" ? (
           <SettingsScreen key="profil" settings={settings} profile />
         ) : (
@@ -150,12 +151,12 @@ export default function AppShell() {
         )}
       </main>
       {/* nouveau devis depuis la liste (ailleurs il cacherait des champs) : au-dessus de la barre d'onglets, à droite (pouce), la page garde une marge en bas pour ne rien cacher */}
-      {screen === "list" && <button type="button" onClick={() => go("nouveau")} aria-label={t("nav.new")} title={t("nav.new")} className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 z-40 grid size-14 place-items-center rounded-full bg-primary text-on-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_24px_-6px_rgb(0_0_0/0.45)] transition-transform active:scale-95 print:hidden">
+      {screen === "list" && <button type="button" onClick={() => go("nouveau")} aria-label={t("nav.new")} title={t("nav.new")} className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-3 z-40 grid size-14 place-items-center rounded-full bg-primary text-on-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_24px_-6px_rgb(0_0_0/0.45)] transition-transform active:scale-95 print:hidden">
         <Plus size={28} strokeWidth={2.5} aria-hidden />
       </button>}
       {/* nouvelle version prête : redémarrer maintenant ou au prochain lancement ; jamais sur un devis ouvert, pour ne pas couper une saisie */}
       {update && !needsQuote && (
-        <div role="status" className="liquid fixed inset-x-0 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(24rem,calc(100%-1.5rem))] items-center gap-2 rounded-2xl p-2 pl-3 print:hidden">
+        <div role="status" className="liquid fixed inset-x-0 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(24rem,calc(100%-1.5rem))] items-center gap-2 rounded-2xl p-2 pl-3 print:hidden">
           <p className="min-w-0 flex-1 text-xs">{t("app.upd.ready")}</p>
           <button type="button" className="btn-secondary !min-h-9 !px-3 text-xs" onClick={() => setUpdate(null)}>{t("app.update.later")}</button>
           <button type="button" className="btn-primary !min-h-9 !px-3 text-xs" onClick={() => installNow(update)}>
@@ -164,10 +165,12 @@ export default function AppShell() {
           </button>
         </div>
       )}
-      {!needsQuote && <nav aria-label={t("nav.main")} className="liquid fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto grid w-[min(20rem,calc(100%-1.5rem))] grid-cols-2 gap-1 rounded-full p-1 print:hidden">
+      {/* barre d'onglets collée au bas de l'écran, sur toute la largeur, comme une application mobile */}
+      {!needsQuote && <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] print:hidden">
         {tabs.map(({ to, label, Icon, on }) => (
-          <a key={to} href={href(to)} aria-current={on ? "page" : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition-colors ${on ? "bg-primary/15 text-primary" : "text-muted"}`}>
-            <Icon size={20} aria-hidden />
+          <a key={to} href={href(to)} aria-current={on ? "page" : undefined} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${on ? "text-primary" : "text-muted"}`}>
+            {on && <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" />}
+            <Icon size={21} aria-hidden />
             {label}
           </a>
         ))}

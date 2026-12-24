@@ -2338,6 +2338,7 @@ export const mg: Messages = {
   "app.menu.title": "Menio",
   "app.menu.guest": "Tsy misy kaonty",
   "app.menu.help": "Fomba hafa hifandraisana",
+  "app.menu.profileShort": "Mombamomba",
   "app.menu.profile": "Mombamomba ny orinasa",
   "app.menu.config": "Fikirakirana",
   "app.tab.company": "Orinasa",
