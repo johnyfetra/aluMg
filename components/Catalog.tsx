@@ -5,7 +5,7 @@ import Select from "./Select";
 import { Field, Switch } from "./ui";
 import { fmt } from "@/lib/calc";
 import type { T } from "@/lib/i18n";
-import { ACCESSORIES, type CatalogItem, DEFAULT_MARKET, GLASSES, GLASS_PRICE_DEFAULTS, ITEM_UNITS, isRefItem, itemUnitFor, type Market, type Offer, PROFILE_KEYS, profileOn } from "@/lib/model";
+import { ACCESSORIES, type CatalogItem, DEFAULT_MARKET, GLASSES, GLASS_PRICE_DEFAULTS, HIDDEN_GLASSES, ITEM_UNITS, isRefItem, itemUnitFor, type Market, type Offer, PROFILE_KEYS, profileOn } from "@/lib/model";
 
 // Champ numérique avec son unité à droite : on sait toujours ce qu'on saisit.
 export function NumField({ value, onChange, unit, label, width = "w-full" }: { value: number | string; onChange: (v: number) => void; unit: string; label: string; width?: string }) {
@@ -103,7 +103,7 @@ export function AccessoriesEditor({ market, onChange, t }: { market: Market; onC
 export function GlassEditor({ market, onChange, t }: { market: Market; onChange: (m: Market) => void; t: T }) {
   return (
     <ul className="max-w-3xl divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-      {GLASSES.map((g) => (
+      {GLASSES.filter((g) => !HIDDEN_GLASSES.includes(g.id)).map((g) => (
         <PriceRow key={g.id} title={t(g.label)}>
           <NumField label={`${t(g.label)}, ${t("cat.price")}`} unit="Ar/m²" value={market.glass?.[g.id] ?? GLASS_PRICE_DEFAULTS[g.id] ?? 0} onChange={(v) => onChange({ ...market, glass: { ...market.glass, [g.id]: v } })} />
         </PriceRow>
@@ -164,7 +164,7 @@ export function CustomItems({ tab, market, onChange, onAdd, onEdit, t }: { tab: 
 
 // Lignes de la liste du calcul auxquelles un article peut correspondre, par onglet.
 const ofOptions = (tab: CatalogItem["tab"], t: T) =>
-  tab === "profiles" ? PROFILE_KEYS.map((k) => ({ value: k as string, label: t(k) })) : tab === "glass" ? GLASSES.map((g) => ({ value: g.id as string, label: t(g.label) })) : ACCESSORIES.map((a) => ({ value: a.key as string, label: t(a.key) }));
+  tab === "profiles" ? PROFILE_KEYS.map((k) => ({ value: k as string, label: t(k) })) : tab === "glass" ? GLASSES.filter((g) => !HIDDEN_GLASSES.includes(g.id)).map((g) => ({ value: g.id as string, label: t(g.label) })) : ACCESSORIES.map((a) => ({ value: a.key as string, label: t(a.key) }));
 const ofLabel = (tab: CatalogItem["tab"], of: string, t: T) => ofOptions(tab, t).find((o) => o.value === of)?.label ?? of;
 
 // Fenêtre d'un article, un à la fois : Enregistrer l'ajoute (ou le modifie), Annuler ou Échap le laisse tel quel. Pas de <form> : l'éditeur est déjà dans le formulaire de la page.

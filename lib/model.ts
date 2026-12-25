@@ -279,6 +279,15 @@ export type GlassId = (typeof GLASSES)[number]["id"];
 export const GLASS_IDS = GLASSES.map((g) => g.id) as [GlassId, ...GlassId[]];
 // Le motif n'a pas de sens sur un verre déjà traité (miroir, feuilleté, dépoli).
 export const PATTERN_GLASSES: readonly GlassId[] = ["clair", "teinte-bronze", "teinte-gris", "teinte-vert", "trempe"];
+// Verres et épaisseurs sans trace sur le marché malgache (fournisseur FDC-Madagascar : claire 3 à 12 mm, miroir, cathédrale, antélio, stadip ;
+// ateliers : teintée, trempé) : plus proposés dans l'éditeur, toujours valides pour relire les anciens devis.
+export const HIDDEN_GLASSES: readonly GlassId[] = ["teinte-vert", "depoli"];
+export const HIDDEN_THICKNESSES: readonly (typeof THICKNESSES)[number][] = ["4/12/4", "6/12/6"];
+// Verres proposés pour un ouvrage : un mur-rideau commence par l'antélio bleu, le verre des façades.
+export function glassChoices(cat: Category, current: GlassId) {
+  const list = GLASSES.filter((g) => !HIDDEN_GLASSES.includes(g.id) || g.id === current);
+  return cat === "mur-rideau" ? [...list.filter((g) => g.id === "reflechissant"), ...list.filter((g) => g.id !== "reflechissant")] : list;
+}
 
 // ---------- Validation (frontière de confiance : le serveur ne croit jamais le client) ----------
 const text = (max: number) => z.string().max(max);

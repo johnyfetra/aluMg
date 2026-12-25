@@ -26,7 +26,7 @@ const GLASS: Record<string, { color: string; opacity: number; rough: number; met
   "teinte-bronze": { color: "#8a6a45", opacity: 0.5, rough: 0.05, metal: 0 },
   "teinte-gris": { color: "#5d6672", opacity: 0.5, rough: 0.05, metal: 0 },
   "teinte-vert": { color: "#4f7d63", opacity: 0.5, rough: 0.05, metal: 0 },
-  reflechissant: { color: "#1b3d93", opacity: 0.85, rough: 0.02, metal: 0.95 }, // antélio bleu : miroir bleu profond
+  reflechissant: { color: "#4a95e8", opacity: 0.93, rough: 0.04, metal: 0.62 }, // antélio bleu : bleu franc à couche réfléchissante qui reflète le ciel, on ne voit presque pas dedans
   feuillete: { color: "#bcd7f4", opacity: 0.35, rough: 0.05, metal: 0 },
   trempe: { color: "#cfe6ff", opacity: 0.28, rough: 0.05, metal: 0 },
   depoli: { color: "#ffffff", opacity: 0.8, rough: 0.9, metal: 0 },

@@ -28,7 +28,7 @@ export function SwatchCheck({ id, size = 40, checked }: { id: FinishId; size?: n
 // Verres : teinte réelle (clair, teinté, miroir…) pour les listes de choix.
 const GLASS: Record<string, string> = {
   clair: "linear-gradient(135deg,#eaf4ff,#cfe3f7)", "teinte-bronze": "linear-gradient(135deg,#d9b38c,#8a6a4a)", "teinte-gris": "linear-gradient(135deg,#aab2bb,#5f6872)", "teinte-vert": "linear-gradient(135deg,#a9cdb4,#55806a)",
-  reflechissant: "linear-gradient(135deg,#e5eef7 0%,#8fa7bd 50%,#dfe9f2 100%)", feuillete: "linear-gradient(135deg,#dcecff,#b9d4ee)", trempe: "linear-gradient(135deg,#d6e9fb,#a8c8e6)", depoli: "repeating-linear-gradient(45deg,#eceff2 0 2px,#dfe3e8 2px 4px)",
+  reflechissant: "linear-gradient(135deg,#a9d0f5 0%,#3f86d8 55%,#8fc1f0 100%)", feuillete: "linear-gradient(135deg,#dcecff,#b9d4ee)", trempe: "linear-gradient(135deg,#d6e9fb,#a8c8e6)", depoli: "repeating-linear-gradient(45deg,#eceff2 0 2px,#dfe3e8 2px 4px)",
 };
 export function GlassSwatch({ id, size = 22 }: { id: string; size?: number }) {
   return <span aria-hidden className="inline-block shrink-0 rounded-md shadow-[inset_0_0_0_1px_rgba(0,0,0,0.2)]" style={{ width: size, height: size, background: GLASS[id] ?? GLASS.clair }} />;

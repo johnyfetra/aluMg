@@ -103,11 +103,11 @@ export function LineCard({
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
               <Field htmlFor={p("gt")} label={t("editor.glassType")} help="glassType">
-                <Select id={p("gt")} value={l.glassType} onChange={(v) => onChange({ glassType: v as Line["glassType"] })} options={GLASSES.map((g) => ({ value: g.id, label: t(g.label), leading: <GlassSwatch id={g.id} size={22} /> }))} />
+                <Select id={p("gt")} value={l.glassType} onChange={(v) => onChange({ glassType: v as Line["glassType"] })} options={glassChoices(cat, l.glassType).map((g) => ({ value: g.id, label: t(g.label), leading: <GlassSwatch id={g.id} size={22} /> }))} />
               </Field>
               </div>
               <Field htmlFor={p("th")} label={t("editor.thickness")} help="thickness">
-                <Select id={p("th")} value={l.thickness} onChange={(v) => onChange({ thickness: v as Line["thickness"] })} options={THICKNESSES.map((x) => ({ value: x, label: t(`thickness.${x}`) }))} />
+                <Select id={p("th")} value={l.thickness} onChange={(v) => onChange({ thickness: v as Line["thickness"] })} options={THICKNESSES.filter((x) => !HIDDEN_THICKNESSES.includes(x) || x === l.thickness).map((x) => ({ value: x, label: t(`thickness.${x}`) }))} />
               </Field>
               {cat !== "mur-rideau" && (
               <Field htmlFor={p("pt")} label={t("editor.pattern")} help="pattern">

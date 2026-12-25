@@ -237,7 +237,7 @@ function fill(head: Spec, raw: string, c: string): IntakeItem {
   if (/feuillete|securit|securite/.test(c)) spec.glassType = "feuillete";
   else if (/trempe/.test(c)) spec.glassType = "trempe";
   else if (/depoli|sable|opaque|intimite|vitre?\s*cache/.test(c)) spec.glassType = "depoli";
-  else if (/reflechissant|miroir/.test(c)) spec.glassType = "reflechissant";
+  else if (/reflechissant|miroir|antelio|bleu/.test(c)) spec.glassType = "reflechissant";
   else if (/teinte|fume/.test(c)) spec.glassType = /bronze/.test(c) ? "teinte-bronze" : /vert/.test(c) ? "teinte-vert" : "teinte-gris";
   if (cat === "porte") {
     if (/pleine|opaque|sans vitrage|bois plein|tole/.test(c)) spec.infill = "pleine";

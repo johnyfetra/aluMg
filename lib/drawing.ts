@@ -11,7 +11,7 @@ const GLASS_FILL: Record<string, string> = {
   "teinte-bronze": "#cbb497",
   "teinte-gris": "#9aa5b1",
   "teinte-vert": "#a8c9b5",
-  reflechissant: "#8fb2d6",
+  reflechissant: "#6fa6e0",
   feuillete: "#cfe0f5",
   trempe: "#dbeafe",
   depoli: "#eef2f7",

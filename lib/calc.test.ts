@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { accessoriesFor, billed, cutList, cwPriceParts, cwRef, normalize, setSize, surchargeKeys, unitPrice } from "./calc";
 import { drawingSvg } from "./drawing";
-import { CATEGORIES, DEFAULT_SETTINGS, GUARDS, INFILLS, type Line, OPENINGS_BY_CATEGORY, SHUTTERS, leafMarks, leafMotion, leavesSpec, lineSchema } from "./model";
+import { CATEGORIES, DEFAULT_SETTINGS, GUARDS, INFILLS, type Line, OPENINGS_BY_CATEGORY, SHUTTERS, glassChoices, leafMarks, leafMotion, leavesSpec, lineSchema } from "./model";
 
 const base: Line = {
   id: "00000000-0000-4000-8000-000000000000",
