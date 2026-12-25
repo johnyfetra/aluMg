@@ -23,6 +23,10 @@ export const users = pgTable(
   facebook: text("facebook").notNull().default(""), // lien de la page ou du compte Facebook donné à l'inscription (facultatif, voir lib/facebook.ts)
   mustChangePassword: boolean("must_change_password").notNull().default(false), // mot de passe temporaire donné par l'administration : à remplacer à la première connexion
   suspendedAt: timestamp("suspended_at", { withTimezone: true }), // suspendu par un administrateur : ni connexion, ni session valide
+  // double authentification des administrateurs (TOTP, application d'authentification) : clé active, clé en cours d'ajout, dernier pas de 30 s utilisé (un code ne sert qu'une fois)
+  totpSecret: text("totp_secret"),
+  totpPending: text("totp_pending"),
+  totpLastStep: integer("totp_last_step"),
   paidUntil: timestamp("paid_until", { withTimezone: true }), // abonnement payé jusqu'à cette date (voir lib/billing.ts) ; null : jamais payé
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 },
@@ -46,6 +50,7 @@ export const sessions = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+    mfaAt: timestamp("mfa_at", { withTimezone: true }), // compte admin : second facteur (code TOTP) validé pour cette session
   },
   (t) => [index("sessions_user_idx").on(t.userId), index("sessions_seen_idx").on(t.lastSeenAt)],
 );

@@ -94,7 +94,7 @@ export function useQuotes() {
 }
 
 // Session pour les pages publiques : jamais de redirection, renvoie null si personne n'est connecté.
-export type SessionInfo = Pick<SessionUser, "id" | "email" | "name" | "phone" | "avatar" | "role" | "verified" | "mustChangePassword">;
+export type SessionInfo = Pick<SessionUser, "id" | "email" | "name" | "phone" | "avatar" | "role" | "verified" | "mustChangePassword" | "mfa">;
 export const useSession = () =>
   useSWR<SessionInfo | null>(
     "session",

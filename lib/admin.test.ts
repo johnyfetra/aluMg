@@ -13,6 +13,7 @@ const repo = await import("./repo");
 const admin = await import("./admin");
 const socials = await import("./socials");
 const { requireAdmin, isResponse } = await import("./api");
+const { markSessionMfa } = await import("./auth");
 const { hashPassword, verifyPassword } = await import("./password");
 const { eq, sql } = await import("drizzle-orm");
 
@@ -178,7 +179,7 @@ describe("réseaux sociaux de la plateforme", () => {
 });
 
 describe("autorisation", () => {
-  it("refuse sans session (401), à un non-admin (403) et à un admin suspendu (401)", async () => {
+  it("refuse sans session (401), à un non-admin (403), à un admin sans second facteur (403) et à un admin suspendu (401)", async () => {
     jar.token = "";
     expect((await requireAdmin()) as Response).toMatchObject({ status: 401 });
     await sessionFor(clientId, "tok-client");
@@ -187,6 +188,10 @@ describe("autorisation", () => {
     const other = (await repo.createUser("admin2@alumg.mg", "Admin 2", "h", "admin", "", { verified: true }))!;
     await sessionFor(other, "tok-admin2");
     jar.token = "tok-admin2";
+    const noMfa = (await requireAdmin()) as Response;
+    expect(noMfa).toMatchObject({ status: 403 });
+    expect(await noMfa.json()).toEqual({ error: "mfa_required" }); // mot de passe seul : l'administration reste fermée
+    await markSessionMfa();
     expect(isResponse(await requireAdmin())).toBe(false);
     await admin.setSuspended(boss, other, true);
     expect((await requireAdmin()) as Response).toMatchObject({ status: 401 });

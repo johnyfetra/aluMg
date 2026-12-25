@@ -38,8 +38,9 @@ async function main() {
   const passwordHash = await hashPassword(password);
   const [existing] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email));
 
-  // e-mail tenu pour vérifié (sinon l'API répond « unverified ») ; une suspension est levée et les sessions ouvertes coupées
-  const set = { passwordHash, role: "admin" as const, name, emailVerifiedAt: new Date(), suspendedAt: null };
+  // e-mail tenu pour vérifié (sinon l'API répond « unverified ») ; une suspension est levée et les sessions ouvertes coupées ;
+  // la double authentification est remise à zéro (téléphone perdu) : elle se configure de nouveau à la prochaine connexion
+  const set = { passwordHash, role: "admin" as const, name, emailVerifiedAt: new Date(), suspendedAt: null, totpSecret: null, totpPending: null, totpLastStep: null };
   if (existing) {
     await db.update(schema.users).set(set).where(eq(schema.users.id, existing.id));
     await db.delete(schema.sessions).where(eq(schema.sessions.userId, existing.id));

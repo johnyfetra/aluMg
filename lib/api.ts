@@ -21,8 +21,13 @@ export async function requireRole(...roles: SessionUser["role"][]): Promise<Sess
   if (isResponse(user)) return user;
   return roles.includes(user.role) ? user : fail(403, "forbidden");
 }
-// Toutes les routes /api/admin/* : session valide en base, compte admin non suspendu (currentUser écarte les comptes suspendus).
-export const requireAdmin = () => requireRole("admin");
+// Toutes les routes /api/admin/* : session valide en base, compte admin non suspendu (currentUser écarte les comptes suspendus)
+// et second facteur (code TOTP) validé sur cette session : un mot de passe volé ne suffit pas à ouvrir l'administration.
+export async function requireAdmin(): Promise<SessionUser | NextResponse> {
+  const user = await requireRole("admin");
+  if (isResponse(user)) return user;
+  return user.mfa ? user : fail(403, "mfa_required");
+}
 export const isResponse = (x: unknown): x is NextResponse => x instanceof NextResponse;
 
 // Taille maximale d'un corps de requête (octets) : 2 Mo par défaut (réglages avec logo et signature) ; la messagerie accepte plus (pièces jointes).
