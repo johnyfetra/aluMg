@@ -1,4 +1,4 @@
-import { fail, json, parseBody } from "@/lib/api";
+import { fail, json, limited, parseBody } from "@/lib/api";
 import { appUser } from "@/lib/app-account";
 import { syncQuote, syncSchema } from "@/lib/app-sync";
 
@@ -7,6 +7,8 @@ import { syncQuote, syncSchema } from "@/lib/app-sync";
 export async function POST(req: Request) {
   const user = await appUser(req);
   if (!user) return fail(401, "unauthorized");
+  const blocked = await limited({ key: `app-sync:${user.id}`, limit: 60, windowSec: 600 });
+  if (blocked) return blocked;
   const p = await parseBody(req, syncSchema, 4_000_000);
   if ("res" in p) return p.res;
   const r = await syncQuote(user.id, p.data.quote, p.data.settings);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fail, isResponse, json, parseBody, requireRole } from "@/lib/api";
+import { fail, isResponse, json, limited, parseBody, requireRole } from "@/lib/api";
 import { messageSchema, readMessages, sendMessage } from "@/lib/chat";
 
 type Ctx = RouteContext<"/api/conversations/[id]/messages">;
@@ -16,6 +16,8 @@ export async function GET(req: Request, { params }: Ctx) {
 export async function POST(req: Request, { params }: Ctx) {
   const user = await requireRole("client", "menuisier", "admin");
   if (isResponse(user)) return user;
+  const blocked = await limited({ key: `msg:${user.id}`, limit: 40, windowSec: 60 }); // frein par compte : un script ne remplit pas la base
+  if (blocked) return blocked;
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return fail(404, "not_found");
   const p = await parseBody(req, messageSchema);

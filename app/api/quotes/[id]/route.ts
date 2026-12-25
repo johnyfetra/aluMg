@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fail, isResponse, json, parseBody, requireRole } from "@/lib/api";
+import { fail, isResponse, json, limited, parseBody, requireRole } from "@/lib/api";
 import { quoteSchema } from "@/lib/model";
 import { deleteQuote, getQuote, updateQuote } from "@/lib/repo";
 
@@ -17,6 +17,8 @@ export async function GET(_: Request, { params }: Ctx) {
 export async function PUT(req: Request, { params }: Ctx) {
   const user = await requireRole("menuisier");
   if (isResponse(user)) return user;
+  const blocked = await limited({ key: `quotes:w:${user.id}`, limit: 120, windowSec: 600 }); // frein par compte : un script ne remplit pas la base
+  if (blocked) return blocked;
   const { id } = await params;
   const p = await parseBody(req, quoteSchema);
   if ("res" in p) return p.res;

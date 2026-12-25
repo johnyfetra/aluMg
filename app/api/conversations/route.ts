@@ -1,4 +1,4 @@
-import { fail, isResponse, json, parseBody, requireRole } from "@/lib/api";
+import { fail, isResponse, json, limited, parseBody, requireRole } from "@/lib/api";
 import { listConversations, startConversation, startSchema } from "@/lib/chat";
 
 export async function GET() {
@@ -10,6 +10,8 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await requireRole("client", "menuisier", "admin");
   if (isResponse(user)) return user;
+  const blocked = await limited({ key: `conv:${user.id}`, limit: 20, windowSec: 600 }); // frein par compte : un script ne remplit pas la base
+  if (blocked) return blocked;
   const p = await parseBody(req, startSchema);
   if ("res" in p) return p.res;
   const r = await startConversation(user, p.data);
