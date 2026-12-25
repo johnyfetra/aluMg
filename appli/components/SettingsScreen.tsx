@@ -17,19 +17,19 @@ import { useSettings } from "../lib/store";
 import Community from "./Community";
 import UpdatePanel from "./UpdatePanel";
 
-// « company » : écran Profil de l'entreprise (menu du haut) ; les autres onglets forment la Configuration
-const TABS = ["prices", "suppliers", "pdf", "app"] as const;
-type Tab = (typeof TABS)[number] | "company";
+// « company » : écran Profil de l'entreprise, « suppliers » : écran Fournisseurs (onglets du bas) ; les autres onglets forment la Configuration
+const TABS = ["prices", "pdf", "app"] as const;
+type Tab = (typeof TABS)[number] | "company" | "suppliers";
 const APP_LOCALES: Locale[] = ["fr", "en"];
 
 // Réglages de l'application, enregistrés à chaque modification.
-export default function SettingsScreen({ settings, initialTab, profile }: { settings: Settings; initialTab?: string | null; profile?: boolean }) {
+export default function SettingsScreen({ settings, initialTab, profile, suppliers }: { settings: Settings; initialTab?: string | null; profile?: boolean; suppliers?: boolean }) {
   const { t, locale, setLocale } = useI18n();
   const theme = useTheme();
   const toast = useToast();
   const { save } = useSettings();
   const [s, setS] = useState(settings);
-  const [tab, setTab] = useState<Tab>(profile ? "company" : (TABS.find((x) => x === initialTab) ?? "prices"));
+  const [tab, setTab] = useState<Tab>(profile ? "company" : suppliers ? "suppliers" : (TABS.find((x) => x === initialTab) ?? "prices"));
   const first = useRef(true);
   useEffect(() => {
     if (first.current) return void (first.current = false);
@@ -69,8 +69,8 @@ export default function SettingsScreen({ settings, initialTab, profile }: { sett
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{t(profile ? "app.menu.profile" : "app.menu.config")}</h1>
-      {!profile && <div role="tablist" className="flex flex-wrap gap-1.5">
+      <h1 className="text-2xl font-bold">{t(profile ? "app.menu.profile" : suppliers ? "app.tab.suppliers" : "app.menu.config")}</h1>
+      {!profile && !suppliers && <div role="tablist" className="flex flex-wrap gap-1.5">
         {TABS.map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold ${tab === k ? "bg-primary text-on-primary" : "border border-line text-muted"}`}>
             {t(`app.tab.${k}`)}

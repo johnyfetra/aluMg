@@ -16,7 +16,7 @@ export default function WorkshopScreen({ quote, settings }: { quote: Quote; sett
     <div className="space-y-6">
       {/* feuille A4 ajustée à l'écran (zoom − / +), boutons hors du zoom */}
       <WorkshopView quote={{ ...quote, lines }} settings={settings} market={settings.market} backHref={href("devis", { id: quote.id })} wrapSheet={(sheet) => <ZoomBox>{sheet}</ZoomBox>} />
-      <ProfileNeeds lines={lines} plan={plan} t={t} suppliersHref={href("reglages")} />
+      <ProfileNeeds lines={lines} plan={plan} t={t} suppliersHref={href("fournisseurs")} />
     </div>
   );
 }

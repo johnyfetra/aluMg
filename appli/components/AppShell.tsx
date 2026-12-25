@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Building2, Moon, Sun, FileText, Plus, RotateCw, Settings2 } from "lucide-react";
+import { ArrowLeft, Building2, Moon, Sun, FileText, Plus, RotateCw, Settings2, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -93,8 +93,9 @@ export default function AppShell() {
   const quote = quotes.find((q) => q.id === id);
   const needsQuote = screen === "devis" || screen === "atelier" || screen === "apercu";
   const tabs = [
-    { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen !== "reglages" && screen !== "profil" },
+    { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen !== "reglages" && screen !== "profil" && screen !== "fournisseurs" },
     { to: "profil", label: t("app.menu.profileShort"), Icon: Building2, on: screen === "profil" },
+    { to: "fournisseurs", label: t("app.tab.suppliers"), Icon: Truck, on: screen === "fournisseurs" },
     { to: "reglages", label: t("app.menu.config"), Icon: Settings2, on: screen === "reglages" },
   ] as const;
 
@@ -146,6 +147,8 @@ export default function AppShell() {
           <SettingsScreen key={`reglages-${params.get("tab") ?? ""}`} settings={settings} initialTab={params.get("tab")} />
         ) : screen === "profil" ? (
           <SettingsScreen key="profil" settings={settings} profile />
+        ) : screen === "fournisseurs" ? (
+          <SettingsScreen key="fournisseurs" settings={settings} suppliers />
         ) : (
           <QuoteList quotes={quotes} canCreate={gate} />
         )}
@@ -168,7 +171,7 @@ export default function AppShell() {
         </div>
       )}
       {/* barre d'onglets collée au bas de l'écran, sur toute la largeur, comme une application mobile */}
-      {!needsQuote && <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] print:hidden">
+      {!needsQuote && <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] print:hidden">
         {tabs.map(({ to, label, Icon, on }) => (
           <a key={to} href={href(to)} aria-current={on ? "page" : undefined} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${on ? "text-primary" : "text-muted"}`}>
             {on && <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" />}
