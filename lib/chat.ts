@@ -2,6 +2,7 @@ import { imageSrc } from "./logo";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { ATTACH, ATTACH_MIME, isAudioMime, isImageMime } from "./attach";
+import { matchesMime } from "./sniff";
 import { getDb, schema } from "./db";
 import { totals } from "./totals";
 
@@ -276,7 +277,8 @@ export async function sendMessage(who: string, id: string, input: MessageInput):
     const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
     const size = bytesOf(f.data);
     total += size;
-    return { ok: ATTACH_MIME[f.mime]?.includes(ext) && size > 0 && size <= ATTACH.maxFile, name: cleanName(f.name), mime: f.mime, size, data: f.data, durationMs: isAudioMime(f.mime) ? (f.durationMs ?? null) : null };
+    // extension, type annoncé ET premiers octets doivent concorder : un script renommé en .pdf est refusé
+    return { ok: ATTACH_MIME[f.mime]?.includes(ext) && size > 0 && size <= ATTACH.maxFile && matchesMime(f.mime, f.data), name: cleanName(f.name), mime: f.mime, size, data: f.data, durationMs: isAudioMime(f.mime) ? (f.durationMs ?? null) : null };
   });
   if (files.some((f) => !f.ok)) return { ok: false, error: files.some((f) => f.size > ATTACH.maxFile) ? "too_big" : "bad_file" };
   if (total > ATTACH.maxTotal) return { ok: false, error: "too_big" };

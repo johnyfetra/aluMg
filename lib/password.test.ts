@@ -2,7 +2,7 @@ import { scryptSync, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
 import { isCommonPassword, passwordSchema } from "./password-policy";
-import { DATA_IMAGE } from "./image-schema";
+import { DATA_IMAGE, isDataImage } from "./image-schema";
 
 describe("hachage des mots de passe", () => {
   it("empreinte versionnée, sel aléatoire, vérification juste", async () => {
@@ -45,5 +45,8 @@ describe("images acceptées", () => {
     expect(DATA_IMAGE.test("data:image/svg+xml;base64,PHN2Zz4=")).toBe(false);
     expect(DATA_IMAGE.test("data:text/html;base64,PHNjcmlwdD4=")).toBe(false);
     expect(DATA_IMAGE.test("data:image/png;base64,<script>")).toBe(false);
+    expect(isDataImage("data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==")).toBe(true); // vraie signature PNG
+    expect(isDataImage("data:image/png;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==")).toBe(false); // <script> déguisé en PNG
+    expect(isDataImage("data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUg==")).toBe(false); // PNG annoncé comme JPEG
   });
 });

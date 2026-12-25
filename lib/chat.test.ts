@@ -90,7 +90,7 @@ describe("messagerie", () => {
     let first: string;
 
     it("envoie un fichier, une photo et lit leur contenu ; un tiers n'y accède pas", async () => {
-      const r = await chat.sendMessage(c1, conv, { body: "Voici le plan", files: [{ name: "plan.pdf", mime: "application/pdf", data: pdf }, { name: "mur.jpg", mime: "image/jpeg", data: Buffer.from("jpg").toString("base64") }] });
+      const r = await chat.sendMessage(c1, conv, { body: "Voici le plan", files: [{ name: "plan.pdf", mime: "application/pdf", data: pdf }, { name: "mur.jpg", mime: "image/jpeg", data: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]).toString("base64") }] });
       expect(r.ok).toBe(true);
       if (!r.ok) return;
       first = r.message.id;
@@ -109,6 +109,10 @@ describe("messagerie", () => {
       expect(await bad("page.html", "text/html")).toEqual({ ok: false, error: "bad_file" });
       expect(await bad("photo.png", "application/pdf")).toEqual({ ok: false, error: "bad_file" }); // extension qui ne correspond pas au type
       expect(await bad("gros.pdf", "application/pdf", Buffer.alloc(3_100_000).toString("base64"))).toEqual({ ok: false, error: "too_big" });
+      // contenu qui ne correspond pas au type annoncé : un script ou une page web renommés passent le nom et le type, pas les octets
+      expect(await bad("plan.pdf", "application/pdf", Buffer.from("<script>alert(1)</script>").toString("base64"))).toEqual({ ok: false, error: "bad_file" });
+      expect(await bad("photo.png", "image/png", pdf)).toEqual({ ok: false, error: "bad_file" });
+      expect(await bad("notes.txt", "text/plain", Buffer.from([0x4d, 0x5a, 0x90, 0x00]).toString("base64"))).toEqual({ ok: false, error: "bad_file" }); // exécutable Windows
     });
 
     it("répond à un message du même fil ; refuse un message d'un autre fil", async () => {
@@ -163,8 +167,8 @@ describe("messagerie", () => {
     });
 
     it("un message vocal garde sa durée ; seul l'audio en a une", async () => {
-      const audio = Buffer.from("OggS-fake").toString("base64");
-      const r = await chat.sendMessage(c1, conv, { body: "", files: [{ name: "vocal.webm", mime: "audio/webm", data: audio, durationMs: 12_500 }, { name: "n.pdf", mime: "application/pdf", data: Buffer.from("%PDF").toString("base64"), durationMs: 99 }] });
+      const audio = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]).toString("base64"); // en-tête WebM
+      const r = await chat.sendMessage(c1, conv, { body: "", files: [{ name: "vocal.webm", mime: "audio/webm", data: audio, durationMs: 12_500 }, { name: "n.pdf", mime: "application/pdf", data: Buffer.from("%PDF-1.4").toString("base64"), durationMs: 99 }] });
       expect(r.ok && r.message.attachments.map((a) => a.durationMs)).toEqual([12_500, null]);
     });
   });
