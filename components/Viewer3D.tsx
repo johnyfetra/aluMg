@@ -1067,7 +1067,7 @@ export type View = { az: number; el: number; dist?: number }; // azimut et élé
 // `compact` : vue plus basse, sans choix du mur, de la pièce ni de la qualité, ni mode d'emploi (carte d'ouvrage en slides de l'application mobile).
 // onChange : l'ouverture, la taille et la couleur réglées dans la vue modifient l'ouvrage ; sans onChange (devis verrouillé, vue du client), taille et couleur ne servent qu'à l'essai dans la vue.
 // presets : tailles standard seulement, sans saisie libre (vitrine de l'accueil).
-export default function Viewer3D({ line, highlight = null, stage: baseStage, bare = false, initialOpen = 0, view, dims, compact = false, height, onChange, hideFinishes, presets = false, workPicker = true }: { line: Viewable; highlight?: string | null; stage?: Stage; bare?: boolean; initialOpen?: number; view?: View; dims?: boolean; compact?: boolean; height?: string; onChange?: (p: Work) => void; hideFinishes?: readonly FinishId[]; presets?: boolean; workPicker?: boolean }) {
+export default function Viewer3D({ line, highlight = null, stage: baseStage, bare = false, initialOpen = 0, view, dims, compact = false, height, onChange, hideFinishes, presets = false, workPicker = true as boolean | "finish" }: { line: Viewable; highlight?: string | null; stage?: Stage; bare?: boolean; initialOpen?: number; view?: View; dims?: boolean; compact?: boolean; height?: string; onChange?: (p: Work) => void; hideFinishes?: readonly FinishId[]; presets?: boolean; workPicker?: boolean | "finish" }) {
   const { t } = useI18n();
   // couleur du mur choisie (éditeur et vue du client seulement, pas les rendus d'ambiance) : mémorisée dans le navigateur
   const picker = !!baseStage && !!dims && !bare;
@@ -1397,7 +1397,8 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
 
       {/* réglages sous la vue ; en plein écran, la barre d'outils en bas de la vue les remplace */}
       {!full && <>
-      {!bare && workPicker && <WorkPicker v={v} hide={hideFinishes} onChange={editWork} compact={compact} openings={!!onChange} free={!presets} />}
+      {/* workPicker « finish » : seulement la couleur du profilé (démo du mur-rideau : pas de taille à régler) */}
+      {!bare && workPicker && <WorkPicker v={v} hide={hideFinishes} onChange={editWork} compact={compact} openings={!!onChange} free={!presets} only={workPicker === "finish" ? "finish" : undefined} />}
 
       {picker && !compact && stage && (
         <div className="space-y-2">

@@ -6,7 +6,7 @@ import { lineOf, patchLine, workLabel } from "@/components/quote/WorkPicker";
 import { mobileOs } from "@/lib/appVersion";
 import { useI18n } from "@/lib/i18n";
 import { devisCopy } from "@/lib/marketing-devis";
-import { DEFAULT_SETTINGS, type Line, type WorkType } from "@/lib/model";
+import { CW_SYSTEMS, DEFAULT_SETTINGS, type Line, type WorkType } from "@/lib/model";
 import { supportUrl } from "@/lib/support";
 import { BlueprintGrid, CasementElevation, CornerBracket, LouvreDetail, MiterCorner, ProfileSection, ShutterDetail, SlidingElevation } from "./Decor";
 import Reveal from "./Reveal";
@@ -15,10 +15,9 @@ import Reveal from "./Reveal";
 // Même grammaire que l'ancien accueil (MarketingHome, gardé pour la future partie client) : sections numérotées, filets fins, orange réservé à l'action.
 const APK = "/downloads/AluMg-Devis.apk";
 const DEMO_WORKS: WorkType[] = ["fenetre", "porte", "naco", "roulant", "mur-rideau"];
-// Mur-rideau de démonstration : façade standard 4 × 2 trames de 1,20 × 1,50 m, grille alu visible et antélio bleu ; seul le nombre de soufflets se règle.
-// Les soufflets s'ajoutent d'abord sur le rang du haut, au milieu, comme sur une façade réelle.
-const CW_DEMO: Partial<Line> = { leaves: 4, rows: 2, width: 4800, height: 3000, cwSystem: "capot", finish: "naturel", cwColW: undefined, cwRowH: undefined };
-const CW_ORDER = [1, 2, 0, 3, 5, 6, 4, 7];
+// Mur-rideau de démonstration : celui que crée l'éditeur (3 × 2 trames de 1,20 × 1,50 m, VEC, antélio bleu), sans taille à régler ;
+// configuration minimale : système, couleur du profilé, nombre de fenêtres à soufflet (d'abord au rang du haut, au milieu).
+const CW_ORDER = [1, 0, 2, 4, 3, 5];
 
 // Décor : un dessin technique par section, même règle sur toutes les tailles d'écran.
 // Téléphone et tablette : dans le coin haut droit, pâle, sous le texte. Grand écran : dans la colonne gauche restée vide sous le numéro de section.
@@ -77,12 +76,13 @@ function Demo3D() {
   // téléphone : vue compacte (le canvas capte le doigt, une vue haute empêcherait de faire défiler la page)
   const [compact, setCompact] = useState(false);
   // ouvrage construit seulement côté navigateur : son identifiant aléatoire (crypto.randomUUID) bloquerait le prérendu de l'accueil
-  const [vents, setVents] = useState(2);
+  const [vents, setVents] = useState(1);
+  const [cw, setCw] = useState<Partial<Line>>({}); // système et couleur choisis pour le mur-rideau
   const base = useMemo(() => {
     if (!near) return null;
     const l = lineOf(work, DEFAULT_SETTINGS);
-    return work === "mur-rideau" ? patchLine(l, { ...CW_DEMO, cwVents: CW_ORDER.slice(0, vents) }, DEFAULT_SETTINGS) : l;
-  }, [near, work, vents]);
+    return work === "mur-rideau" ? patchLine(l, { ...cw, cwVents: CW_ORDER.slice(0, vents) }, DEFAULT_SETTINGS) : l;
+  }, [near, work, vents, cw]);
   // réglages faits dans la vue (ouverture, taille standard, couleur) : gardés tant qu'on reste sur le même type d'ouvrage
   const [edited, setEdited] = useState<{ work: WorkType; line: Line } | null>(null);
   const line = edited?.work === work ? edited.line : base;
@@ -105,16 +105,25 @@ function Demo3D() {
       </div>
       {/* la vue arrive en douceur */}
       <Reveal variant="scale" className="relative">
-        {line ? <Viewer3DLoader key={work} line={line} compact={compact} presets workPicker={work !== "mur-rideau"} initialOpen={work === "mur-rideau" ? 0.45 : 0} /* soufflets entrouverts : on les distingue des trames fixes */ onChange={(p) => setEdited({ work, line: patchLine(line, p, DEFAULT_SETTINGS) })} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
+        {line ? <Viewer3DLoader key={work} line={line} compact={compact} presets workPicker={work === "mur-rideau" ? "finish" : true} initialOpen={work === "mur-rideau" ? 0.45 : 0} /* soufflets entrouverts : on les distingue des trames fixes */ onChange={(p) => (work === "mur-rideau" ? setCw((x) => ({ ...x, ...p })) : setEdited({ work, line: patchLine(line, p, DEFAULT_SETTINGS) }))} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
       </Reveal>
       {work === "mur-rideau" && (
         // pas de taille à régler : une façade standard, seul le nombre de fenêtres à soufflet change
-        <div className="mt-3 flex items-center gap-3 text-sm">
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+          <div role="group" aria-label={t("editor.cwSystem")} className="flex gap-1.5">
+            {CW_SYSTEMS.map((x) => (
+              <button key={x} type="button" aria-pressed={(line?.cwSystem ?? "vec") === x} onClick={() => setCw((p) => ({ ...p, cwSystem: x }))} className="min-h-9 rounded-full border border-line px-3 text-xs font-medium hover:bg-surface-2 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary">
+                {t(`cw.${x}`).charAt(0).toUpperCase() + t(`cw.${x}`).slice(1)}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-3">
           <span className="font-medium">{c.cwVents}</span>
           <div className="flex items-center overflow-hidden rounded-full border border-line">
             <button type="button" aria-label={c.cwLess} disabled={vents <= 1} onClick={() => setVents((n) => n - 1)} className="grid size-9 place-items-center text-lg hover:bg-surface-2 disabled:opacity-40">−</button>
             <output aria-live="polite" className="w-8 text-center font-semibold tabular-nums">{vents}</output>
             <button type="button" aria-label={c.cwMore} disabled={vents >= CW_ORDER.length} onClick={() => setVents((n) => n + 1)} className="grid size-9 place-items-center text-lg hover:bg-surface-2 disabled:opacity-40">+</button>
+          </div>
           </div>
         </div>
       )}
