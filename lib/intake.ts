@@ -1,5 +1,5 @@
 import { normalize } from "./calc";
-import { type Category, type FinishId, type LeafMode, type Line, type Opening, lineSchema } from "./model";
+import { type Category, CW_SPAN, type FinishId, type LeafMode, type Line, type Opening, lineSchema } from "./model";
 
 // Assistant de demande de devis : comprend une description libre (« 3 fenêtres coulissantes 150x120 anthracite pour les chambres, un volet roulant motorisé… »)
 // et la transforme en ouvrages structurés, avec ce qui a été déduit par défaut et ce qui manque.
@@ -92,6 +92,7 @@ type Head = { re: RegExp; make: (m: RegExpExecArray) => Spec | "skip" };
 const HEADS: Head[] = [
   { re: /\b(?:portails?|grilles? de cloture|veranda|escalier|rampe|pergola|auvent|store)s?\b/g, make: () => "skip" },
   { re: /\bporte[- ]?fenetres?\b|\bbaies? (?:vitrees? )?(?:coulissantes? )?(?:porte|sur (?:la )?terrasse)\b/g, make: () => ({ category: "porte", opening: "coulissant" }) },
+  { re: /\bmurs?[- ]rideaux?\b|\bfacades? (?:vitrees?|en verre|aluminium)\b|\bcurtain walls?\b/g, make: () => ({ category: "mur-rideau", glassType: "reflechissant", thickness: "5" }) },
   { re: /\brideaux? (?:metalliques?|de fer|de garage)\b|\bvolets? metalliques?\b/g, make: () => ({ category: "volet", shutter: "rideau" }) },
   { re: /\bvolets?(?: roulants?)?\b|\broller shutters?\b|\bshutters?\b/g, make: () => ({ category: "volet", shutter: "roulant" }) },
   { re: /\bgarde[- ]?corps\b|\brambardes?\b|\bbalustrades?\b|\bmains? courantes?\b|\brailings?\b/g, make: () => ({ category: "garde-corps" }) },
@@ -164,7 +165,7 @@ function sizeRaw(c: string, category: Category, keepOrder = false): Size {
   if (one && !out.w && !out.h) out.w = mm(dec(one[1]), u(one[2]));
   return out;
 }
-const DEFAULT_SIZE: Record<Category, Required<Size>> = { fenetre: { w: 1200, h: 1200 }, porte: { w: 900, h: 2100 }, volet: { w: 1200, h: 1400 }, "garde-corps": { w: 3000, h: 1000 }, cloison: { w: 3000, h: 2400 } };
+const DEFAULT_SIZE: Record<Category, Required<Size>> = { fenetre: { w: 1200, h: 1200 }, porte: { w: 900, h: 2100 }, volet: { w: 1200, h: 1400 }, "garde-corps": { w: 3000, h: 1000 }, cloison: { w: 3000, h: 2400 }, "mur-rideau": { w: 3600, h: 3000 } };
 
 // Fiabilité d'un ouvrage : des dimensions inventées pèsent lourd, les autres suppositions un peu.
 const confidence = (a: AssumptionKey[]) => Math.max(0.15, Math.round((1 - (a.includes("size") ? 0.4 : 0) - 0.1 * new Set(a.filter((k) => k !== "size")).size) * 100) / 100);
@@ -197,7 +198,7 @@ function fill(head: Spec, raw: string, c: string): IntakeItem {
   const lv = new RegExp(`(${NUM})\\s*(?:vantaux|vantail|battants?|panneaux|portes?|volets)\\b`).exec(c);
   if (lv && toNum(lv[1]) >= 1 && cat !== "volet" && cat !== "garde-corps") spec.leaves = toNum(lv[1]);
   else if (/double porte|double battant|deux battants/.test(c)) spec.leaves = 2;
-  else if (/\bsimple\b|1 vantail/.test(c) && cat !== "cloison") spec.leaves = 1;
+  else if (/\bsimple\b|1 vantail/.test(c) && cat !== "cloison" && cat !== "mur-rideau") spec.leaves = 1;
 
   // taille
   const size = sizeOf(c, cat, spec.opening === "coulissant"); // une porte coulissante (porte-fenêtre) peut être plus large que haute
@@ -215,6 +216,7 @@ function fill(head: Spec, raw: string, c: string): IntakeItem {
     if (!size.w) assumptions.push("leaves");
   }
   if (cat === "cloison" && spec.leaves === undefined) spec.leaves = Math.max(1, Math.round(spec.width / 800));
+  if (cat === "mur-rideau" && spec.leaves === undefined) spec.leaves = Math.min(10, Math.max(1, Math.ceil(spec.width / CW_SPAN))); // les trames en hauteur sont déduites par normalize
 
   // couleur
   const finish = FINISH_WORDS.find(([re]) => re.test(c));

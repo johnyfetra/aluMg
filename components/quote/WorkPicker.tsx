@@ -8,7 +8,7 @@ import { type Line, type Settings, WORK_TYPES, type WorkType, workPatch } from "
 // Applique un changement à un ouvrage : taille par défaut si la catégorie change, un seul vantail pour une porte battante,
 // prix recalculé sauf s'il vient d'être fixé à la main.
 export function patchLine(l: Line, patch: Partial<Line>, s: Settings): Line {
-  const sizeReset = patch.category && patch.category !== l.category ? { width: DEFAULT_SIZE[patch.category][0], height: DEFAULT_SIZE[patch.category][1], leaves: patch.category === "cloison" ? 3 : 2 } : {};
+  const sizeReset = patch.category && patch.category !== l.category ? { width: DEFAULT_SIZE[patch.category][0], height: DEFAULT_SIZE[patch.category][1], leaves: patch.category === "cloison" || patch.category === "mur-rideau" ? 3 : 2, rows: undefined } : {};
   // une porte battante a un seul vantail (deux, c'est une porte à deux battants : choix du menuisier)
   const oneLeaf = (patch.opening ?? l.opening) === "ouvrant" && (patch.category ?? l.category) === "porte" && ("opening" in patch || "category" in patch) && !("leaves" in patch) ? { leaves: 1 } : {};
   const next = normalize({ ...l, ...sizeReset, ...oneLeaf, ...patch });

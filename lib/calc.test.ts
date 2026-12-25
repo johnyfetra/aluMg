@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessoriesFor, billed, cutList, normalize, surchargeKeys, unitPrice } from "./calc";
+import { accessoriesFor, billed, cutList, cwPriceParts, cwRef, normalize, setSize, surchargeKeys, unitPrice } from "./calc";
 import { drawingSvg } from "./drawing";
 import { CATEGORIES, DEFAULT_SETTINGS, GUARDS, INFILLS, type Line, OPENINGS_BY_CATEGORY, SHUTTERS, leafMarks, leafMotion, leavesSpec, lineSchema } from "./model";
 
@@ -115,6 +115,48 @@ describe("nouvelles catégories et nombre de vantaux libre", () => {
     const c = cutList({ ...base, category: "cloison", leaves: 4, width: 4000, height: 2400 });
     expect(c.glass[0].qty).toBe(4);
     expect(c.pieces.find((p) => p.profile === "pf.mullion")?.qty).toBe(3);
+  });
+  it("mur-rideau VEC : grille 3 × 2, cadres porte-verre, silicone structurel, prix au m²", () => {
+    const l = normalize({ ...base, category: "mur-rideau", leaves: 3, width: 3600, height: 3000, glassType: "reflechissant", thickness: "8", pattern: "granite" });
+    expect(l).toMatchObject({ rows: 2, opening: "fixe", cwSystem: "vec", pattern: "none" }); // façade : verre lisse, jamais de motif
+    const c = cutList(l);
+    const qty = (pf: string) => c.pieces.filter((p) => p.profile === pf).reduce((s, p) => s + p.qty, 0);
+    expect(qty("pf.cwMullion")).toBe(4); // cols + 1, toute hauteur
+    expect(qty("pf.cwTransom")).toBe(9); // cols × (rows + 1)
+    expect(qty("pf.cwPlate") + qty("pf.cwCover")).toBe(0); // VEC : ni serreur ni capot
+    expect(qty("pf.cwFrame")).toBe(24); // 4 côtés × 6 verres
+    expect(c.glass).toEqual([{ w: 1180, h: 1480, qty: 6 }]);
+    const acc = Object.fromEntries(accessoriesFor(l).map((a) => [a.key, a.qty]));
+    expect(acc).toMatchObject({ "acc.cwBracket": 8, "acc.cwTee": 18, "acc.cwBlock": 12 });
+    expect(acc["acc.cwStructural"]).toBeGreaterThan(0);
+    expect(acc["acc.cwScrew"]).toBeUndefined();
+    expect(billed(l, { minArea })).toEqual({ qty: 10.8, unit: "m²" });
+    expect(unitPrice(l, tariffs, surcharges, minArea)).toBe(Math.round(10.8 * tariffs["mur-rideau.vec"] * (1 + (surcharges["glass.reflechissant"] + surcharges["thickness.8"]) / 100)));
+    expect(normalize({ ...l, category: "cloison" }).cwSystem).toBeUndefined();
+    expect(glassChoices("mur-rideau", "clair")[0].id).toBe("reflechissant"); // antélio bleu en tête de liste
+    expect(glassChoices("fenetre", "clair").some((g) => g.id === "depoli")).toBe(false); // absent du marché malgache
+    expect(glassChoices("fenetre", "depoli").some((g) => g.id === "depoli")).toBe(true); // un ancien devis garde son verre
+  });
+  it("mur-rideau : capot, trames à la cote, soufflet facturé en plus, montants raboutés au-delà de 6 m", () => {
+    const l = normalize({ ...base, category: "mur-rideau", leaves: 2, rows: 2, width: 3000, height: 8000, cwSystem: "capot", cwColW: [1000, 2000], cwVents: [1, 7] });
+    expect(l.cwVents).toEqual([1]); // trame 7 hors de la grille 2 × 2
+    const c = cutList(l);
+    expect(c.pieces.find((p) => p.profile === "pf.cwMullion")).toMatchObject({ len: 4000, qty: 6 }); // 3 montants en 2 longueurs
+    expect(c.pieces.filter((p) => p.profile === "pf.cwTransom").map((p) => p.len)).toEqual([950, 1950]);
+    expect(c.pieces.some((p) => p.profile === "pf.cwVent")).toBe(true);
+    const acc = Object.fromEntries(accessoriesFor(l).map((a) => [a.key, a.qty]));
+    expect(acc).toMatchObject({ "acc.cwSplice": 3, "acc.cwArm": 2, "acc.cwStop": 1, "acc.handle": 2 }); // soufflet de 2 m : deux poignées
+    // sans soufflet : toute la façade au tarif du système ; avec : la trame B1 (2 m × 4 m) passe au tarif du soufflet
+    expect(unitPrice({ ...l, cwVents: undefined }, tariffs, surcharges, minArea)).toBe(Math.round(24 * tariffs["mur-rideau.capot"]));
+    const parts = cwPriceParts(l, tariffs, surcharges, minArea);
+    expect(parts).toEqual({ fixed: { qty: 16, unit: "m²", price: 16 * tariffs["mur-rideau.capot"] }, vents: { count: 1, area: 8, price: 8 * tariffs["mur-rideau.soufflet"] } });
+    expect(unitPrice(l, tariffs, surcharges, minArea)).toBe(parts.fixed.price + parts.vents.price);
+    expect(cwRef(5, 4)).toBe("B2");
+    expect(normalize({ ...l, width: 3500 }).cwColW).toEqual([1000, 2500]); // la dernière trame absorbe le changement
+    expect(setSize([1000, 2000], 0, 1500)).toEqual([1500, 1500]);
+    expect(setSize([1000, 2000], 0, 2800)).toBeNull();
+    expect(lineSchema.safeParse({ ...l, unit: 1 }).success).toBe(true); // 8 m permis au mur-rideau seulement
+    expect(lineSchema.safeParse({ ...base, height: 8000 }).success).toBe(false);
   });
   it("le nombre de vantaux reste dans la plage de l'ouverture", () => {
     expect(normalize({ ...base, leaves: 99 }).leaves).toBe(8);

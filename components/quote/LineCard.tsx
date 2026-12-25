@@ -9,13 +9,14 @@ import InfoTip, { type HelpTerm } from "../InfoTip";
 import { Choice, Field, FinishPicker } from "../ui";
 import WorksButton from "../WorksDialog";
 import SectionView from "../SectionView";
-import { allPieces, billedText, fmt, lineTotal, nacoBlades } from "@/lib/calc";
+import { allPieces, billed, billedText, cwPriceParts, fmt, lineTotal, nacoBlades } from "@/lib/calc";
 import { procure } from "@/lib/procure";
 import { costLine, marginBasis, marginOf } from "@/lib/costing";
 import { lineTitle } from "@/lib/describe";
 import { drawingSvg } from "@/lib/drawing";
 import { type T } from "@/lib/i18n";
-import { type LineReview, HIDDEN_OPENINGS, BOXES, CONTROLS, SLATS_RIDEAU, SLATS_ROULANT, type Slat, EXTRAS, FINISHES, GLASSES, GUARDS, INFILLS, type Line, OPENINGS_BY_CATEGORY, PATTERNS, PATTERN_GLASSES, DIRECTIONS, type LeafMode, hasLeafConfig, rangeOn, leafMarks, leafModes, presetModes, RANGES, THICKNESSES, type Settings, leavesSpec, WORK_TYPES, workType, workPatch, standardSizes, SERIES_HINTS, splitOf } from "@/lib/model";
+import { type LineReview, CW_ROWS_SPEC, HIDDEN_OPENINGS, BOXES, CONTROLS, SLATS_RIDEAU, SLATS_ROULANT, type Slat, EXTRAS, FINISHES, glassChoices, GUARDS, HIDDEN_THICKNESSES, INFILLS, type Line, OPENINGS_BY_CATEGORY, PATTERNS, PATTERN_GLASSES, DIRECTIONS, type LeafMode, hasLeafConfig, rangeOn, leafMarks, leafModes, presetModes, RANGES, THICKNESSES, type Settings, leavesSpec, WORK_TYPES, workType, workPatch, standardSizes, SERIES_HINTS, splitOf } from "@/lib/model";
+import CurtainWallFields from "./CurtainWallFields";
 import Select from "../Select";
 import { cap, price } from "./line";
 
@@ -64,10 +65,19 @@ export function LineCard({
   const cat = l.category;
   const openable = cat === "fenetre" || cat === "porte";
   const hasGlass = cat === "garde-corps" ? l.guard === "verre" : cat !== "volet" && !(cat === "porte" && l.infill === "pleine");
-  const canPattern = PATTERN_GLASSES.includes(l.glassType);
+  const canPattern = PATTERN_GLASSES.includes(l.glassType) && cat !== "mur-rideau"; // une façade est en verre lisse
   const sk = valid ? drawingSvg(l, l.id, 360, 280) : null;
   const tooLong = valid && procure(allPieces([l]), settings.market, settings.kerf).groups.some((g) => g.tooLong.length > 0); // pièce plus longue que les barres des fournisseurs
   const auto = valid ? price(l, settings) : l.unit;
+  // mur-rideau avec soufflets : au m², façade fixe et soufflets ont chacun leur tarif ; au prix de revient, le soufflet est la plus-value
+  // de sa fabrication (cadre d'ouvrant, compas, limiteur, poignée, double joint, montage) sur la même façade toute fixe
+  const cwParts = !valid || cat !== "mur-rideau" || !l.cwVents?.length ? null
+    : settings.pricing === "m2" ? cwPriceParts(l, settings.tariffs, settings.surcharges, settings.minArea, settings.tariffUnits)
+    : (() => {
+        const flat = price({ ...l, cwVents: undefined }, settings);
+        const p = cwPriceParts(l, settings.tariffs, settings.surcharges, settings.minArea, settings.tariffUnits);
+        return { fixed: { ...p.fixed, qty: Math.round(billed(l, settings).qty * 100) / 100, price: flat }, vents: { ...p.vents, price: auto - flat } };
+      })();
   // coût de revient d'un ouvrage (jamais montré au client)
   const cost = open && !clientMode && valid ? costLine(l, marginBasis(settings)) : null;
   const margin = cost ? marginOf(l.unit, cost.full) : 0;
@@ -99,9 +109,11 @@ export function LineCard({
               <Field htmlFor={p("th")} label={t("editor.thickness")} help="thickness">
                 <Select id={p("th")} value={l.thickness} onChange={(v) => onChange({ thickness: v as Line["thickness"] })} options={THICKNESSES.map((x) => ({ value: x, label: t(`thickness.${x}`) }))} />
               </Field>
+              {cat !== "mur-rideau" && (
               <Field htmlFor={p("pt")} label={t("editor.pattern")} help="pattern">
                 <Select id={p("pt")} disabled={!canPattern} value={canPattern ? l.pattern : "none"} onChange={(v) => onChange({ pattern: v as Line["pattern"] })} options={PATTERNS.map((x) => ({ value: x, label: t(`pattern.${x}`) }))} />
               </Field>
+              )}
             </div>
           )}
 
@@ -165,7 +177,7 @@ export function LineCard({
             </Field>
           )}
 
-          {(spec && spec.max > spec.min) || cat === "porte" ? (
+          {(spec && spec.max > spec.min && cat !== "mur-rideau") || cat === "porte" ? (
             <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
               {spec && spec.max > spec.min && (
                 <Stepper
@@ -179,6 +191,7 @@ export function LineCard({
                   onChange={(leaves) => onChange({ leaves })}
                 />
               )}
+
               {cat === "porte" && <Choice dense name={p("in")} legend={t("editor.infill")} help="infill" value={l.infill} options={INFILLS.map((x) => ({ value: x, label: t(`infill.${x}`) }))} onChange={(infill) => onChange({ infill })} />}
           {cat === "porte" && (l.infill === "traverse" || l.infill === "semi") && (
             <div role="group" aria-label={t("editor.split")} className="space-y-1.5">
@@ -207,6 +220,32 @@ export function LineCard({
   );
   const sizePanel = (
         <Panel name="size" title={t("editor.sectionSizePlace")} className="order-3 @2xl:order-none">
+          {cat === "mur-rideau" ? (() => {
+            // mur-rideau : on saisit une trame (entraxe des montants × hauteur de trame) et leur nombre ; la façade en découle
+            const rows = l.rows ?? 1;
+            const uw = Math.round(l.width / l.leaves);
+            const uh = Math.round(l.height / rows);
+            return (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <Field required htmlFor={p("w")} label={t("editor.cwUnitW")} help="dims">
+                    <input id={p("w")} className="input" type="number" inputMode="numeric" value={uw || ""} aria-invalid={!valid} onChange={(e) => onChange({ width: num(e.target.value) * l.leaves, cwColW: undefined })} />
+                  </Field>
+                  <Field required htmlFor={p("h")} label={t("editor.cwUnitH")} help="dims">
+                    <input id={p("h")} className="input" type="number" inputMode="numeric" value={uh || ""} aria-invalid={!valid} onChange={(e) => onChange({ height: num(e.target.value) * rows, cwRowH: undefined })} />
+                  </Field>
+                </div>
+                <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+                  <Stepper id={p("lv")} label={t("editor.cwCols")} value={l.leaves} min={spec?.min ?? 1} max={spec?.max ?? 10} onChange={(leaves) => onChange({ leaves, width: uw * leaves, cwColW: undefined })} />
+                  <Stepper id={p("rows")} label={t("editor.cwRows")} value={rows} min={CW_ROWS_SPEC.min} max={CW_ROWS_SPEC.max} onChange={(r) => onChange({ rows: r, height: uh * r, cwRowH: undefined })} />
+                </div>
+                <p className="rounded-lg bg-surface-2 px-3 py-2 text-sm" role="status">
+                  <strong>{t("editor.cwTotal")} : {fmt(l.width)} × {fmt(l.height)} mm</strong> <span className="text-muted">· {fmt(Math.round((l.width * l.height) / 1e4) / 100)} m² · {t("editor.cwHint")}</span>
+                </p>
+                {valid && <CurtainWallFields l={l} id={l.id} t={t} onChange={onChange} />}
+              </div>
+            );
+          })() : (
           <div className="grid grid-cols-2 gap-3">
             <Field required htmlFor={p("w")} label={cat === "garde-corps" ? t("editor.length") : t("editor.width")} help="dims">
               <input id={p("w")} className="input" type="number" inputMode="numeric" value={l.width || ""} aria-invalid={!valid} onChange={(e) => onChange({ width: num(e.target.value) })} />
@@ -215,6 +254,7 @@ export function LineCard({
               <input id={p("h")} className="input" type="number" inputMode="numeric" value={l.height || ""} aria-invalid={!valid} onChange={(e) => onChange({ height: num(e.target.value) })} />
             </Field>
           </div>
+          )}
           {l.opening === "jalousie" && valid && (
             <p className="rounded-lg bg-surface-2 px-3 py-2 text-sm" role="status">
               <strong>{nacoBlades(l.height)} {t("naco.blades")}</strong> <span className="text-muted">· {t("naco.bladesHint")}</span>
@@ -267,6 +307,15 @@ export function LineCard({
                 <p className="text-xl font-bold tabular-nums">{fmt(lineTotal(l))} {t("common.currency")}</p>
               </div>
             </div>
+            {cwParts && (
+              // un mur-rideau avec soufflets : deux prix distincts, la façade fixe et les soufflets (par exemplaire)
+              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 rounded-lg bg-surface-2 px-3 py-2 text-xs">
+                <dt className="text-muted">{t("editor.cwFixed")} · {fmt(cwParts.fixed.qty)} {cwParts.fixed.unit}</dt>
+                <dd className="text-right font-semibold tabular-nums">{fmt(cwParts.fixed.price)} {t("common.currency")}</dd>
+                <dt className="text-muted">{cwParts.vents.count} {t("editor.cwVentsWord")} · {fmt(cwParts.vents.area)} m²</dt>
+                <dd className="text-right font-semibold tabular-nums">{fmt(cwParts.vents.price)} {t("common.currency")}</dd>
+              </dl>
+            )}
             {cost && (
               <div className="space-y-2 rounded-lg border border-line bg-surface p-3">
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
@@ -470,7 +519,7 @@ export function LineCard({
 
   const finish = FINISHES.find((f) => f.id === l.finish);
   const thumb = valid && !open ? drawingSvg(l, `th${l.id}`, 76, 58) : null;
-  const leafList = valid && (cat === "fenetre" || cat === "porte" || cat === "cloison") && l.leaves > 1 ? leafMarks(l).join(" · ") : "";
+  const leafList = valid && (cat === "fenetre" || cat === "porte" || cat === "cloison" || cat === "mur-rideau") && l.leaves > 1 ? leafMarks(l).join(" · ") : "";
   return (
     <div id={`line-${l.id}`} className={`card scroll-mt-20 !p-0 ${valid ? "" : "border-danger"} ${focused ? "ring-2 ring-primary" : ""}`}>
       <h3 className="m-0">

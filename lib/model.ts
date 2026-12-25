@@ -5,7 +5,7 @@ import type { Messages } from "./messages/fr";
 type Label = keyof Messages;
 
 // ---------- Catalogues d'options (source unique : formulaire, calcul, PDF, validation) ----------
-export const CATEGORIES = ["fenetre", "porte", "volet", "garde-corps", "cloison"] as const;
+export const CATEGORIES = ["fenetre", "porte", "volet", "garde-corps", "cloison", "mur-rideau"] as const;
 export const OPENINGS = ["coulissant", "ouvrant", "oscillo", "soufflet", "jalousie", "fixe"] as const;
 export const GUARDS = ["barreaudage", "verre"] as const;
 export const RANGES = ["europeen", "asiatique"] as const;
@@ -114,7 +114,7 @@ export const editMode = (status: Status, linked: boolean): EditMode => {
 
 // Types d'ouvrage tels que les ateliers les vendent : le naco et le rideau métallique sont des produits à part entière, pas une option cachée d'une fenêtre ou d'un volet.
 // Chacun s'appuie sur une catégorie du calcul (fenêtre, porte, volet…) ; le type affiché se déduit de l'ouvrage, il n'est pas stocké.
-export const WORK_TYPES = ["fenetre", "naco", "porte", "roulant", "rideau", "garde-corps", "cloison"] as const;
+export const WORK_TYPES = ["fenetre", "naco", "porte", "roulant", "rideau", "garde-corps", "cloison", "mur-rideau"] as const;
 export type WorkType = (typeof WORK_TYPES)[number];
 export const workType = (l: Pick<Line, "category" | "opening" | "shutter">): WorkType =>
   l.category === "volet" ? (l.shutter === "rideau" ? "rideau" : "roulant") : l.category === "fenetre" && l.opening === "jalousie" ? "naco" : l.category;
@@ -124,6 +124,7 @@ export const workPatch = (type: WorkType, l: Pick<Line, "category" | "opening">)
     case "fenetre": return { category: "fenetre", opening: l.category === "fenetre" && l.opening !== "jalousie" ? l.opening : "coulissant" };
     case "roulant": return { category: "volet", shutter: "roulant" };
     case "rideau": return { category: "volet", shutter: "rideau" };
+    case "mur-rideau": return { category: "mur-rideau", glassType: "reflechissant", thickness: "5", pattern: "none" }; // façade : antélio bleu (FDC le vend en 5 mm)
     default: return { category: type };
   }
 };
@@ -153,6 +154,7 @@ export const OPENINGS_BY_CATEGORY: Record<Category, readonly Opening[]> = {
   volet: [],
   "garde-corps": [],
   cloison: [],
+  "mur-rideau": [],
 };
 
 // Nombre de vantaux : quelques valeurs rapides, mais tout entier entre min et max est accepté.
@@ -166,8 +168,16 @@ const LEAVES_SPEC: Record<Opening, Spec> = {
   fixe: { presets: [1], min: 1, max: 1 },
 };
 const PANELS_SPEC: Spec = { presets: [2, 3, 4, 5], min: 1, max: 10 };
+// Mur-rideau : une grille de montants (verticaux) et de traverses (horizontales) ; leaves = nombre de trames en largeur, rows = en hauteur.
+// VEC : verre extérieur collé (silicone structurel), la grille alu reste à l'intérieur et la façade est tout verre ; capot : verre pressé par un serreur, capot visible dehors.
+export const CW_SYSTEMS = ["vec", "capot"] as const;
+export type CwSystem = (typeof CW_SYSTEMS)[number];
+export const CW_ROWS_SPEC: Spec = { presets: [1, 2, 3], min: 1, max: 10 };
+export const CW_SPAN = 1200; // entraxe courant des montants (mm) : au-delà, le verre et les montants travaillent trop au vent
+export const CW_STOREY = 1500; // hauteur courante d'une trame (mm)
+export const CW_MAX = 15000; // façade la plus grande d'un seul ouvrage (mm) ; au-delà de 6 m, les montants sont raboutés
 export const leavesSpec = (l: { category: Category; opening: Opening }): Spec | null =>
-  l.category === "cloison" ? PANELS_SPEC : l.category === "fenetre" || l.category === "porte" ? LEAVES_SPEC[l.opening] : null;
+  l.category === "cloison" || l.category === "mur-rideau" ? PANELS_SPEC : l.category === "fenetre" || l.category === "porte" ? LEAVES_SPEC[l.opening] : null;
 
 // ---------- Configuration des vantaux ----------
 // Chaque vantail a un mode : F = fixe, L / R = coulisse vers la gauche / la droite (coulissant) ou charnières à gauche / à droite (battant),
@@ -213,13 +223,13 @@ export function leafMotion(l: Cfg) {
 
 // Repères professionnels : V1, V2… pour les vantaux mobiles, F1, F2… pour les parties fixes (de gauche à droite) ; P1… pour les panneaux de cloison.
 export function leafMarks(l: Cfg & { category: Category }): string[] {
-  if (l.category === "cloison") return Array.from({ length: l.leaves }, (_, i) => `P${i + 1}`);
+  if (l.category === "cloison" || l.category === "mur-rideau") return Array.from({ length: l.leaves }, (_, i) => `P${i + 1}`);
   let v = 0;
   let f = 0;
   return leafMotion(l).map((m) => (m.fixed ? `F${++f}` : `V${++v}`));
 }
 
-const MARK: Record<Category, string> = { fenetre: "F", porte: "P", volet: "VR", "garde-corps": "GC", cloison: "CL" };
+const MARK: Record<Category, string> = { fenetre: "F", porte: "P", volet: "VR", "garde-corps": "GC", cloison: "CL", "mur-rideau": "MR" };
 // Repère d'ouvrage : lettre de catégorie + rang dans la catégorie (F-01, P-02…).
 export function lineMarks(lines: readonly { category: Category }[]): string[] {
   const seen: Partial<Record<Category, number>> = {};
@@ -277,7 +287,12 @@ export const lineSchema = z.object({
   id: z.string().min(1).max(64),
   category: z.enum(CATEGORIES),
   opening: z.enum(OPENINGS),
-  leaves: z.number().int().min(1).max(10), // 10 = maximum de panneaux d'une cloison
+  leaves: z.number().int().min(1).max(10), // 10 = maximum de panneaux d'une cloison ou de trames en largeur d'un mur-rideau
+  rows: z.number().int().min(1).max(10).optional(), // mur-rideau : nombre de trames en hauteur (traverses intermédiaires = rows - 1)
+  cwSystem: z.enum(CW_SYSTEMS).optional(), // mur-rideau : VEC (défaut) ou à capot
+  cwColW: z.array(z.number().int().min(100).max(6000)).max(10).optional(), // mur-rideau : largeur de chaque trame, de gauche à droite (mm) ; absent : trames égales
+  cwRowH: z.array(z.number().int().min(100).max(6000)).max(10).optional(), // mur-rideau : hauteur de chaque trame, de haut en bas (mm) ; absent : trames égales
+  cwVents: z.array(z.number().int().min(0).max(99)).max(100).optional(), // mur-rideau : trames ouvrantes à soufflet (rang × colonnes + colonne, depuis le haut à gauche)
   guard: z.enum(GUARDS).default("barreaudage"),
   direction: z.enum(DIRECTIONS).optional(),
   leafCfg: z.array(z.enum(LEAF_MODES)).max(10).optional(),
@@ -293,8 +308,8 @@ export const lineSchema = z.object({
   thickness: z.enum(THICKNESSES),
   pattern: z.enum(PATTERNS),
   extras: z.array(z.enum(EXTRAS)).max(EXTRAS.length),
-  width: z.number().min(200).max(6000),
-  height: z.number().min(200).max(6000),
+  width: z.number().min(200).max(CW_MAX), // 6 m au plus, sauf un mur-rideau (voir la vérification sous le schéma)
+  height: z.number().min(200).max(CW_MAX),
   qty: z.number().int().min(1).max(999),
   room: text(60).optional(), // où l'ouvrage se pose (« Chambre 1, façade sud »)
   note: text(300).optional(), // remarque libre sur l'ouvrage (visible du client)
@@ -303,7 +318,7 @@ export const lineSchema = z.object({
   series: z.string().trim().max(24).optional(), // série du profilé chez le fournisseur (K56, T55 Max…) : les clients demandent « prix m² K56 », elle figure sur le devis
   ref: z.string().max(64).optional(), // même ouvrage demandé à plusieurs menuisiers : posé par le serveur à la demande, il relie les devis d'une même demande
   unit: z.number().min(0).max(1e10), // prix unitaire en Ar : calculé puis modifiable à la main
-});
+}).refine((l) => l.category === "mur-rideau" || (l.width <= 6000 && l.height <= 6000), { message: "6000 mm max", path: ["width"] });
 export type Line = z.infer<typeof lineSchema>;
 
 const requestSchema = z.object({
@@ -398,6 +413,9 @@ export const TARIFF_KEYS = [
   "garde-corps.barreaudage",
   "garde-corps.verre",
   "cloison.fixe",
+  "mur-rideau.vec",
+  "mur-rideau.capot",
+  "mur-rideau.soufflet",
 ] as const;
 export type TariffKey = (typeof TARIFF_KEYS)[number];
 export type Tariffs = Record<TariffKey, number>; // Ar par m² (ou par mètre, voir TARIFF_UNITS), gamme asiatique, profil blanc, verre clair 5 mm
@@ -439,6 +457,7 @@ export const SURCHARGE_DEFAULTS: Record<string, number> = Object.fromEntries(SUR
 export const PROFILE_KEYS: readonly Label[] = [
   "pf.dormant", "pf.sash", "pf.battement", "pf.mid", "pf.louvre", "pf.box", "pf.guide",
   "pf.slat", "pf.shaft", "pf.slatR", "pf.post", "pf.rail", "pf.bar", "pf.mullion",
+  "pf.cwMullion", "pf.cwTransom", "pf.cwPlate", "pf.cwCover", "pf.cwFrame", "pf.cwVent",
 ];
 // Accessoires (quincaillerie) : prix à l'unité ou au mètre ; les quantités par ouvrage sont calculées (voir accessoriesFor).
 export const ACCESSORIES = [
@@ -455,6 +474,18 @@ export const ACCESSORIES = [
   { key: "acc.motor", unit: "piece", def: 180000 },
   { key: "acc.crank", unit: "piece", def: 25000 },
   { key: "acc.silicone", unit: "piece", def: 7000 },
+  // mur-rideau (grille à capot serreur)
+  { key: "acc.cwBracket", unit: "piece", def: 25000 },
+  { key: "acc.cwTee", unit: "piece", def: 4000 },
+  { key: "acc.cwGasket", unit: "ml", def: 2500 },
+  { key: "acc.cwScrew", unit: "piece", def: 500 },
+  { key: "acc.cwBlock", unit: "piece", def: 1500 },
+  { key: "acc.cwSealant", unit: "piece", def: 18000 },
+  { key: "acc.cwStructural", unit: "piece", def: 35000 },
+  { key: "acc.cwClip", unit: "piece", def: 1500 },
+  { key: "acc.cwArm", unit: "piece", def: 30000 },
+  { key: "acc.cwSplice", unit: "piece", def: 20000 },
+  { key: "acc.cwStop", unit: "piece", def: 15000 },
 ] as const satisfies readonly { key: Label; unit: "piece" | "ml"; def: number }[];
 export type AccessoryKey = (typeof ACCESSORIES)[number]["key"];
 // Verre : prix au m² pour une épaisseur simple de 4 à 6 mm ; le double vitrage et les fortes épaisseurs sont majorés dans le calcul.
@@ -497,6 +528,7 @@ export const finishMarkup = (m: Market, f: FinishId) => m.finishPct?.[f] ?? grou
 const BAR_PRICE: Record<string, number> = {
   "pf.dormant": 85000, "pf.sash": 70000, "pf.battement": 60000, "pf.mid": 55000, "pf.louvre": 40000, "pf.box": 120000, "pf.guide": 65000,
   "pf.slat": 45000, "pf.shaft": 50000, "pf.slatR": 38000, "pf.post": 90000, "pf.rail": 75000, "pf.bar": 30000, "pf.mullion": 70000,
+  "pf.cwMullion": 160000, "pf.cwTransom": 120000, "pf.cwPlate": 45000, "pf.cwCover": 40000, "pf.cwFrame": 55000, "pf.cwVent": 75000, // mur-rideau : montant et traverse tubulaires, serreur, capot
 };
 export const DEFAULT_MARKET: Market = {
   offers: Object.fromEntries(PROFILE_KEYS.map((k) => [k, [{ length: 6000, price: BAR_PRICE[k] }, { length: 4000, price: Math.round((BAR_PRICE[k] * 0.72) / 1000) * 1000 }]])),
@@ -619,7 +651,7 @@ export type Issuer = Pick<Settings, (typeof ISSUER_KEYS)[number]>;
 export const LEGACY_TARIFFS: Tariffs = {
   "fenetre.coulissant": 450000, "fenetre.ouvrant": 480000, "fenetre.oscillo": 520000, "fenetre.soufflet": 400000, "fenetre.jalousie": 350000, "fenetre.fixe": 300000,
   "porte.coulissant": 520000, "porte.ouvrant": 560000, "volet.roulant": 380000, "volet.rideau": 300000,
-  "garde-corps.barreaudage": 350000, "garde-corps.verre": 700000, "cloison.fixe": 420000,
+  "garde-corps.barreaudage": 350000, "garde-corps.verre": 700000, "cloison.fixe": 420000, "mur-rideau.vec": 750000, "mur-rideau.capot": 650000, "mur-rideau.soufflet": 900000,
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -669,6 +701,9 @@ export const DEFAULT_SETTINGS: Settings = {
     "garde-corps.barreaudage": 350000,
     "garde-corps.verre": 700000,
     "cloison.fixe": 420000,
+    "mur-rideau.vec": 750000, // estimations sans prix publié, à régler
+    "mur-rideau.capot": 650000,
+    "mur-rideau.soufflet": 900000, // ouvrant à soufflet dans la façade (cadre, compas, poignée, joint) : au m² de soufflet
   },
   surcharges: SURCHARGE_DEFAULTS,
   market: DEFAULT_MARKET,

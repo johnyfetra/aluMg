@@ -102,10 +102,10 @@ export default function ClientLineCard({ quoteId, line: l, index, mark, priced, 
                       <dd className="font-medium">{cap(t(`opening.${l.opening}`))}</dd>
                     </div>
                   )}
-                  {(l.category === "fenetre" || l.category === "porte" || l.category === "cloison") && l.leaves > 1 && (
+                  {(l.category === "fenetre" || l.category === "porte" || l.category === "cloison" || l.category === "mur-rideau") && (l.leaves > 1 || !!l.rows) && (
                     <div className="flex justify-between gap-4 px-3 py-2">
-                      <dt className="text-muted">{t(l.category === "cloison" ? "editor.panels" : "editor.leaves")}<InfoTip term="leaves" /></dt>
-                      <dd className="font-medium tabular-nums">{l.leaves}</dd>
+                      <dt className="text-muted">{t(l.category === "cloison" ? "editor.panels" : l.category === "mur-rideau" ? "editor.cwWord" : "editor.leaves")}<InfoTip term="leaves" /></dt>
+                      <dd className="font-medium tabular-nums">{l.category === "mur-rideau" ? `${l.leaves} × ${l.rows ?? 1}` : l.leaves}</dd>
                     </div>
                   )}
                   <div className="flex justify-between gap-4 px-3 py-2">

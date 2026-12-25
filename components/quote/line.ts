@@ -8,6 +8,7 @@ export const DEFAULT_SIZE: Record<Category, [number, number]> = {
   volet: [1200, 1500],
   "garde-corps": [2000, 1000],
   cloison: [2400, 2400],
+  "mur-rideau": [3600, 3000],
 };
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const price = (l: Line, s: Settings) => salePrice(l, s);

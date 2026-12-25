@@ -8,7 +8,8 @@ import { activeLines, totals } from "./totals";
 
 export const laborMinutes = (l: Line, labor: Settings["labor"], glassArea: number) => {
   const cuts = cutList(l).pieces.reduce((s, p) => s + p.qty, 0);
-  return labor.fixedMin + labor.cutMin * cuts + labor.leafMin * l.leaves + labor.glazingMin * glassArea;
+  const leaves = l.category === "mur-rideau" ? (l.cwVents?.length ?? 0) : l.leaves; // mur-rideau : seuls les soufflets se montent comme un vantail
+  return labor.fixedMin + labor.cutMin * cuts + labor.leafMin * leaves + labor.glazingMin * glassArea;
 };
 
 export type LineCost = {

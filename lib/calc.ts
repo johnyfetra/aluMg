@@ -1,12 +1,13 @@
 import type { Messages } from "./messages/fr";
-import { type AccessoryKey, type Line, FINISHES, PATTERN_GLASSES, type TariffKey, type TariffUnit, type Tariffs, OPENINGS_BY_CATEGORY, SLATS_ROULANT, SLATS_RIDEAU, SLAT_PITCH, hasLeafConfig, leafMotion, leavesSpec, splitOf } from "./model";
+import { type AccessoryKey, CW_ROWS_SPEC, CW_STOREY, type Line, FINISHES, PATTERN_GLASSES, type TariffKey, type TariffUnit, type Tariffs, OPENINGS_BY_CATEGORY, SLATS_ROULANT, SLATS_RIDEAU, SLAT_PITCH, hasLeafConfig, leafMotion, leavesSpec, splitOf } from "./model";
 
 type Label = keyof Messages;
 
 // Une coupe : quel profilé (section achetée en barres) sert à quel élément de l'ouvrage.
 export type Piece = { profile: Label; element: Label; len: number; qty: number; line?: number; range?: Line["range"]; finish?: Line["finish"] };
 export type Pane = { w: number; h: number; qty: number };
-export type Dims = Pick<Line, "category" | "opening" | "leaves" | "shutter" | "guard" | "infill" | "width" | "height"> & Partial<Pick<Line, "box" | "slat" | "battement">>;
+export type Dims = Pick<Line, "category" | "opening" | "leaves" | "shutter" | "guard" | "infill" | "width" | "height"> & Partial<Pick<Line, "box" | "slat" | "battement" | CwKeys>>;
+type CwKeys = "rows" | "cwSystem" | "cwColW" | "cwRowH" | "cwVents";
 
 // Naco : des lames de verre de 100 mm empilées entre deux montants ; leur nombre découle de la hauteur (40 mm de jeu en haut et en bas), jamais saisi.
 export const NACO_BLADE = 100;
@@ -24,8 +25,8 @@ export function normalize(l: Line): Line {
   if (spec) next.leaves = Math.min(spec.max, Math.max(spec.min, Math.round(next.leaves) || spec.min));
   else next.leaves = 1;
   if (next.category !== "porte") next.infill = "vitree";
-  const glassy = next.category === "fenetre" || next.category === "porte" || next.category === "cloison" || (next.category === "garde-corps" && next.guard === "verre");
-  if (!glassy || !PATTERN_GLASSES.includes(next.glassType)) next.pattern = "none";
+  const glassy = next.category === "fenetre" || next.category === "porte" || next.category === "cloison" || next.category === "mur-rideau" || (next.category === "garde-corps" && next.guard === "verre");
+  if (!glassy || next.category === "mur-rideau" || !PATTERN_GLASSES.includes(next.glassType)) next.pattern = "none"; // une façade est en verre lisse
   if (next.category !== "fenetre" && next.category !== "porte") next.extras = [];
   // « double sens » (B) n'a de sens que sur une porte battante
   // options de volet : valeurs valides pour le type de volet, sinon retirées
@@ -38,6 +39,15 @@ export function normalize(l: Line): Line {
     delete next.slat;
     delete next.net;
   }
+  if (next.category === "mur-rideau") {
+    next.rows = Math.min(CW_ROWS_SPEC.max, Math.max(CW_ROWS_SPEC.min, Math.round(next.rows ?? next.height / CW_STOREY) || 1));
+    next.cwSystem ??= "vec";
+    next.cwColW = fitSizes(next.cwColW, next.leaves, next.width);
+    next.cwRowH = fitSizes(next.cwRowH, next.rows, next.height);
+    const vents = [...new Set(next.cwVents ?? [])].filter((i) => i < next.leaves * next.rows!).sort((a, b) => a - b);
+    next.cwVents = vents.length ? vents : undefined;
+    for (const k of ["cwColW", "cwRowH", "cwVents"] as const) if (next[k] === undefined) delete next[k];
+  } else for (const k of ["rows", "cwSystem", "cwColW", "cwRowH", "cwVents"] as const) delete next[k];
   if (next.leafCfg?.includes("B") && !(next.category === "porte" && next.opening === "ouvrant")) delete next.leafCfg;
   if (next.leafCfg && (next.leafCfg.length !== next.leaves || !hasLeafConfig(next))) delete next.leafCfg;
   return next;
@@ -68,6 +78,34 @@ export function cutList(l: Dims) {
     pieces.push(P("pf.post", "el.post", H, spans + 1), P("pf.rail", "el.railTop", L, 1), P("pf.rail", "el.railBottom", L, 1));
     if (l.guard === "barreaudage") pieces.push(P("pf.bar", "el.bar", H - 120, Math.ceil(L / 120)));
     else glass.push({ w: Math.round(L / spans) - 90, h: H - 150, qty: spans });
+    return { pieces, glass, panels };
+  }
+
+  if (category === "mur-rideau") {
+    const g = cwGrid(l);
+    const add = (list: (Piece | Pane)[], key: (x: Piece & Pane) => boolean, x: Piece | Pane) => {
+      const same = list.find((y) => key(y as Piece & Pane));
+      if (same) same.qty += x.qty;
+      else list.push(x);
+    };
+    const piece = (pf: Label, el: Label, len: number, qty: number) => add(pieces, (y) => y.profile === pf && y.element === el && y.len === len, P(pf, el, len, qty));
+    // montants filants toute hauteur (raboutés par un manchon au-delà d'une barre), traverses coupées entre deux montants
+    piece("pf.cwMullion", "el.cwMullion", g.mullion.len, g.mullion.parts * (g.cols.length + 1));
+    for (const w of g.cols) piece("pf.cwTransom", "el.cwTransom", w - CW_PROFILE, g.rows.length + 1);
+    if (g.system === "capot") {
+      // serreur (vissé, il presse le verre sur la grille) et capot clipsé, sur chaque ligne de la grille
+      for (const pf of ["pf.cwPlate", "pf.cwCover"] as const) {
+        const el = pf === "pf.cwPlate" ? "el.cwPlate" : "el.cwCover";
+        piece(pf, el, g.mullion.len, g.mullion.parts * (g.cols.length + 1));
+        for (const w of g.cols) piece(pf, el, w - CW_PROFILE, g.rows.length + 1);
+      }
+    }
+    for (const c of g.cells) {
+      // VEC : chaque verre est collé sur un cadre porte-verre ; ouvrant (VEC ou capot) : cadre d'ouvrant à soufflet
+      const frame = c.vent ? (["pf.cwVent", "el.cwVent"] as const) : g.system === "vec" ? (["pf.cwFrame", "el.cwFrame"] as const) : null;
+      if (frame) for (const len of [c.pane.w, c.pane.h]) piece(frame[0], frame[1], len, 2);
+      add(glass, (y) => y.w === c.pane.w && y.h === c.pane.h, { ...c.pane, qty: 1 });
+    }
     return { pieces, glass, panels };
   }
 
@@ -114,12 +152,51 @@ export function cutList(l: Dims) {
   return { pieces, glass, panels };
 }
 
+// Grille d'un mur-rideau : montants de 50 mm d'axe en axe, le verre entre 15 mm en feuillure de chaque côté.
+export const CW_PROFILE = 50;
+export const CW_MIN = 300;
+const CW_BAR = 6000; // longueur courante d'une barre de montant // plus petite trame fabricable (mm)
+// Cotes de trames : celles saisies si elles font le total, sinon parts égales (la dernière absorbe l'arrondi).
+export function splitSizes(total: number, n: number, sizes?: readonly number[]): number[] {
+  if (sizes?.length === n && sizes.reduce((a, b) => a + b, 0) === total) return [...sizes];
+  const e = Math.round(total / n);
+  return Array.from({ length: n }, (_, i) => (i < n - 1 ? e : total - e * (n - 1)));
+}
+// Cotes gardées quand le total change : la dernière trame absorbe l'écart, sinon on revient aux trames égales.
+function fitSizes(sizes: number[] | undefined, n: number, total: number) {
+  if (sizes?.length !== n) return undefined;
+  const last = total - sizes.slice(0, -1).reduce((a, b) => a + b, 0);
+  return last >= CW_MIN ? [...sizes.slice(0, -1), last] : undefined;
+}
+// Change la cote d'une trame ; la voisine (la suivante, ou la précédente pour la dernière) compense pour garder le total. null : cote impossible.
+export function setSize(sizes: readonly number[], i: number, v: number): number[] | null {
+  const j = i < sizes.length - 1 ? i + 1 : i - 1;
+  if (j < 0) return null;
+  const next = [...sizes];
+  next[j] += next[i] - Math.round(v);
+  next[i] = Math.round(v);
+  return next[i] >= CW_MIN && next[j] >= CW_MIN ? next : null;
+}
+export function cwGrid(l: Pick<Dims, "leaves" | "width" | "height" | CwKeys>) {
+  const cols = splitSizes(l.width, Math.max(1, l.leaves), l.cwColW);
+  const rows = splitSizes(l.height, Math.max(1, l.rows ?? (Math.round(l.height / CW_STOREY) || 1)), l.cwRowH);
+  const vents = new Set(l.cwVents ?? []);
+  // trames de haut en bas, de gauche à droite ; le verre déborde de 15 mm sous la grille de chaque côté
+  const cells = rows.flatMap((h, r) => cols.map((w, c) => ({ r, c, w, h, vent: vents.has(r * cols.length + c), pane: { w: w - CW_PROFILE + 30, h: h - CW_PROFILE + 30 } })));
+  const parts = Math.ceil(l.height / CW_BAR);
+  return { system: l.cwSystem ?? "vec", cols, rows, cells, transoms: cols.length * (rows.length + 1), mullion: { parts, len: Math.ceil(l.height / parts) } };
+}
+// Repère tableur d'une trame : colonne en lettre, rang en chiffre depuis le haut (A1 en haut à gauche).
+export const cwRef = (k: number, cols: number) => `${String.fromCharCode(65 + (k % cols))}${Math.floor(k / cols) + 1}`;
+// Surface des ouvrants à soufflet d'un mur-rideau (m²).
+export const cwVentArea = (l: Pick<Dims, "leaves" | "width" | "height" | CwKeys>) => cwGrid(l).cells.reduce((s, c) => s + (c.vent ? (c.w * c.h) / 1e6 : 0), 0);
+
 // Pièces d'un même élément et d'une même longueur, regroupées pour le plan de coupe (voir lib/procure.ts).
 export type ElementUse = { element: Label; len: number; qty: number; lines: number[] };
 
 // ---------- Prix ----------
-export const tariffKey = (l: Pick<Line, "category" | "opening" | "shutter" | "guard">): TariffKey =>
-  (l.category === "volet" ? `volet.${l.shutter}` : l.category === "garde-corps" ? `garde-corps.${l.guard}` : l.category === "cloison" ? "cloison.fixe" : `${l.category}.${l.opening}`) as TariffKey;
+export const tariffKey = (l: Pick<Line, "category" | "opening" | "shutter" | "guard"> & Partial<Pick<Line, "cwSystem">>): TariffKey =>
+  (l.category === "volet" ? `volet.${l.shutter}` : l.category === "garde-corps" ? `garde-corps.${l.guard}` : l.category === "cloison" ? "cloison.fixe" : l.category === "mur-rideau" ? `mur-rideau.${l.cwSystem ?? "vec"}` : `${l.category}.${l.opening}`) as TariffKey;
 
 export const billedArea = (l: Pick<Line, "width" | "height">, minArea: number) => Math.max(minArea, (l.width * l.height) / 1e6);
 // Quantité facturée selon l'unité du tarif : surface (au moins minArea) ou mètre linéaire (largeur de l'ouvrage).
@@ -156,7 +233,24 @@ export function surchargeKeys(l: Line): string[] {
   return keys;
 }
 
+// Mur-rideau chiffré en deux parts : la façade fixe au tarif du système, les soufflets à leur propre tarif au m²
+// (cadre d'ouvrant, compas, poignée, joint : un soufflet coûte bien plus cher qu'une trame fixe). Sans soufflet, la seconde part est nulle.
+export function cwPriceParts(l: Line, tariffs: Tariffs, surcharges: Record<string, number>, minArea: number, tariffUnits?: Partial<Record<string, TariffUnit>>) {
+  const k = 1 + surchargeKeys(l).reduce((s, x) => s + (surcharges[x] ?? 0), 0) / 100;
+  const b = billed(l, { minArea, tariffUnits });
+  const ventArea = cwVentArea(l);
+  const fixedQty = b.unit === "m²" ? Math.max(0, b.qty - ventArea) : b.qty; // au ml, la façade se compte sur sa largeur entière
+  return {
+    fixed: { qty: Math.round(fixedQty * 100) / 100, unit: b.unit, price: Math.round(fixedQty * tariffs[tariffKey(l)] * k) },
+    vents: { count: l.cwVents?.length ?? 0, area: Math.round(ventArea * 100) / 100, price: Math.round(ventArea * tariffs["mur-rideau.soufflet"] * k) },
+  };
+}
+
 export function unitPrice(l: Line, tariffs: Tariffs, surcharges: Record<string, number>, minArea: number, tariffUnits?: Partial<Record<string, TariffUnit>>) {
+  if (l.category === "mur-rideau") {
+    const p = cwPriceParts(l, tariffs, surcharges, minArea, tariffUnits);
+    return p.fixed.price + p.vents.price;
+  }
   const pct = surchargeKeys(l).reduce((s, k) => s + (surcharges[k] ?? 0), 0);
   return Math.round(billed(l, { minArea, tariffUnits }).qty * tariffs[tariffKey(l)] * (1 + pct / 100));
 }
@@ -173,7 +267,7 @@ export const allPieces = (lines: Line[]): Piece[] =>
 
 // Accessoires nécessaires à UN ouvrage (la quantité du devis est appliquée par l'appelant) : poignées, serrures, charnières, galets, joints, moteur…
 // shortcut: règles génériques (nombre de charnières, longueur de joint), à ajuster avec les gens du métier.
-export function accessoriesFor(l: Pick<Line, "category" | "opening" | "leaves" | "direction" | "leafCfg" | "control" | "guard" | "extras" | "width" | "height"> & Partial<Pick<Line, "net">>): { key: AccessoryKey; qty: number }[] {
+export function accessoriesFor(l: Pick<Line, "category" | "opening" | "leaves" | "direction" | "leafCfg" | "control" | "guard" | "extras" | "width" | "height"> & Partial<Pick<Line, "net" | CwKeys>>): { key: AccessoryKey; qty: number }[] {
   const out: Partial<Record<AccessoryKey, number>> = {};
   const add = (k: AccessoryKey, n: number) => n > 0 && (out[k] = (out[k] ?? 0) + n);
   const W = l.width / 1000;
@@ -187,6 +281,33 @@ export function accessoriesFor(l: Pick<Line, "category" | "opening" | "leaves" |
   if (l.category === "garde-corps") {
     add("acc.plate", 2 * (Math.ceil(l.width / 1200) + 1));
     if (l.guard === "verre") add("acc.silicone", 1);
+  } else if (l.category === "mur-rideau") {
+    const g = cwGrid(l);
+    const nc = g.cols.length;
+    const nr = g.rows.length;
+    const around = g.cells.reduce((s, c) => s + (2 * (c.pane.w + c.pane.h)) / 1000, 0); // pourtour de tous les verres (m)
+    const grid = ((nc + 1) * l.height + (nr + 1) * l.width) / 1000; // longueur des lignes de la grille (m)
+    const vents = g.cells.filter((c) => c.vent);
+    add("acc.cwBracket", (nc + 1) * (Math.ceil(l.height / 3000) + 1)); // attaches au gros œuvre : en pied, en tête et au plus tous les 3 m
+    add("acc.cwTee", 2 * g.transoms); // une éclisse (connecteur) à chaque bout de traverse
+    add("acc.cwSplice", (g.mullion.parts - 1) * (nc + 1)); // manchon de jonction entre deux longueurs de montant
+    add("acc.cwBlock", 2 * g.cells.length); // cales d'assise sous chaque verre
+    if (g.system === "capot") {
+      add("acc.cwGasket", 2 * around); // joint EPDM intérieur et extérieur autour de chaque verre
+      add("acc.cwScrew", Math.ceil((grid * 1000) / 250)); // vis de serreur tous les 25 cm
+      add("acc.cwSealant", Math.max(1, Math.ceil(perimeter / 6))); // mastic de liaison au gros œuvre
+    } else {
+      add("acc.cwGasket", around); // joint côté intérieur entre cadre porte-verre et grille
+      add("acc.cwStructural", Math.max(1, Math.ceil(around / 4))); // silicone structurel : le cordon qui tient le verre sur son cadre
+      add("acc.cwClip", Math.ceil((around * 1000) / 300)); // pattes de maintien des cadres sur la grille, tous les 30 cm
+      add("acc.cwSealant", Math.max(1, Math.ceil((perimeter + (nc - 1) * H + (nr - 1) * W) / 6))); // joint silicone extérieur entre les verres et au gros œuvre
+    }
+    if (vents.length) {
+      add("acc.cwArm", 2 * vents.length); // deux compas (bras de projection) par soufflet
+      add("acc.cwStop", vents.length); // limiteur d'ouverture : en façade, un soufflet ne s'ouvre jamais en grand
+      add("acc.handle", vents.reduce((s, c) => s + (c.w > 1200 ? 2 : 1), 0)); // au-delà de 1,20 m, deux points de fermeture
+      add("acc.seal", vents.reduce((s, c) => s + (2 * 2 * (c.pane.w + c.pane.h)) / 1000, 0)); // double joint (frappe intérieure et extérieure)
+    }
   } else if (l.category === "cloison") {
     add("acc.silicone", Math.max(1, Math.ceil(perimeter / 8)));
   } else {

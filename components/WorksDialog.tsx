@@ -10,7 +10,7 @@ import { type Line, type WorkType, workType } from "@/lib/model";
 import { onImgError } from "@/lib/fallback";
 
 // Spécialité de réalisation qui correspond à chaque type d'ouvrage (les réalisations sont classées par spécialité).
-const SPECIALTY: Record<WorkType, string> = { fenetre: "fenetres", naco: "fenetres", porte: "portes", roulant: "volets", rideau: "volets", "garde-corps": "garde-corps", cloison: "cloisons" };
+const SPECIALTY: Record<WorkType, string> = { fenetre: "fenetres", naco: "fenetres", porte: "portes", roulant: "volets", rideau: "volets", "garde-corps": "garde-corps", cloison: "cloisons", "mur-rideau": "vitrerie" };
 const plain = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 // Mots qui précisent l'ouvrage dans le titre ou la description d'une réalisation : celles qui les citent passent en premier.
 const keywords = (l: Pick<Line, "category" | "opening" | "shutter">): RegExp | null => {
