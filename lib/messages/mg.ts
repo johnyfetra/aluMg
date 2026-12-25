@@ -2385,7 +2385,7 @@ export const mg: Messages = {
   "app.account.logoutConfirm": "Mijanona ao amin'ny finday ny tolo-bidinao. Mila aterineto ianao raha hiditra indray.",
   "app.trial.ended": "Tapitra ny andrana maimaim-poana. Ampandehano ny famandrihana ao amin'ny tranonkala hamoronana tetibidy vaovao. Mbola azo jerena ny tetibidinao.",
   "app.trial.text": "Maimaim-poana mandritra ny {days} andro ny AluMg Devis, hatramin'ny {date}. Aorian'izay, ampandehano ny famandrihana ao amin'ny tranonkala raha hanohy hamorona tetibidy. Mijanona ao amin'ny finday ny tetibidinao.",
-  "app.trial.title": "Andrana maimaim-poana iray volana",
+  "app.trial.title": "Andrana maimaim-poana",
   "app.plan.trialLeft": "Andrana : {n} andro",
   "app.plan.activate": "Ampandehano",
   "app.account.none": "Efa nandoa famandrihana tao amin'ny tranonkala? Midira hampandehanana ny fampiharana.",

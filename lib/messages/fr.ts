@@ -2383,7 +2383,7 @@ export const fr = {
   "app.account.logoutConfirm": "Vos devis restent dans le téléphone. Il faudra internet pour vous reconnecter.",
   "app.trial.ended": "L'essai gratuit est terminé. Activez votre abonnement sur le site pour créer de nouveaux devis. Vos devis restent consultables.",
   "app.trial.text": "AluMg Devis reste gratuit pendant {days} jours, jusqu'au {date}. Ensuite, activez votre abonnement sur le site pour continuer à créer des devis. Vos devis restent dans le téléphone.",
-  "app.trial.title": "Essai gratuit d'un mois",
+  "app.trial.title": "Essai gratuit",
   "app.plan.trialLeft": "Essai : {n} j",
   "app.plan.activate": "Activer",
   "app.account.none": "Abonné sur le site ? Connectez votre compte pour activer l'application.",

@@ -2383,7 +2383,7 @@ export const en: Messages = {
   "app.account.logoutConfirm": "Your quotes stay on the phone. You will need internet to sign in again.",
   "app.trial.ended": "The free trial is over. Activate your subscription on the website to create new quotes. Your quotes stay viewable.",
   "app.trial.text": "AluMg Devis stays free for {days} days, until {date}. After that, activate your subscription on the website to keep creating quotes. Your quotes stay on the phone.",
-  "app.trial.title": "One-month free trial",
+  "app.trial.title": "Free trial",
   "app.plan.trialLeft": "Trial: {n} d",
   "app.plan.activate": "Activate",
   "app.account.none": "Subscribed on the website? Sign in to activate the app.",

@@ -16,6 +16,12 @@ describe("licence de l'application", () => {
     expect(licenceState(on, t0 + 30 * DAY)).toEqual({ state: "expired" });
     expect(licenceState({ ...on, serverNow: new Date(t0 + 31 * DAY).toISOString() }, t0)).toEqual({ state: "expired" });
   });
+  it("date de fin reçue du serveur : durée et début réglés par l'équipe, même avant le début", () => {
+    const fixed = { ...on, startedAt: new Date(t0 + 10 * DAY).toISOString(), days: 15, expiresAt: new Date(t0 + 25 * DAY).toISOString() };
+    expect(licenceState(fixed, t0)).toMatchObject({ state: "trial", left: 25, endsAt: t0 + 25 * DAY });
+    expect(licenceState(fixed, t0 + 25 * DAY)).toEqual({ state: "expired" });
+    expect(licenceState({ ...on, startedAt: undefined, days: undefined }, t0)).toEqual({ state: "free" }); // activée mais sans date de fin : rien n'expire
+  });
   it("reculer l'horloge du téléphone ne rend pas de jours", () => {
     expect(licenceState({ ...on, maxLocal: t0 + 30 * DAY }, t0)).toEqual({ state: "expired" });
   });
