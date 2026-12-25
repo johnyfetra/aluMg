@@ -25,29 +25,48 @@ export async function checkTrial(device: string, now = new Date()) {
 }
 
 // Licence de l'application AluMg Devis (1.12 et suivantes) : gratuite sans limite tant que l'équipe n'a pas activé l'interrupteur de l'administration.
-// Activé : chaque appareil a LICENCE_TRIAL_DAYS jours d'essai à partir de son premier contrôle en ligne, puis l'abonnement du site (users.paid_until) est demandé.
+// Activée : chaque appareil a `days` jours d'essai, comptés depuis `startsAt` (une même date pour tous, AAAA-MM-JJ, minuit à Madagascar) ou,
+// sans date, depuis son premier contrôle en ligne ; ensuite l'abonnement du site (users.paid_until) est demandé.
+// Le téléphone ne compte rien tant qu'il n'a pas reçu sa date de fin (`expiresAt`) : licence éteinte, aucune date d'expiration n'existe.
 // Ligne d'essai distincte de celle des versions 1.10 (préfixe « licence| ») : un ancien essai déjà écoulé ne compte pas.
-export const LICENCE_TRIAL_DAYS = 30; // un mois
+export const LICENCE_TRIAL_DAYS = 30; // un mois, durée proposée par défaut
 const LICENCE_KEY = "app_licence";
+const DAY = 864e5;
+export const licenceConfigSchema = z.object({
+  on: z.boolean(),
+  days: z.number().int().min(1).max(365),
+  startsAt: z.iso.date().nullable(), // null : à la première connexion de chaque téléphone
+});
+export type LicenceConfig = z.infer<typeof licenceConfigSchema>;
+const DEFAULT_LICENCE: LicenceConfig = { on: false, days: LICENCE_TRIAL_DAYS, startsAt: null };
 
-export async function licenceOn() {
+export async function licenceConfig(): Promise<LicenceConfig> {
   const db = await getDb();
   const [row] = await db.select({ value: schema.siteConfig.value }).from(schema.siteConfig).where(eq(schema.siteConfig.key, LICENCE_KEY));
-  return row?.value === true;
+  if (row?.value === true) return { ...DEFAULT_LICENCE, on: true }; // ancien réglage : simple interrupteur
+  const parsed = licenceConfigSchema.safeParse(row?.value);
+  return parsed.success ? parsed.data : DEFAULT_LICENCE;
 }
+export const licenceOn = async () => (await licenceConfig()).on;
 
-export async function setLicence(actor: Actor, on: boolean) {
+export async function setLicence(actor: Actor, patch: Partial<LicenceConfig>) {
+  const next = licenceConfigSchema.parse({ ...(await licenceConfig()), ...patch });
   const db = await getDb();
   const c = schema.siteConfig;
   await db.transaction(async (tx) => {
-    await tx.insert(c).values({ key: LICENCE_KEY, value: on }).onConflictDoUpdate({ target: c.key, set: { value: on, updatedAt: new Date() } });
-    await audit(tx, actor, on ? "licence_on" : "licence_off", { id: null, label: "AluMg Devis" });
+    await tx.insert(c).values({ key: LICENCE_KEY, value: next }).onConflictDoUpdate({ target: c.key, set: { value: next, updatedAt: new Date() } });
+    await audit(tx, actor, next.on ? "licence_on" : "licence_off", { id: null, label: "AluMg Devis" }, { days: next.days, startsAt: next.startsAt });
   });
-  return { on };
+  return next;
 }
 
+// Début du décompte : la date fixée par l'équipe (minuit, heure de Madagascar), sinon le premier contrôle de l'appareil.
+export const licenceStart = (cfg: Pick<LicenceConfig, "startsAt">, deviceStart: string) => (cfg.startsAt ? new Date(`${cfg.startsAt}T00:00:00+03:00`).toISOString() : deviceStart);
+
 export async function checkLicence(device: string, now = new Date()) {
-  if (!(await licenceOn())) return { enforced: false as const, now: now.toISOString() };
+  const cfg = await licenceConfig();
+  if (!cfg.on) return { enforced: false as const, now: now.toISOString() };
   const t = await checkTrial(`licence|${device}`, now);
-  return { ...t, enforced: true as const, days: LICENCE_TRIAL_DAYS };
+  const startedAt = licenceStart(cfg, t.startedAt);
+  return { enforced: true as const, startedAt, now: t.now, days: cfg.days, expiresAt: new Date(Date.parse(startedAt) + cfg.days * DAY).toISOString() };
 }
