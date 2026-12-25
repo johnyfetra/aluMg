@@ -156,10 +156,12 @@ export default function AppShell() {
       </button>}
       {/* nouvelle version prête : redémarrer maintenant ou au prochain lancement ; jamais sur un devis ouvert, pour ne pas couper une saisie */}
       {update && !needsQuote && (
-        <div role="status" className="liquid fixed inset-x-0 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(24rem,calc(100%-1.5rem))] items-center gap-2 rounded-2xl p-2 pl-3 print:hidden">
-          <p className="min-w-0 flex-1 text-xs">{t("app.upd.ready")}</p>
-          <button type="button" className="btn-secondary !min-h-9 !px-3 text-xs" onClick={() => setUpdate(null)}>{t("app.update.later")}</button>
-          <button type="button" className="btn-primary !min-h-9 !px-3 text-xs" onClick={() => installNow(update)}>
+        // fond plein couleur de l'application : en verre translucide, la bannière disparaissait sur la liste des devis
+        <div role="status" className="fixed inset-x-0 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(24rem,calc(100%-1.5rem))] items-center gap-2 rounded-2xl bg-primary p-2 pl-3 text-on-primary shadow-[0_18px_40px_-12px_rgba(0,0,0,.6)] ring-1 ring-black/10 print:hidden">
+          <RotateCw size={18} aria-hidden className="shrink-0" />
+          <p className="min-w-0 flex-1 text-xs font-medium">{t("app.upd.ready")}</p>
+          <button type="button" className="min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold hover:bg-white/15" onClick={() => setUpdate(null)}>{t("app.update.later")}</button>
+          <button type="button" className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-primary" onClick={() => installNow(update)}>
             <RotateCw size={14} aria-hidden />
             {t("app.upd.restartShort")}
           </button>
