@@ -15,9 +15,26 @@ import Reveal from "./Reveal";
 // Même grammaire que l'ancien accueil (MarketingHome, gardé pour la future partie client) : sections numérotées, filets fins, orange réservé à l'action.
 const APK = "/downloads/AluMg-Devis.apk";
 const DEMO_WORKS: WorkType[] = ["fenetre", "porte", "naco", "roulant", "mur-rideau"];
-// Mur-rideau de démonstration : celui que crée l'éditeur (3 × 2 trames de 1,20 × 1,50 m, VEC, antélio bleu), sans taille à régler ;
-// configuration minimale : système, couleur du profilé, nombre de fenêtres à soufflet (d'abord au rang du haut, au milieu).
-const CW_ORDER = [1, 0, 2, 4, 3, 5];
+// Mur-rideau de démonstration : celui que crée l'éditeur (VEC, antélio bleu), trames standard de 1,20 × 1,50 m, sans cote à saisir ;
+// configuration minimale : système, couleur du profilé, nombre de trames en largeur et en hauteur, nombre de fenêtres à soufflet.
+const CW_W = 1200;
+const CW_H = 1500;
+// ordre d'ajout des soufflets : rang du haut d'abord, du milieu vers les bords, comme sur une façade réelle
+const cwOrder = (cols: number, rows: number) =>
+  Array.from({ length: rows }, (_, r) => [...Array(cols).keys()].sort((a, b) => Math.abs(a - (cols - 1) / 2) - Math.abs(b - (cols - 1) / 2) || a - b).map((c) => r * cols + c)).flat();
+
+function Count({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="font-medium">{label}</span>
+      <div className="flex items-center overflow-hidden rounded-full border border-line">
+        <button type="button" aria-label={`${label} −`} disabled={value <= min} onClick={() => onChange(value - 1)} className="grid size-9 place-items-center text-lg hover:bg-surface-2 disabled:opacity-40">−</button>
+        <output aria-live="polite" className="w-8 text-center font-semibold tabular-nums">{value}</output>
+        <button type="button" aria-label={`${label} +`} disabled={value >= max} onClick={() => onChange(value + 1)} className="grid size-9 place-items-center text-lg hover:bg-surface-2 disabled:opacity-40">+</button>
+      </div>
+    </div>
+  );
+}
 
 // Décor : un dessin technique par section, même règle sur toutes les tailles d'écran.
 // Téléphone et tablette : dans le coin haut droit, pâle, sous le texte. Grand écran : dans la colonne gauche restée vide sous le numéro de section.
@@ -77,12 +94,15 @@ function Demo3D() {
   const [compact, setCompact] = useState(false);
   // ouvrage construit seulement côté navigateur : son identifiant aléatoire (crypto.randomUUID) bloquerait le prérendu de l'accueil
   const [vents, setVents] = useState(1);
+  const [grid, setGrid] = useState({ cols: 3, rows: 2 });
   const [cw, setCw] = useState<Partial<Line>>({}); // système et couleur choisis pour le mur-rideau
   const base = useMemo(() => {
     if (!near) return null;
     const l = lineOf(work, DEFAULT_SETTINGS);
-    return work === "mur-rideau" ? patchLine(l, { ...cw, cwVents: CW_ORDER.slice(0, vents) }, DEFAULT_SETTINGS) : l;
-  }, [near, work, vents, cw]);
+    if (work !== "mur-rideau") return l;
+    const { cols, rows } = grid;
+    return patchLine(l, { ...cw, leaves: cols, rows, width: cols * CW_W, height: rows * CW_H, cwVents: cwOrder(cols, rows).slice(0, Math.min(vents, cols * rows)) }, DEFAULT_SETTINGS);
+  }, [near, work, vents, cw, grid]);
   // réglages faits dans la vue (ouverture, taille standard, couleur) : gardés tant qu'on reste sur le même type d'ouvrage
   const [edited, setEdited] = useState<{ work: WorkType; line: Line } | null>(null);
   const line = edited?.work === work ? edited.line : base;
@@ -105,10 +125,10 @@ function Demo3D() {
       </div>
       {/* la vue arrive en douceur */}
       <Reveal variant="scale" className="relative">
-        {line ? <Viewer3DLoader key={work} line={line} compact={compact} presets workPicker={work === "mur-rideau" ? "finish" : true} initialOpen={work === "mur-rideau" ? 0.45 : 0} /* soufflets entrouverts : on les distingue des trames fixes */ onChange={(p) => (work === "mur-rideau" ? setCw((x) => ({ ...x, ...p })) : setEdited({ work, line: patchLine(line, p, DEFAULT_SETTINGS) }))} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
+        {line ? <Viewer3DLoader key={work === "mur-rideau" ? `${work}-${grid.cols}x${grid.rows}` : work /* nouvelle grille : la vue se recrée et recadre la façade */} line={line} compact={compact} presets workPicker={work === "mur-rideau" ? "finish" : true} initialOpen={work === "mur-rideau" ? 0.45 : 0} /* soufflets entrouverts : on les distingue des trames fixes */ onChange={(p) => (work === "mur-rideau" ? setCw((x) => ({ ...x, ...p })) : setEdited({ work, line: patchLine(line, p, DEFAULT_SETTINGS) }))} /> : <div className="h-[min(240px,30vh)] rounded-xl bg-surface-2 sm:h-[440px]" aria-hidden />}
       </Reveal>
       {work === "mur-rideau" && (
-        // pas de taille à régler : une façade standard, seul le nombre de fenêtres à soufflet change
+        // pas de cote à saisir : des trames standard, on choisit seulement combien
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
           <div role="group" aria-label={t("editor.cwSystem")} className="flex gap-1.5">
             {CW_SYSTEMS.map((x) => (
@@ -117,14 +137,9 @@ function Demo3D() {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-3">
-          <span className="font-medium">{c.cwVents}</span>
-          <div className="flex items-center overflow-hidden rounded-full border border-line">
-            <button type="button" aria-label={c.cwLess} disabled={vents <= 1} onClick={() => setVents((n) => n - 1)} className="grid size-9 place-items-center text-lg hover:bg-surface-2 disabled:opacity-40">−</button>
-            <output aria-live="polite" className="w-8 text-center font-semibold tabular-nums">{vents}</output>
-            <button type="button" aria-label={c.cwMore} disabled={vents >= CW_ORDER.length} onClick={() => setVents((n) => n + 1)} className="grid size-9 place-items-center text-lg hover:bg-surface-2 disabled:opacity-40">+</button>
-          </div>
-          </div>
+          <Count label={t("editor.cwCols")} value={grid.cols} min={1} max={8} onChange={(cols) => setGrid((g) => ({ ...g, cols }))} />
+          <Count label={t("editor.cwRows")} value={grid.rows} min={1} max={4} onChange={(rows) => setGrid((g) => ({ ...g, rows }))} />
+          <Count label={c.cwVents} value={Math.min(vents, grid.cols * grid.rows)} min={0} max={grid.cols * grid.rows} onChange={setVents} />
         </div>
       )}
       <p className="mt-3 text-sm text-muted">{c.threeHint}</p>
