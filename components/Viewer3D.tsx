@@ -21,12 +21,12 @@ export type { Stage };
 export type Viewable = Pick<Line, "category" | "opening" | "leaves" | "direction" | "leafCfg" | "shutter" | "control" | "guard" | "infill" | "finish" | "glassType" | "thickness" | "pattern" | "range" | "extras" | "width" | "height" | "splitAt" | "battement"> & Partial<Pick<Line, "rows" | "cwSystem" | "cwColW" | "cwRowH" | "cwVents">>;
 
 // ---------- Matériaux ----------
-const GLASS: Record<string, { color: string; opacity: number; rough: number; metal: number }> = {
+const GLASS: Record<string, { color: string; opacity: number; rough: number; metal: number; env?: number; coat?: number }> = {
   clair: { color: "#c4e4f6", opacity: 0.3, rough: 0.03, metal: 0 },
   "teinte-bronze": { color: "#8a6a45", opacity: 0.5, rough: 0.05, metal: 0 },
   "teinte-gris": { color: "#5d6672", opacity: 0.5, rough: 0.05, metal: 0 },
   "teinte-vert": { color: "#4f7d63", opacity: 0.5, rough: 0.05, metal: 0 },
-  reflechissant: { color: "#4a95e8", opacity: 0.93, rough: 0.04, metal: 0.62 }, // antélio bleu : bleu franc à couche réfléchissante qui reflète le ciel, on ne voit presque pas dedans
+  reflechissant: { color: "#3f8ce4", opacity: 0.95, rough: 0.12, metal: 0.55, env: 1.2, coat: 0.25 }, // reflet doux : un reflet trop fort blanchissait le bleu sur téléphone // antélio bleu : bleu franc à couche réfléchissante qui reflète le ciel, on ne voit presque pas dedans
   feuillete: { color: "#bcd7f4", opacity: 0.35, rough: 0.05, metal: 0 },
   trempe: { color: "#cfe6ff", opacity: 0.28, rough: 0.05, metal: 0 },
   depoli: { color: "#ffffff", opacity: 0.8, rough: 0.9, metal: 0 },
@@ -283,7 +283,7 @@ function Pane({ w, h, position, thick }: { w: number; h: number; position?: [num
           {physical ? (
             <meshPhysicalMaterial color={tint} map={l.motif ? tex : null} bumpMap={l.motif ? tex : null} bumpScale={1.5} transmission={1} thickness={l.t * 8} ior={1.5} roughness={glass.rough} metalness={0} specularIntensity={1} envMapIntensity={1.6} attenuationColor={glass.color} attenuationDistance={0.6} clearcoat={0} />
           ) : (
-            <meshPhysicalMaterial color={glass.color} map={l.motif ? tex : null} bumpMap={l.motif ? tex : null} bumpScale={1.5} transparent opacity={glass.opacity} roughness={glass.rough} metalness={glass.metal} clearcoat={1} clearcoatRoughness={0.03} depthWrite={false} envMapIntensity={glass.metal > 0.5 ? 3.2 : 1.8} />
+            <meshPhysicalMaterial color={glass.color} map={l.motif ? tex : null} bumpMap={l.motif ? tex : null} bumpScale={1.5} transparent opacity={glass.opacity} roughness={glass.rough} metalness={glass.metal} clearcoat={glass.coat ?? 1} clearcoatRoughness={0.03} depthWrite={false} envMapIntensity={glass.env ?? (glass.metal > 0.5 ? 3.2 : 1.8)} />
           )}
         </mesh>
       ))}
@@ -1067,7 +1067,7 @@ export type View = { az: number; el: number; dist?: number }; // azimut et élé
 // `compact` : vue plus basse, sans choix du mur, de la pièce ni de la qualité, ni mode d'emploi (carte d'ouvrage en slides de l'application mobile).
 // onChange : l'ouverture, la taille et la couleur réglées dans la vue modifient l'ouvrage ; sans onChange (devis verrouillé, vue du client), taille et couleur ne servent qu'à l'essai dans la vue.
 // presets : tailles standard seulement, sans saisie libre (vitrine de l'accueil).
-export default function Viewer3D({ line, highlight = null, stage: baseStage, bare = false, initialOpen = 0, view, dims, compact = false, height, onChange, hideFinishes, presets = false }: { line: Viewable; highlight?: string | null; stage?: Stage; bare?: boolean; initialOpen?: number; view?: View; dims?: boolean; compact?: boolean; height?: string; onChange?: (p: Work) => void; hideFinishes?: readonly FinishId[]; presets?: boolean }) {
+export default function Viewer3D({ line, highlight = null, stage: baseStage, bare = false, initialOpen = 0, view, dims, compact = false, height, onChange, hideFinishes, presets = false, workPicker = true }: { line: Viewable; highlight?: string | null; stage?: Stage; bare?: boolean; initialOpen?: number; view?: View; dims?: boolean; compact?: boolean; height?: string; onChange?: (p: Work) => void; hideFinishes?: readonly FinishId[]; presets?: boolean; workPicker?: boolean }) {
   const { t } = useI18n();
   // couleur du mur choisie (éditeur et vue du client seulement, pas les rendus d'ambiance) : mémorisée dans le navigateur
   const picker = !!baseStage && !!dims && !bare;
@@ -1397,7 +1397,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
 
       {/* réglages sous la vue ; en plein écran, la barre d'outils en bas de la vue les remplace */}
       {!full && <>
-      {!bare && <WorkPicker v={v} hide={hideFinishes} onChange={editWork} compact={compact} openings={!!onChange} free={!presets} />}
+      {!bare && workPicker && <WorkPicker v={v} hide={hideFinishes} onChange={editWork} compact={compact} openings={!!onChange} free={!presets} />}
 
       {picker && !compact && stage && (
         <div className="space-y-2">
