@@ -191,7 +191,7 @@ export default function PublicShell({ children }: { children: ReactNode }) {
           <nav aria-label={c.account} className="px-3 md:px-0"><h2 className="eyebrow">{c.account}</h2><ul className="mt-5 space-y-3 text-sm">{[["/connexion",t("pub.login")],["/inscription?role=client",c.client],["/inscription?role=menuisier",c.pro]].map(([href,label])=><li key={href}><Link href={href} className="text-muted hover:text-primary hover:underline">{label}</Link></li>)}<li><a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" title={`WhatsApp ${SUPPORT_PHONE_DISPLAY}`} className="inline-flex items-center gap-1.5 text-muted hover:text-primary hover:underline"><MessageCircle size={14} aria-hidden />{t("support.contact")}</a></li></ul></nav>
         </div>
         <div className="flex flex-col items-center gap-3 text-xs text-muted md:col-span-3 md:flex-row md:justify-between md:border-t md:border-line md:pt-6">
-          <p>© AluMg</p>
+          <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">© AluMg<Link href="/mentions-legales" className="hover:text-ink hover:underline">Mentions légales</Link><Link href="/confidentialite" className="hover:text-ink hover:underline">Confidentialité</Link></p>
           <div className="flex items-center gap-3"><ThemeSwitch compact /><a href="#main" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium transition-colors hover:text-ink"><ArrowUp size={14} aria-hidden />{t("pub.top")}</a></div>
         </div>
       </div>
