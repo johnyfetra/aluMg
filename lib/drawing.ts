@@ -1,10 +1,10 @@
-import { nacoBlades } from "./calc";
+import { CW_PROFILE, cwGrid, nacoBlades } from "./calc";
 import { FINISHES, type Line, leafMarks, leafMotion, splitOf } from "./model";
 
 export type Drawable = Pick<
   Line,
   "category" | "opening" | "leaves" | "direction" | "leafCfg" | "shutter" | "control" | "guard" | "infill" | "finish" | "glassType" | "thickness" | "pattern" | "range" | "extras" | "width" | "height"
->;
+> & Partial<Pick<Line, "rows" | "cwSystem" | "cwColW" | "cwRowH" | "cwVents">>;
 
 const GLASS_FILL: Record<string, string> = {
   clair: "#dbeafe",
@@ -132,6 +132,20 @@ export function drawingSvg(l: Drawable, uid = "a", maxW = 260, maxH = 200) {
     }
     body += rect(ox, oy, fw, rail, FRAME) + rect(ox, oy + fh - rail, fw, rail, FRAME);
     for (let i = 0; i <= spans; i++) body += rect(ox + (fw - post) * (i / spans), oy, post, fh, FRAME);
+  } else if (l.category === "mur-rideau") {
+    // grille à ses vraies cotes, un verre par trame ; soufflet : triangle pointillé pointe en haut (charnière en haut, convention de dessin)
+    const g = cwGrid(l);
+    const m = Math.max(1, CW_PROFILE * s); // largeur vue réelle du profilé (50 mm) à l'échelle : une grande façade garde des traits fins
+    const xs = g.cols.reduce<number[]>((a, w) => [...a, a[a.length - 1] + w * s], [ox]);
+    const ys = g.rows.reduce<number[]>((a, h) => [...a, a[a.length - 1] + h * s], [oy]);
+    leafMm = g.cols.every((w) => w === g.cols[0]) ? g.cols[0] : 0;
+    for (const c of g.cells) {
+      const x = xs[c.c] + m / 2, y = ys[c.r] + m / 2, w = xs[c.c + 1] - xs[c.c] - m, h = ys[c.r + 1] - ys[c.r] - m;
+      body += glass(x, y, w, h);
+      if (c.vent) body += dashed(`${f(x + 2)},${f(y + h - 2)} ${f(x + w / 2)},${f(y + 2)} ${f(x + w - 2)},${f(y + h - 2)}`);
+    }
+    for (const x of xs) body += rect(Math.min(ox + fw - m, Math.max(ox, x - m / 2)), oy, m, fh, FRAME);
+    for (const y of ys) body += rect(ox, Math.min(oy + fh - m, Math.max(oy, y - m / 2)), fw, m, FRAME);
   } else if (l.category === "cloison") {
     body += frame(ox, oy, fw, fh);
     const n = l.leaves;

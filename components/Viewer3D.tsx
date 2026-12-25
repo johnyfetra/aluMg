@@ -5,7 +5,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useL
 import { ChevronDown, LocateFixed, Maximize2, Minimize2, Minus, Plus } from "lucide-react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { nacoBlades } from "@/lib/calc";
+import { cwGrid, nacoBlades } from "@/lib/calc";
 import { type MeshData, mitredFrameSides } from "@/lib/joinery/geometry";
 import { DORMANT_SLIDING, SASH, scaledSection } from "@/lib/joinery/profiles";
 import { fromEngine } from "@/lib/joinery/units";
@@ -18,7 +18,7 @@ import { Optional, rnd, type Room, roomBox, roomDepth, type Stage, Surroundings 
 
 export type { Stage };
 
-export type Viewable = Pick<Line, "category" | "opening" | "leaves" | "direction" | "leafCfg" | "shutter" | "control" | "guard" | "infill" | "finish" | "glassType" | "thickness" | "pattern" | "range" | "extras" | "width" | "height" | "splitAt" | "battement">;
+export type Viewable = Pick<Line, "category" | "opening" | "leaves" | "direction" | "leafCfg" | "shutter" | "control" | "guard" | "infill" | "finish" | "glassType" | "thickness" | "pattern" | "range" | "extras" | "width" | "height" | "splitAt" | "battement"> & Partial<Pick<Line, "rows" | "cwSystem" | "cwColW" | "cwRowH" | "cwVents">>;
 
 // ---------- Matériaux ----------
 const GLASS: Record<string, { color: string; opacity: number; rough: number; metal: number }> = {
@@ -731,6 +731,56 @@ function Partition({ v, W, H, t }: { v: Viewable; W: number; H: number; t: numbe
   );
 }
 
+// Mur-rideau, tel qu'on le voit sur une villa : VEC = façade tout verre, la grille alu reste derrière (côté intérieur), joints silicone noirs entre les verres ;
+// capot = grille visible dehors (capots en saillie). Trames à leurs vraies cotes ; un ouvrant à soufflet est montré entrouvert (pivot en haut, bas vers l'extérieur).
+// Soufflet de mur-rideau : pivote sur son arête haute, le bas part vers l'extérieur ; clic ou glisser vertical comme un soufflet de fenêtre.
+function CwVent({ position, amount, onToggle, children }: { position: [number, number, number]; amount: number; onToggle: Grab; children: ReactNode }) {
+  const tilt = useRef<THREE.Group>(null);
+  useSpring(amount, (x) => tilt.current && (tilt.current.rotation.x = -x * 0.62), 6.5);
+  return <group ref={tilt} position={position} onPointerDown={onToggle} onPointerOver={pointer(true)} onPointerOut={pointer(false)}>{children}</group>;
+}
+
+function CurtainWall({ v, W, H, amounts, bind }: { v: Viewable; W: number; H: number; amounts: number[]; bind: Bind }) {
+  const g = cwGrid(v);
+  const vec = g.system === "vec";
+  const m = 0.05;
+  const xs = g.cols.reduce<number[]>((a, w) => [...a, a[a.length - 1] + w / 1000], [-W / 2]); // abscisses des axes de montants
+  const ys = g.rows.reduce<number[]>((a, h) => [...a, a[a.length - 1] - h / 1000], [H]); // hauteurs des axes de traverses, de haut en bas
+  const zGrid = vec ? -0.09 : 0; // VEC : grille en retrait, derrière le verre
+  const zGlass = vec ? 0.006 : 0.03;
+  const joint = <meshStandardMaterial color="#3b3f45" roughness={0.55} metalness={0} />; // silicone gris foncé : de loin, un trait fin entre les verres
+  return (
+    <group>
+      {xs.map((x, i) => <Bar key={`m${i}`} element="el.cwMullion" size={[m, H, 0.15]} position={[Math.min(W / 2 - m / 2, Math.max(-W / 2 + m / 2, x)), H / 2, zGrid]} />)}
+      {ys.flatMap((y, r) => g.cols.map((_, c) => <Bar key={`t${r}-${c}`} element="el.cwTransom" size={[xs[c + 1] - xs[c] - m, m, 0.13]} position={[(xs[c] + xs[c + 1]) / 2, Math.min(H - m / 2, Math.max(m / 2, y)), zGrid]} />))}
+      {!vec && xs.map((x, i) => <Bar key={`c${i}`} element="el.cwCover" size={[m, H, 0.025]} position={[Math.min(W / 2 - m / 2, Math.max(-W / 2 + m / 2, x)), H / 2, 0.07]} />)}
+      {!vec && ys.flatMap((y, r) => g.cols.map((_, c) => <Bar key={`h${r}-${c}`} element="el.cwCover" size={[xs[c + 1] - xs[c] - m, m, 0.025]} position={[(xs[c] + xs[c + 1]) / 2, Math.min(H - m / 2, Math.max(m / 2, y)), 0.07]} />))}
+      {/* VEC : cordons de silicone noirs dans les joints entre verres et en rive */}
+      {vec && xs.map((x, i) => <mesh key={`jv${i}`} position={[Math.min(W / 2 - 0.007, Math.max(-W / 2 + 0.007, x)), H / 2, 0.004]}><boxGeometry args={[0.014, H, 0.012]} />{joint}</mesh>)}
+      {vec && ys.map((y, r) => <mesh key={`jh${r}`} position={[0, Math.min(H - 0.007, Math.max(0.007, y)), 0.004]}><boxGeometry args={[W, 0.014, 0.012]} />{joint}</mesh>)}
+      {g.cells.map((c, k) => {
+        const gap = vec ? 0.014 : m;
+        const w = xs[c.c + 1] - xs[c.c] - gap;
+        const h = ys[c.r] - ys[c.r + 1] - gap;
+        const cx = (xs[c.c] + xs[c.c + 1]) / 2;
+        const top = ys[c.r] - gap / 2;
+        return (
+          // pivot sur l'arête haute : le soufflet bascule vers l'extérieur
+          !c.vent ? <Pane key={k} w={w} h={h} position={[cx, top - h / 2, zGlass]} /> : (
+          <CwVent key={k} position={[cx, top, zGlass]} amount={amounts[k] ?? 0} onToggle={bind(k, "y", 1)}>
+            <Pane w={w} h={h} position={[0, -h / 2, 0]} />
+            <Bar element="el.cwVent" size={[w, 0.03, 0.04]} position={[0, -0.015, -0.03]} />
+            <Bar element="el.cwVent" size={[w, 0.03, 0.04]} position={[0, -h + 0.015, -0.03]} />
+            <Bar element="el.cwVent" size={[0.03, h, 0.04]} position={[-w / 2 + 0.015, -h / 2, -0.03]} />
+            <Bar element="el.cwVent" size={[0.03, h, 0.04]} position={[w / 2 - 0.015, -h / 2, -0.03]} />
+          </CwVent>
+          )
+        );
+      })}
+    </group>
+  );
+}
+
 // Rapport largeur / hauteur de la vue : un téléphone en portrait voit peu de largeur, le recul permis grandit d'autant.
 function Aspect({ onChange }: { onChange: (a: number) => void }) {
   const a = useThree((s) => s.size.width / Math.max(1, s.size.height));
@@ -990,12 +1040,13 @@ const useReducedMotion = () =>
 
 function isMovable(v: Viewable) {
   if (v.category === "volet") return true;
+  if (v.category === "mur-rideau") return !!v.cwVents?.length; // les soufflets s'ouvrent comme une fenêtre
   if (v.category !== "fenetre" && v.category !== "porte") return false;
   return v.opening !== "fixe" && (v.opening === "jalousie" || leafMotion(v).some((m) => !m.fixed));
 }
 
 // Quelles « parties mobiles » cliquables : un état d'ouverture (0 à 1) par vantail.
-const countMovers = (v: Viewable) => (v.category === "volet" || v.opening === "jalousie" ? 1 : v.leaves);
+const countMovers = (v: Viewable) => (v.category === "mur-rideau" ? v.leaves * (v.rows ?? 1) : v.category === "volet" || v.opening === "jalousie" ? 1 : v.leaves); // mur-rideau : un état par trame
 
 // Fond de la vue : toujours en contraste avec la couleur du profilé, quel que soit le thème de l'app
 // (profilé sombre → fond clair ; profilé clair → fond sombre ; teinte moyenne → gris neutre).
@@ -1088,7 +1139,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
   }, []);
 
   // la configuration change (autre nombre de vantaux…) : on repart fermé
-  const sig = `${v.category}|${v.opening}|${v.leaves}|${v.shutter}|${v.direction}|${v.leafCfg?.join("")}`;
+  const sig = `${v.category}|${v.opening}|${v.leaves}|${v.shutter}|${v.direction}|${v.leafCfg?.join("")}|${v.rows}|${v.cwVents?.join(",")}`;
   const [lastSig, setLastSig] = useState(sig);
   if (sig !== lastSig) {
     setLastSig(sig);
@@ -1099,7 +1150,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
   const motion = leafMotion(v);
   // coulissant : « Ouvrir » pousse les vantaux d'un seul côté (ceux qui vont à gauche, sinon à droite) ; tous ensemble, ils se croiseraient et la baie resterait fermée
   const toLeft = motion.some((m) => m.slide === -1);
-  const mobileIdx = v.category === "fenetre" || v.category === "porte" ? (v.opening === "jalousie" ? [0] : [...Array(n).keys()].filter((i) => !motion[i].fixed && (v.opening !== "coulissant" || motion[i].slide === (toLeft ? -1 : 1)))) : [0];
+  const mobileIdx = v.category === "mur-rideau" ? (v.cwVents ?? []) : v.category === "fenetre" || v.category === "porte" ? (v.opening === "jalousie" ? [0] : [...Array(n).keys()].filter((i) => !motion[i].fixed && (v.opening !== "coulissant" || motion[i].slide === (toLeft ? -1 : 1)))) : [0];
   const mean = mobileIdx.length ? mobileIdx.reduce((s, i) => s + (amounts[i] ?? 0), 0) / mobileIdx.length : 0;
   const setAll = (x: number) => setAmounts((a) => a.map((_, i) => (mobileIdx.includes(i) ? x : 0)));
   const amountsRef = useRef(amounts);
@@ -1219,6 +1270,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
   if (v.category === "volet") body = <Shutter v={v} W={W} H={H} amount={amounts[0] ?? 0} onToggle={bind(0, "y", -1)} />;
   else if (v.category === "garde-corps") body = <Guard v={v} W={W} H={H} />;
   else if (v.category === "cloison") body = <Partition v={v} W={W} H={H} t={tFrame} />;
+  else if (v.category === "mur-rideau") body = <CurtainWall v={v} W={W} H={H} amounts={amounts} bind={bind} />;
   else {
     const frame = <Dormant W={W} H={H} t={tFrame} depth={euro ? 0.09 : 0.07} sliding={v.opening === "coulissant" ? v.leaves : 0} />;
     if (v.opening === "fixe") body = <>{frame}<group position={[0, H / 2, 0]}><Pane w={W - 2 * tFrame} h={H - 2 * tFrame} /><Tag text="F1" y={(H - 2 * tFrame) * 0.22} /></group></>;
@@ -1297,7 +1349,7 @@ export default function Viewer3D({ line, highlight = null, stage: baseStage, bar
             <directionalLight key={shadowBox} position={[3, 5, 4]} intensity={stage ? 1.6 : 1.4} castShadow={qs.shadows} shadow-mapSize={[qs.shadowMap, qs.shadowMap]} shadow-camera-left={-shadowBox} shadow-camera-right={shadowBox} shadow-camera-top={shadowBox} shadow-camera-bottom={-shadowBox} shadow-bias={-0.0002} shadow-normalBias={0.002} shadow-radius={3} />
             {stage && <Surroundings W={W} H={H} stage={stage} room={picker ? room : undefined} texture={qs.wallTexture} depth={roomD} />}
             <group position={[0, sillY, 0]}>{body}</group>
-            {!bare && !indoor && (dims ?? !stage) && <Dimensions W={W} H={H} leaves={v.category === "fenetre" || v.category === "porte" || v.category === "cloison" ? v.leaves : 1} />}
+            {!bare && !indoor && (dims ?? !stage) && <Dimensions W={W} H={H} leaves={v.category === "fenetre" || v.category === "porte" || v.category === "cloison" || v.category === "mur-rideau" ? v.leaves : 1} />}
             {!stage && qs.contactShadows && <ContactShadows position={[0, 0, 0]} opacity={0.45} scale={Math.max(W, H) * 2.4} blur={2.4} far={Math.max(H, 1.5)} />}
             <Aspect onChange={setAspect} />
             <OrbitControls
