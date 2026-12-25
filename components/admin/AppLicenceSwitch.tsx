@@ -31,7 +31,6 @@ export default function AppLicenceSwitch() {
     setDays(null);
   };
   const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(DATE_LOCALE[locale], { dateStyle: "long" });
-  const today = new Date().toISOString().slice(0, 10);
   const end = data?.startsAt ? new Date(Date.parse(`${data.startsAt}T00:00:00`) + data.days * DAY).toISOString().slice(0, 10) : "";
   const start = !data?.startsAt ? t("admin.licence.fromFirst") : t("admin.licence.fromDate").replace("{date}", fmt(data.startsAt)).replace("{end}", fmt(end));
   return (
@@ -48,7 +47,7 @@ export default function AppLicenceSwitch() {
           <Field htmlFor="lic-days" label={t("admin.licence.days")}>
             <input id="lic-days" type="number" inputMode="numeric" min={1} max={365} className="input !w-28" value={days ?? data.days} onChange={(e) => setDays(e.target.value)} onBlur={commitDays} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
           </Field>
-          <Choice dense name="lic-start" legend={t("admin.licence.start")} value={data.startsAt ? "date" : "first"} options={[{ value: "first", label: t("admin.licence.startFirst") }, { value: "date", label: t("admin.licence.startDate") }]} onChange={(v) => change({ startsAt: v === "first" ? null : (data.startsAt ?? today) })} />
+          <Choice dense name="lic-start" legend={t("admin.licence.start")} value={data.startsAt ? "date" : "first"} options={[{ value: "first", label: t("admin.licence.startFirst") }, { value: "date", label: t("admin.licence.startDate") }]} onChange={(v) => change({ startsAt: v === "first" ? null : (data.startsAt ?? new Date().toISOString().slice(0, 10)) })} /* date du jour lue au clic : jamais pendant le rendu (prérendu) */ />
           {data.startsAt && (
             <Field htmlFor="lic-date" label={t("admin.licence.startDate")}>
               <input id="lic-date" type="date" className="input !w-44" value={data.startsAt} onChange={(e) => e.target.value && change({ startsAt: e.target.value })} />
