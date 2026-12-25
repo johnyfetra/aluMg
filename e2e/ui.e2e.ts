@@ -16,11 +16,18 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => browser?.close());
 
-async function newPage(width = 1300, height = 900): Promise<Page> {
-  const page = await browser.newPage();
+// fresh : contexte de navigation neuf (aucun cookie) — sinon la session d'un test précédent change l'en-tête de la vitrine
+async function newPage(width = 1300, height = 900, fresh = false): Promise<Page> {
+  const page = await (fresh ? await browser.createBrowserContext() : browser).newPage();
   await page.setViewport({ width, height });
   await page.evaluateOnNewDocument(() => {
     if (!localStorage.getItem("alumg.locale")) localStorage.setItem("alumg.locale", "fr"); // langue de départ ; un choix ultérieur est conservé
+    // ces parcours ne testent pas le guide de bienvenue : ouvert après une inscription, il emmène l'utilisateur d'écran en écran
+    // (et, le stockage étant partagé entre les onglets, il s'ouvrirait aussi pour le compte suivant)
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (k !== "alumg.guide.new") set.call(this, k, v);
+    };
   });
   return page;
 }
@@ -147,6 +154,7 @@ describe("parcours dans le navigateur", () => {
     await mp.goto(`${BASE}/messages`, { waitUntil: "networkidle0" });
     await click(mp, "button", "Client Chat");
     await waitText(mp, "Bonjour, disponible en décembre ?");
+    await mp.waitForSelector("textarea[id^=chat-input]"); // le fil s'ouvre après le clic : l'aperçu de la liste contient déjà le message
     await mp.type("textarea[id^=chat-input]", "Oui, le 10 décembre.");
     await mp.keyboard.press("Enter");
     await cp.bringToFront(); // SWR ne relance pas les requêtes d'un onglet masqué
@@ -156,10 +164,9 @@ describe("parcours dans le navigateur", () => {
   }, 90_000);
 
   it("langue et thème : changent à l'écran et sont mémorisés", async () => {
-    const page = await newPage();
+    const page = await newPage(1300, 900, true);
     await page.goto(`${BASE}/menuisiers`, { waitUntil: "networkidle0" });
-    await click(page, "button[aria-haspopup=menu]", "Français");
-    await click(page, "[role=menuitemradio]", "English");
+    await page.click('button[lang="en"]'); // sélecteur de langue de la vitrine : un bouton par langue
     await waitText(page, "Aluminium joiners rated by their own clients");
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("en");
     await page.click('button[aria-label="Dark"]');
@@ -172,7 +179,7 @@ describe("parcours dans le navigateur", () => {
   it("mobile : pas de défilement horizontal sur les pages publiques", async () => {
     const page = await newPage(390, 800);
     for (const path of ["/", "/menuisiers", `/menuisiers/${joiner.slug}`, "/connexion", "/inscription"]) {
-      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle2" }); // mesure de mise en page : inutile d'attendre la fin de toute requête de fond
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(over, path).toBeLessThanOrEqual(1);
     }
