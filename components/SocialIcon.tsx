@@ -1,4 +1,4 @@
-import { Globe, MessageCircle, Music2 } from "lucide-react";
+import { Globe, Music2 } from "lucide-react";
 import type { SocialNetwork } from "@/lib/model";
 
 // Icônes des réseaux : la bibliothèque d'icônes n'a pas les logos de marques, on dessine des glyphes simples reconnaissables.
@@ -18,7 +18,8 @@ export default function SocialIcon({ network, size = 18 }: { network: SocialNetw
     case "tiktok":
       return <Music2 size={size} aria-hidden />;
     case "whatsapp":
-      return <MessageCircle size={size} aria-hidden />;
+      // bulle à queue en bas à gauche et combiné de téléphone, comme le logo
+      return <svg {...svg}><path d="M7.9 20A9 9 0 1 0 4 16.1L2.5 21.5Z" /><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l.9-1.6-2.1-1-1 .9a4 4 0 0 1-2.2-2.2l.9-1-1-2.1Z" strokeWidth={1.5} /></svg>;
     default:
       return <Globe size={size} aria-hidden />;
   }
