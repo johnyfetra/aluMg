@@ -173,7 +173,7 @@ export default function PublicShell({ children }: { children: ReactNode }) {
         <div className="flex flex-col items-center text-center md:items-start md:text-left">
           <HomeLink><Brand /></HomeLink>
           <p className="mt-4 max-w-xs text-sm leading-7 text-muted">{c.footer}</p>
-          {/* réseaux de la plateforme, puis WhatsApp du support (toujours là) avec son numéro en clair */}
+          {/* réseaux de la plateforme, puis WhatsApp du support (toujours là, vert au survol) */}
           <ul aria-label={t("pub.follow")} className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
               {(social ?? []).filter((s) => s.network !== "whatsapp").map((s) => (
                 <li key={s.id}>
@@ -183,12 +183,11 @@ export default function PublicShell({ children }: { children: ReactNode }) {
                 </li>
               ))}
               <li>
-                <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${SUPPORT_PHONE_DISPLAY}`} data-tooltip={SUPPORT_PHONE_DISPLAY} className="social-btn grid size-11 place-items-center rounded-full border border-[color-mix(in_srgb,var(--text)_30%,var(--border))] text-ink">
+                <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${SUPPORT_PHONE_DISPLAY}`} data-tooltip={SUPPORT_PHONE_DISPLAY} className="social-btn is-whatsapp grid size-11 place-items-center rounded-full border border-[color-mix(in_srgb,var(--text)_30%,var(--border))] text-ink">
                   <SocialIcon network="whatsapp" size={20} />
                 </a>
               </li>
           </ul>
-          <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" className="mt-3 text-sm text-muted hover:text-primary hover:underline">WhatsApp · <span className="tabular-nums">{SUPPORT_PHONE_DISPLAY}</span></a>
         </div>
         {/* mobile : deux colonnes centrées séparées par un filet vertical ; bureau : colonnes à plat dans la grille */}
         <div className="grid grid-cols-2 divide-x divide-line border-y border-line py-8 text-center md:contents md:divide-x-0 md:border-0 md:py-0 md:text-left">
