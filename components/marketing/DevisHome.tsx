@@ -244,6 +244,27 @@ export default function DevisHome() {
         </Reveal>
       </section>
 
+      {/* histoire du fondateur : une phrase visible, le récit replié (cote d'années) ne s'ouvre qu'à la demande */}
+      <section id="fondateur" className="faq public-container relative isolate scroll-mt-28 pb-20 sm:pb-28">
+        <SectionHead n="07" label={c.founderLabel} title={c.founderTitle} intro={c.founderIntro} />
+        <Reveal className="rule-draw mt-10 lg:ml-[calc(25%+0.625rem)]">
+          <details className="group border-b border-line">
+            <summary className="flex list-none items-center gap-4 py-5 font-medium [&::-webkit-details-marker]:hidden">
+              <span className="flex-1 group-hover:text-primary">{c.founderMore}</span>
+              <ChevronDown size={18} aria-hidden className="shrink-0 text-muted transition-transform duration-300 group-open:rotate-180" />
+            </summary>
+            <ol className="founder-cote mb-8 mt-2 space-y-8">
+              {c.founderSteps.map(([when, text]) => (
+                <li key={when} className="relative pl-8">
+                  <span className="block text-sm font-semibold tabular-nums text-ink">{when}</span>
+                  <p className="mt-1.5 max-w-2xl text-[15px] leading-7 text-muted">{text}</p>
+                </li>
+              ))}
+            </ol>
+          </details>
+        </Reveal>
+      </section>
+
       <section className="public-container relative isolate pb-20 sm:pb-28">
         <CornerBracket className="pointer-events-none absolute right-5 top-4 -z-10 w-16 text-ink opacity-[.15] sm:right-8 sm:w-20 lg:right-12 lg:top-0 lg:w-28" />
         <Reveal stagger className="rule-draw grid gap-8 pt-10 lg:grid-cols-12 lg:items-end">

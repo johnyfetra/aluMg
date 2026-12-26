@@ -33,6 +33,14 @@ const fr = {
   q2: "Et l'iPhone ?", a2: "La version iPhone est prête mais pas encore publiée. Écrivez-nous sur WhatsApp pour être prévenu.",
   q3: "Puis-je mettre mes propres prix ?", a3: "Oui : prix au m² ou au mètre linéaire pour chaque type d'ouvrage, dans Réglages.",
   q4: "Je change de téléphone, je perds mes devis ?", a4: "Les devis sont dans le téléphone. Gardez les PDF envoyés à vos clients ; la sauvegarde en ligne viendra avec le compte.",
+  founderLabel: "Le fondateur", founderTitle: "Pensé sur les chantiers, pas dans un bureau.",
+  founderIntro: "AluMg Devis vient de quelqu'un qui a fait des devis d'aluminium à la main avant d'écrire du code.",
+  founderMore: "Lire l'histoire",
+  founderSteps: [
+    ["2018 – 2020", "J'ai travaillé en menuiserie aluminium. Je faisais les devis, je suivais l'avancement des chantiers et je voyais chaque jour les mêmes difficultés : calculs refaits à la main, erreurs de mètre linéaire, clients qui attendent leur prix."],
+    ["2021", "J'ai terminé mon master en informatique et j'ai décidé de mettre ce métier au service de l'atelier, pour régler ces difficultés."],
+    ["Aujourd'hui", "AluMg Devis est l'outil que j'aurais voulu avoir sur le chantier : le prix, le dessin et le PDF en deux minutes, même sans internet."],
+  ] as [string, string][],
   finalTitle: "Votre prochain devis, fait avant de quitter le chantier.", help: "Une question ? WhatsApp",
 };
 type Copy = typeof fr;
@@ -67,6 +75,14 @@ const en: Copy = {
   q2: "What about iPhone?", a2: "The iPhone version is ready but not yet published. Message us on WhatsApp to be told.",
   q3: "Can I set my own prices?", a3: "Yes: price per m² or per running metre for each item type, in Settings.",
   q4: "If I change phone, do I lose my quotes?", a4: "Quotes live on the phone. Keep the PDFs sent to your clients; online backup will come with the account.",
+  founderLabel: "The founder", founderTitle: "Designed on building sites, not in an office.",
+  founderIntro: "AluMg Devis comes from someone who wrote aluminium quotes by hand before writing code.",
+  founderMore: "Read the story",
+  founderSteps: [
+    ["2018 – 2020", "I worked in aluminium joinery. I wrote the quotes, followed each site's progress and saw the same problems every day: sums redone by hand, linear-metre mistakes, clients waiting for their price."],
+    ["2021", "I finished my master's degree in computer science and decided to put that skill to work for the workshop, to fix those problems."],
+    ["Today", "AluMg Devis is the tool I wish I had on site: the price, the drawing and the PDF in two minutes, even offline."],
+  ],
   finalTitle: "Your next quote, done before you leave the site.", help: "A question? WhatsApp",
 };
 
@@ -101,6 +117,14 @@ const mg: Copy = {
   q2: "Ary ny iPhone ?", a2: "Vonona ny dikan'ny iPhone saingy mbola tsy navoaka. Andefaso hafatra amin'ny WhatsApp izahay mba hampahafantarinay anao.",
   q3: "Afaka mametraka ny vidiko manokana ve aho ?", a3: "Eny : vidiny isaky ny m² na isaky ny metatra isaky ny karazana asa, ao amin'ny Fikirana.",
   q4: "Raha manova finday aho, very ve ny tetibidiko ?", a4: "Ao amin'ny finday ny tetibidy. Tehirizo ny PDF nalefa tamin'ny mpanjifa ; ho avy miaraka amin'ny kaonty ny fitehirizana an-tserasera.",
+  founderLabel: "Ny mpanorina", founderTitle: "Noforonina teny an-toeram-piasana, fa tsy tao amin'ny birao.",
+  founderIntro: "Avy amin'olona nanao tetibidy aliminioma tamin'ny tanana talohan'ny nanoratany kaody ny AluMg Devis.",
+  founderMore: "Vakio ny tantara",
+  founderSteps: [
+    ["2018 – 2020", "Niasa tamin'ny menuiserie aliminioma aho. Izaho no nanao ny tetibidy, nanaraka ny fandrosoan'ny asa ary nahita isan'andro ireo olana mitovy : kajy averina amin'ny tanana, diso amin'ny metatra, mpanjifa miandry ny vidiny."],
+    ["2021", "Vita ny master informatika nataoko ary nanapa-kevitra aho hampiasa izany ho an'ny atelier, mba hamahana ireo olana ireo."],
+    ["Ankehitriny", "Ny AluMg Devis no fitaovana tiako ho nananako teny an-toeram-piasana : ny vidiny, ny sary ary ny PDF ao anatin'ny roa minitra, na tsy misy internet aza."],
+  ],
   finalTitle: "Ny tetibidinao manaraka, vita alohan'ny handaozanao ny tokotany.", help: "Misy fanontaniana ? WhatsApp",
 };
 
