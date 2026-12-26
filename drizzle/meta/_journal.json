@@ -253,6 +253,13 @@
       "when": 1798203318275,
       "tag": "0035_mfa_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798291536857,
+      "tag": "0036_mfa_codes_secours",
+      "breakpoints": true
     }
   ]
 }

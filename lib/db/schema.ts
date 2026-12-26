@@ -27,6 +27,7 @@ export const users = pgTable(
   totpSecret: text("totp_secret"),
   totpPending: text("totp_pending"),
   totpLastStep: integer("totp_last_step"),
+  totpBackup: text("totp_backup").array(), // empreintes SHA-256 des codes de secours restants (chacun ne sert qu'une fois)
   paidUntil: timestamp("paid_until", { withTimezone: true }), // abonnement payé jusqu'à cette date (voir lib/billing.ts) ; null : jamais payé
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 },

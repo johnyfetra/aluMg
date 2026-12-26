@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 // Codes à usage unique des applications d'authentification (TOTP, RFC 6238 : HMAC-SHA1, 6 chiffres, pas de 30 s).
 // Compatible Google Authenticator, Microsoft Authenticator, 2FAS, Aegis…
@@ -62,3 +62,8 @@ export function verifyCode(secret: string, code: string, now = Date.now(), lastS
 
 export const otpauthUri = (secret: string, account: string) =>
   `otpauth://totp/${encodeURIComponent(`AluMg:${account}`)}?secret=${secret}&issuer=AluMg&algorithm=SHA1&digits=6&period=${STEP}`;
+
+// Codes de secours (téléphone perdu) : 10 caractères base32 (50 bits), affichés « abcde-fghij » ; seule leur empreinte est gardée.
+export const newBackupCodes = (n = 10) => Array.from({ length: n }, () => base32(randomBytes(7)).slice(0, 10).toLowerCase().replace(/^(.{5})/, "$1-"));
+export const BACKUP_RE = /^[a-z2-7]{5}-?[a-z2-7]{5}$/i;
+export const backupHash = (code: string) => createHash("sha256").update(code.replace(/[\s-]/g, "").toUpperCase()).digest("hex");
