@@ -459,55 +459,50 @@ aside :focus-visible {
 }
 #h-port, #h-about, #h-rev { scroll-margin-top: 10rem; }
 
-/* Barre de la vitrine : vitre dépolie resserrée (état par défaut, et seul état sans animations liées au défilement).
-   Avec elles, en haut de page la barre est pleine largeur et transparente, puis se resserre en vitre sur les 140 premiers pixels. */
-.pub-nav {
-  max-width: 74rem;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.7);
-  backdrop-filter: blur(24px) saturate(1.7);
-  border: 1px solid var(--liquid-edge);
-  box-shadow: inset 0 1px 0 var(--liquid-hi), inset 0 -1px 0 var(--liquid-lo), var(--liquid-shadow);
+/* Barre de la vitrine : un profilé plein, à plat sur toute la largeur et collé en haut (pas de vitre flottante qui se resserre).
+   Son chant bas est un mètre de menuisier : graduations tous les 8 px, plus longues tous les 40 px ; la lecture (orange) avance avec le défilement. */
+.pub-nav { background: var(--bg); border-bottom: 1px solid var(--border); }
+.pub-progress {
+  position: absolute; inset-inline: 0; bottom: -1px; height: 7px; pointer-events: none; color: var(--border);
+  background: repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 40px) bottom / 100% 7px no-repeat, repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 8px) bottom / 100% 3px no-repeat;
 }
-.pub-progress { display: none; }
-@keyframes nav-settle {
-  from { max-width: 86rem; background-color: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
+.pub-progress::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); transform-origin: left; transform: scaleX(0); }
 @keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @supports (animation-timeline: scroll()) {
-  .pub-nav { animation: nav-settle linear both; animation-timeline: scroll(root); animation-range: 0 140px; }
-  .pub-progress { display: block; position: absolute; inset-inline: 2rem; bottom: -1px; height: 2px; background: var(--accent); clip-path: polygon(0 0, 100% 0, calc(100% - 2px) 100%, 2px 100%); transform-origin: left; animation: nav-progress linear both; animation-timeline: scroll(root); }
+  .pub-progress::after { animation: nav-progress linear both; animation-timeline: scroll(root); }
 }
-@media (prefers-reduced-transparency: reduce) { .pub-nav { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 /* Rails de la barre (liens, langue + thème) : une glissière creuse, comme le dormant d'un coulissant. */
-.rail { position: relative; display: flex; align-items: center; padding: 0.25rem; border-radius: 9999px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 2px rgb(11 42 77 / 0.06); }
+.rail { position: relative; display: flex; align-items: center; padding: 0.25rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: inset 0 0 0 1px var(--border), inset 0 1px 2px rgb(11 42 77 / 0.06); }
 /* Vantail d'un rail : glisse d'une position à l'autre avec la courbe d'atelier ; coupe d'onglet orange dessous. */
 .rail-sash {
-  position: absolute; left: 0; top: 0.25rem; bottom: 0.25rem; border-radius: 9999px;
+  position: absolute; left: 0; top: 0.25rem; bottom: 0.25rem; border-radius: 0.3125rem;
   background: var(--surface); box-shadow: 0 1px 2px rgb(11 42 77 / 0.12), 0 4px 12px -4px rgb(11 42 77 / 0.18);
   transition: transform 0.55s var(--ease-slide), width 0.55s var(--ease-slide), opacity 0.25s ease;
 }
 .rail-sash::after { content: ""; position: absolute; inset-inline: 30%; bottom: 0; height: 2px; background: var(--accent); clip-path: polygon(0 0, 100% 0, calc(100% - 2px) 100%, 2px 100%); }
 [data-theme="dark"] .rail-sash { background: color-mix(in srgb, var(--surface) 70%, white 8%); }
 /* Thème : soleil et lune superposés, l'un pivote et s'efface quand l'autre arrive. */
-.theme-btn { position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 9999px; color: var(--muted); transition: color 0.2s, background-color 0.2s; }
+.theme-btn { position: relative; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.3125rem; color: var(--muted); transition: color 0.2s, background-color 0.2s; }
 .theme-btn:hover { color: var(--text); background: var(--surface); }
 .theme-btn svg { grid-area: 1 / 1; transition: transform 0.5s var(--ease-slide), opacity 0.3s ease; }
 .theme-sun { opacity: 0; transform: rotate(-90deg) scale(0.4); }
 [data-theme="dark"] .theme-sun { opacity: 1; transform: none; }
 [data-theme="dark"] .theme-moon { opacity: 0; transform: rotate(90deg) scale(0.4); }
-/* Appel à l'action de la barre : pilule orange, la flèche dans une pastille sombre qui pivote vers l'avant au survol. */
+/* Appel à l'action de la barre : un bout de profilé orange, coin haut droit coupé à 45° comme une coupe d'onglet ; au survol la coupe s'allonge
+   et la flèche sort par l'onglet. Pas de pilule ni de pastille ronde. */
 .cta-pill {
-  align-items: center; gap: 0.75rem; height: 2.75rem; padding-inline: 1.25rem 0.3125rem; border-radius: 9999px; white-space: nowrap;
+  --cut: 0.625rem;
+  align-items: center; gap: 0.625rem; height: 2.75rem; padding-inline: 1.125rem 0.875rem; border-radius: 0.1875rem; white-space: nowrap;
   background: var(--accent); color: var(--on-accent); font-size: 0.875rem; font-weight: 600; letter-spacing: -0.005em;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 22px -12px color-mix(in srgb, var(--accent) 60%, transparent);
-  transition: box-shadow 0.3s var(--ease-out), transform 0.2s var(--ease-out), filter 0.2s;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  transition: --cut 0.4s var(--ease-slide), transform 0.2s var(--ease-out), filter 0.2s;
 }
-.cta-pill:hover { filter: brightness(1.04); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 28px -10px color-mix(in srgb, var(--accent) 75%, transparent); }
-.cta-pill:active { transform: scale(0.98); }
+@property --cut { syntax: "<length>"; inherits: false; initial-value: 0.625rem; }
+.cta-pill:hover, .cta-pill:focus-visible { --cut: 1.125rem; filter: brightness(1.05); }
+.cta-pill:active { transform: translateY(1px); }
 .cta-pill.is-primary { --accent: var(--primary); --on-accent: var(--on-primary); }
-.cta-knob { display: grid; place-items: center; width: 2.125rem; height: 2.125rem; border-radius: 9999px; background: var(--on-accent); color: var(--accent); transition: transform 0.45s var(--ease-slide); }
-.cta-pill:hover .cta-knob, .cta-pill:focus-visible .cta-knob { transform: rotate(45deg); }
+.cta-knob { display: grid; place-items: center; transition: transform 0.4s var(--ease-slide); }
+.cta-pill:hover .cta-knob, .cta-pill:focus-visible .cta-knob { transform: translate(3px, -3px); }
 @media (prefers-reduced-motion: reduce) { .rail-sash, .theme-btn svg, .cta-knob { transition: none; } }
 
 /* Verre liquide (couche de navigation et de contrôle, jamais le contenu) : vitre translucide qui laisse passer la page floutée,
@@ -571,16 +566,26 @@ aside :focus-visible {
 
 /* Accueil : les blocs apparaissent quand on les atteint (composant Reveal). L'état masqué n'existe que si le script l'a posé, sous l'écran :
    sans JS ou avec moins d'animations, tout est visible. Uniquement transform, opacité et découpe ; will-change le temps de l'animation. */
-[data-reveal~="up"] { --rv: translate3d(0, var(--reveal-shift), 0); }
+/* « up » (par défaut) : une persienne s'ouvre, le bloc apparaît par lames horizontales de 14 px qui s'élargissent, sans fondu ni montée. */
+@property --lame { syntax: "<length>"; inherits: false; initial-value: 14px; }
+[data-reveal~="up"] { --ro: 1; }
+[data-reveal~="up"][data-state]:not([data-reveal~="stagger"]), [data-reveal~="up"][data-reveal~="stagger"][data-state] > * {
+  -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 var(--lame), transparent var(--lame) 14px);
+  mask-image: repeating-linear-gradient(to bottom, #000 0 var(--lame), transparent var(--lame) 14px);
+}
+[data-reveal~="up"][data-state="wait"]:not([data-reveal~="stagger"]), [data-reveal~="up"][data-reveal~="stagger"][data-state="wait"] > * { --lame: 0px; }
 [data-reveal~="left"] { --rv: translate3d(calc(var(--reveal-shift) * -1.4), 0, 0); }
 [data-reveal~="right"] { --rv: translate3d(calc(var(--reveal-shift) * 1.4), 0, 0); }
 [data-reveal~="scale"] { --rv: scale(0.95); }
 [data-reveal~="clip"] { --ro: 1; --rc: inset(0 100% 0 0); }
-[data-reveal][data-state]:not([data-reveal~="stagger"]), [data-reveal~="stagger"][data-state] > * { transition: opacity var(--reveal-time) var(--ease-out), transform var(--reveal-time) var(--ease-out), clip-path calc(var(--reveal-time) * 1.4) var(--ease-slide); transition-delay: calc(var(--ri, 0) * var(--reveal-step)); will-change: opacity, transform; }
+[data-reveal][data-state]:not([data-reveal~="stagger"]), [data-reveal~="stagger"][data-state] > * { transition: --lame var(--reveal-time) var(--ease-slide), opacity var(--reveal-time) var(--ease-out), transform var(--reveal-time) var(--ease-out), clip-path calc(var(--reveal-time) * 1.4) var(--ease-slide); transition-delay: calc(var(--ri, 0) * var(--reveal-step)); will-change: opacity, transform; }
 [data-reveal][data-state="wait"]:not([data-reveal~="stagger"]), [data-reveal~="stagger"][data-state="wait"] > * { opacity: var(--ro, 0); transform: var(--rv, none); clip-path: var(--rc, none); }
 [data-reveal~="stagger"] > :nth-child(2) { --ri: 1; } [data-reveal~="stagger"] > :nth-child(3) { --ri: 2; } [data-reveal~="stagger"] > :nth-child(4) { --ri: 3; }
 [data-reveal~="stagger"] > :nth-child(5) { --ri: 4; } [data-reveal~="stagger"] > :nth-child(n+6) { --ri: 5; }
-@media (prefers-reduced-motion: reduce) { [data-reveal] > *, [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; } }
+@media (prefers-reduced-motion: reduce) { [data-reveal] > *, [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; -webkit-mask-image: none !important; mask-image: none !important; } }
+/* Numéro de section : repère de plan (bulle cerclée reliée par une ligne d'attache), comme sur un dessin d'atelier. */
+.repere { position: relative; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--text); border-radius: 9999px; color: var(--text); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 1.25rem; }
+.repere::after { content: ""; position: absolute; left: 100%; top: 50%; width: 1.25rem; height: 1px; background: currentColor; opacity: 0.5; }
 /* Accueil, section par section : un geste d'atelier par bloc.
    Filet tiré : le trait du haut se trace de gauche à droite comme un trait de coupe, puis le contenu se pose (décalé de --rd). */
 .rule-draw { position: relative; --rd: 160ms; }

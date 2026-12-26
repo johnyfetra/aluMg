@@ -43,7 +43,7 @@ const DRAWING = "draw pointer-events-none absolute right-5 top-6 -z-10 w-20 text
 function SectionHead({ n, label, title, intro }: { n: string; label: string; title: string; intro?: string }) {
   return (
     <Reveal stagger className="rule-draw grid gap-6 pt-6 lg:grid-cols-12 lg:gap-10">
-      <p className="text-sm font-medium text-muted lg:col-span-3"><span className="tabular-nums text-ink">{n}</span> <span aria-hidden>—</span> {label}</p>
+      <p className="flex items-center gap-3 text-sm font-medium text-muted lg:col-span-3"><span className="repere">{n}</span>{label}</p>
       <div className="lg:col-span-9">
         <h2 className="max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.75rem]">{title}</h2>
         {intro && <p className="mt-5 max-w-xl leading-7 text-muted">{intro}</p>}

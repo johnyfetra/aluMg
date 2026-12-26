@@ -55,7 +55,7 @@ function PublicNavigation() {
   }, [active, locale]);
   return <nav ref={rail} aria-label={t("nav.main")} className="rail text-sm">
     <span aria-hidden className="rail-sash" style={{ transform: `translateX(${sash?.x ?? 0}px)`, width: sash?.w ?? 0, opacity: sash ? 1 : 0 }} />
-    {navLinks(devisCopy[locale]).map(([href, label]) => <Link key={href} href={href} aria-current={active === href ? "location" : undefined} className="relative z-10 inline-flex h-9 items-center whitespace-nowrap rounded-full px-4 font-medium text-muted transition-colors hover:text-ink aria-[current=location]:text-ink">
+    {navLinks(devisCopy[locale]).map(([href, label]) => <Link key={href} href={href} aria-current={active === href ? "location" : undefined} className="relative z-10 inline-flex h-9 items-center whitespace-nowrap rounded-[0.3125rem] px-4 font-medium text-muted transition-colors hover:text-ink aria-[current=location]:text-ink">
       {label}
     </Link>)}
   </nav>;
@@ -74,7 +74,7 @@ function SettingsRail() {
   return <div className="rail">
     <div role="group" aria-label={t("lang.label")} className="flex">
       <span aria-hidden className="rail-sash" style={{ left: "0.25rem", width: "2.5rem", transform: `translateX(${keys.indexOf(locale) * 100}%)` }} />
-      {keys.map((k) => <button key={k} type="button" lang={k} aria-pressed={k === locale} title={LOCALES[k]} onClick={() => setLocale(k)} className="relative z-10 h-9 w-10 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] text-muted transition-colors hover:text-ink aria-pressed:text-ink">{k}</button>)}
+      {keys.map((k) => <button key={k} type="button" lang={k} aria-pressed={k === locale} title={LOCALES[k]} onClick={() => setLocale(k)} className="relative z-10 h-9 w-10 rounded-[0.3125rem] text-[11px] font-bold uppercase tracking-[0.08em] text-muted transition-colors hover:text-ink aria-pressed:text-ink">{k}</button>)}
     </div>
     <span aria-hidden className="mx-1 h-5 w-px bg-line" />
     <ThemeToggle />
@@ -128,7 +128,7 @@ function MobileMenu({ myHref }: { myHref: string | null }) {
       {/* voile derrière l'en-tête : hors de l'en-tête, dont le flou limiterait un élément fixed à sa propre taille */}
       {createPortal(<div aria-hidden onClick={close} className="fixed inset-0 z-[25] bg-black/35 backdrop-blur-[2px]" />, document.body)}
       {/* un seul panneau net : liens, appli, puis compte (côte à côte), et une ligne de réglages (langue, thème, aide WhatsApp) */}
-      <div id="public-menu" className="menu-shutter absolute inset-x-0 top-full z-40 mt-2 max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+      <div id="public-menu" className="menu-shutter absolute inset-x-3 top-full z-40 mt-2 max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain rounded-3xl border border-line bg-surface p-2.5 shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
         <Suspense fallback={null}><PanelLinks onNavigate={close} /></Suspense>
         <div className={`menu-item mt-2.5 grid gap-2 md:hidden ${myHref ? "" : "grid-cols-2"}`} style={{ "--i": 5 } as CSSProperties}>
           {myHref ? <Link href={myHref} onClick={close} className="btn-accent !min-h-11 !rounded-full">{t("pub.myspace")}<ArrowUpRight size={15} aria-hidden /></Link> : <>
@@ -150,16 +150,16 @@ export default function PublicShell({ children }: { children: ReactNode }) {
   const { t, locale } = useI18n(); const c = marketing[locale]; const { data: me } = useSession(); const { data: social } = usePublicSocial();
   return <div className="flex min-h-screen flex-col">
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-3">{t("nav.skip")}</a>
-    {/* en haut de page, la barre se fond dans le héros sur toute la largeur ; au défilement elle se resserre en vitre flottante (voir .pub-nav) */}
-    <header className="sticky top-3 z-30 px-3 pt-3 sm:px-6">
-      <div className="pub-nav relative mx-auto rounded-[1.75rem] xl:rounded-full">
-        <div className="flex min-h-16 items-center justify-between gap-x-3 px-3 py-2 sm:pl-5 sm:pr-2.5">
+    {/* barre pleine largeur collée en haut, son chant bas gradué comme un mètre (voir .pub-nav) */}
+    <header className="sticky top-0 z-30">
+      <div className="pub-nav relative">
+        <div className="public-container flex min-h-16 items-center justify-between gap-x-3 py-2">
           <HomeLink aria-label={`AluMg, ${c.home}`} className="shrink-0"><Brand /></HomeLink>
           <div className="hidden xl:block"><Suspense fallback={null}><PublicNavigation /></Suspense></div>
           {/* l'essentiel seulement : connecté, l'espace, la cloche et le compte (langue et thème dans son menu) ; sinon la langue, la connexion et l'inscription */}
-          <div className="flex items-center gap-1.5 sm:gap-2">{me ? <><Link href={homeFor(me.role)} className="cta-pill is-primary hidden sm:inline-flex">{t("pub.myspace")}<span className="cta-knob"><ArrowUpRight size={16} aria-hidden /></span></Link><NotificationBell /><UserMenu prefs /></> : <><div className="hidden sm:block"><SettingsRail /></div><Link href="/connexion" className="hidden h-11 items-center rounded-full px-4 text-sm font-semibold text-muted transition-colors hover:bg-surface-2/70 hover:text-ink sm:inline-flex">{t("pub.login")}</Link><Link href="/inscription" className="cta-pill hidden md:inline-flex">{c.start}<span className="cta-knob"><ArrowUpRight size={16} aria-hidden /></span></Link></>}<MobileMenu myHref={me ? homeFor(me.role) : null} /></div>
+          <div className="flex items-center gap-1.5 sm:gap-2">{me ? <><Link href={homeFor(me.role)} className="cta-pill is-primary hidden sm:inline-flex">{t("pub.myspace")}<span className="cta-knob"><ArrowUpRight size={16} aria-hidden /></span></Link><NotificationBell /><UserMenu prefs /></> : <><div className="hidden sm:block"><SettingsRail /></div><Link href="/connexion" className="hidden h-11 items-center rounded-md px-4 text-sm font-semibold text-muted transition-colors hover:bg-surface-2/70 hover:text-ink sm:inline-flex">{t("pub.login")}</Link><Link href="/inscription" className="cta-pill hidden md:inline-flex">{c.start}<span className="cta-knob"><ArrowUpRight size={16} aria-hidden /></span></Link></>}<MobileMenu myHref={me ? homeFor(me.role) : null} /></div>
         </div>
-        {/* rail de lecture : la coupe d'onglet orange s'allonge avec le défilement de la page */}
+        {/* mètre de lecture : la graduation orange avance avec le défilement de la page */}
         <span aria-hidden className="pub-progress" />
       </div>
     </header>
