@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { devisCopy } from "@/lib/marketing-devis";
 import { CW_SYSTEMS, DEFAULT_SETTINGS, type Line, type WorkType } from "@/lib/model";
 import { supportUrl } from "@/lib/support";
-import { BlueprintGrid, CasementElevation, CornerBracket, LouvreDetail, MiterCorner, ProfileSection, ShutterDetail, SlidingElevation } from "./Decor";
+import { BlueprintGrid, CasementElevation, CornerBracket, LouvreDetail, MiterCorner, ShutterDetail, SlidingElevation } from "./Decor";
 import Reveal from "./Reveal";
 
 // Accueil centré sur l'application AluMg Devis : le problème du menuisier (devis rapide, imprimable, 3D), puis le téléchargement.
@@ -43,7 +43,7 @@ const DRAWING = "draw pointer-events-none absolute right-5 top-6 -z-10 w-20 text
 function SectionHead({ n, label, title, intro }: { n: string; label: string; title: string; intro?: string }) {
   return (
     <Reveal stagger className="rule-draw grid gap-6 pt-6 lg:grid-cols-12 lg:gap-10">
-      <p className="flex items-center gap-3 text-sm font-medium text-muted lg:col-span-3"><span className="repere">{n}</span>{label}</p>
+      <p className="flex items-center gap-3 text-sm font-medium text-muted lg:col-span-3"><span className="repere text-ink">{n}</span>{label}</p>
       <div className="lg:col-span-9">
         <h2 className="max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.75rem]">{title}</h2>
         {intro && <p className="mt-5 max-w-xl leading-7 text-muted">{intro}</p>}
@@ -155,7 +155,6 @@ export default function DevisHome() {
     <div className="home overflow-x-clip">
       <section className="public-container relative isolate pb-16 pt-10 sm:pt-16 lg:pb-24" aria-labelledby="home-title">
         <BlueprintGrid className="-z-10 text-ink opacity-[.05]" />
-        <ProfileSection className="pointer-events-none absolute right-5 top-4 -z-10 w-28 text-ink opacity-20 sm:right-8 sm:w-40 lg:right-12 lg:top-8 lg:w-60" />
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
           <div className="lg:col-span-7">
             <p className="hero-in text-sm font-medium text-muted">{c.eyebrow}</p>
@@ -200,7 +199,7 @@ export default function DevisHome() {
         <SlidingElevation className="pointer-events-none absolute -bottom-4 right-3 -z-10 w-36 text-white opacity-15 sm:right-8 sm:w-52 lg:right-12 lg:w-72" />
         <div className="public-container py-20 sm:py-28">
           <Reveal stagger className="rule-draw rule-light grid gap-6 pt-6 lg:grid-cols-12 lg:gap-10">
-            <p className="text-sm font-medium text-white/70 lg:col-span-3"><span className="text-white">04</span> <span aria-hidden>—</span> {c.priceLabel}</p>
+            <p className="flex items-center gap-3 text-sm font-medium text-white/70 lg:col-span-3"><span className="repere text-white">04</span>{c.priceLabel}</p>
             <div className="lg:col-span-9">
               <h2 className="max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[2.75rem]">{c.priceTitle}</h2>
               <p className="mt-5 max-w-xl leading-7 text-white/75">{c.priceText}</p>
