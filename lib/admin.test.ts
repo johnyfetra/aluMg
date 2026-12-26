@@ -199,6 +199,32 @@ describe("autorisation", () => {
   });
 });
 
+describe("double authentification", () => {
+  it("active la clé au premier code juste avec 10 codes de secours, chacun valable une fois", async () => {
+    const { mfaState, confirmMfa } = await import("./mfa");
+    const { codeAt } = await import("./totp");
+    const me = { id: (await repo.createUser("admin3@alumg.mg", "Admin 3", "h", "admin", "", { verified: true }))!, name: "Admin 3" };
+    await sessionFor(me.id, "tok-admin3");
+    jar.token = "tok-admin3";
+    const st = await mfaState(me.id, "admin3@alumg.mg");
+    if (st.enrolled) throw new Error("déjà activée");
+    expect(st.qr).toContain("<svg");
+    const now = 1_800_000_000_000;
+    expect(await confirmMfa(me, "000000", now)).toBeNull();
+    const on = await confirmMfa(me, codeAt(st.secret, Math.floor(now / 30_000)), now);
+    expect(on?.backup).toHaveLength(10);
+    expect(new Set(on!.backup).size).toBe(10);
+    expect(await confirmMfa(me, codeAt(st.secret, Math.floor(now / 30_000) + 1), now)).toEqual({ backup: undefined }); // connexion suivante : pas de nouveaux codes
+    const code = on!.backup![0];
+    expect(await confirmMfa(me, code.toUpperCase().replace("-", ""))).toEqual({});
+    expect(await confirmMfa(me, code)).toBeNull(); // déjà utilisé
+    expect(await confirmMfa(me, "aaaaa-aaaaa")).toBeNull();
+    const [row] = await (await getDb()).select({ left: schema.users.totpBackup }).from(schema.users).where(eq(schema.users.id, me.id));
+    expect(row.left).toHaveLength(9);
+    jar.token = "";
+  });
+});
+
 describe("actions sur les comptes", () => {
   it("crée un compte vérifié avec un mot de passe temporaire, journalisé sans le mot de passe", async () => {
     const r = await admin.createAccount(boss, { role: "menuisier", name: "Nouvel atelier", email: "Neuf@Atelier.mg", phone: "" });

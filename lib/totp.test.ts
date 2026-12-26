@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { base32, codeAt, fromBase32, newSecret, verifyCode } from "./totp";
+import { BACKUP_RE, backupHash, base32, codeAt, fromBase32, newBackupCodes, newSecret, verifyCode } from "./totp";
 
 // Vecteurs de la RFC 6238 (clé ASCII « 12345678901234567890 », SHA-1), réduits à 6 chiffres.
 const RFC = base32(Buffer.from("12345678901234567890"));
@@ -22,5 +22,13 @@ describe("codes TOTP de la double authentification", () => {
     expect(verifyCode(s, codeAt(s, step), now, step)).toBeNull(); // déjà utilisé
     expect(verifyCode(s, "12345", now)).toBeNull();
     expect(s).toMatch(/^[A-Z2-7]{32}$/);
+  });
+  it("fait des codes de secours lisibles, comparés sans tenir compte du tiret ni de la casse", () => {
+    const codes = newBackupCodes();
+    expect(codes).toHaveLength(10);
+    for (const c of codes) expect(c).toMatch(/^[a-z2-7]{5}-[a-z2-7]{5}$/);
+    expect(BACKUP_RE.test("ABCDE23456")).toBe(true);
+    expect(BACKUP_RE.test("123456")).toBe(false);
+    expect(backupHash("abcde-23456")).toBe(backupHash("ABCDE23456"));
   });
 });
