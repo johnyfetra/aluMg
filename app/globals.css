@@ -590,6 +590,17 @@ aside :focus-visible {
 .founder-cote { position: relative; }
 .founder-cote::before { content: ""; position: absolute; left: 0.4375rem; top: 0.375rem; bottom: 0.375rem; width: 1px; background: var(--border); }
 .founder-cote li::before { content: ""; position: absolute; left: 0.1875rem; top: 0.4375rem; width: 0.5625rem; height: 0.5625rem; border: 1px solid var(--text); background: var(--bg); transform: rotate(45deg); }
+/* Passage d'une section à l'autre : chaque section glisse sur son rail comme un vantail de coulissant. Elle arrive par la droite
+   et se cale, puis repart vers la gauche quand on la quitte ; en remontant, le geste se rejoue à l'envers (animations liées au défilement). */
+@keyframes sash-in { from { translate: 5vw 0; clip-path: inset(0 0 0 18%); } to { translate: 0 0; clip-path: inset(0); } }
+@keyframes sash-out { from { translate: 0 0; } to { translate: -3vw 0; } }
+@supports (animation-timeline: view()) {
+  .home > section.public-container:not(:first-child), .home > section:not(.public-container) > .public-container {
+    animation: sash-in linear both, sash-out linear both; animation-timeline: view(), view(); animation-range: entry 0% entry 55vh, exit 0% exit 45vh;
+  }
+}
+[data-v3d-full] .home section, [data-v3d-full] .home section > .public-container { animation: none !important; clip-path: none; translate: none; }
+@media (prefers-reduced-motion: reduce) { .home section, .home section > .public-container { animation: none !important; } }
 /* Accueil, section par section : un geste d'atelier par bloc.
    Filet tiré : le trait du haut se trace de gauche à droite comme un trait de coupe, puis le contenu se pose (décalé de --rd). */
 .rule-draw { position: relative; --rd: 160ms; }
