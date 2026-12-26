@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Politique de confidentialité · Alu
 export default function Confidentialite() {
   const contact = [EDITOR.email && `par e-mail à ${EDITOR.email}`, `par WhatsApp ou téléphone au ${EDITOR.phone}`].filter(Boolean).join(", ou ");
   return (
-    <LegalPage title="Politique de confidentialité" updated="25 décembre 2026">
+    <LegalPage title="Politique de confidentialité" updated="26 décembre 2026">
       <p>{EDITOR.name} traite vos données pour faire fonctionner la plateforme de devis de menuiserie aluminium, conformément à la loi malgache n° 2014-038 du 9 janvier 2015 sur la protection des données à caractère personnel. Nous ne vendons aucune donnée et n&apos;affichons aucune publicité.</p>
 
       <h2>Données collectées</h2>
@@ -16,7 +16,7 @@ export default function Confidentialite() {
         <li><strong>Compte</strong> : nom, numéro de téléphone (et numéros supplémentaires), e-mail facultatif, photo de profil, rôle (client ou menuisier). Le mot de passe n&apos;est jamais conservé en clair : seule une empreinte (scrypt) est gardée.</li>
         <li><strong>Activité professionnelle</strong> : profil public du menuisier, réalisations, réglages, tarifs, logo, signature et cachet, devis, encaissements et fiches clients.</li>
         <li><strong>Échanges</strong> : messages, pièces jointes, messages vocaux, demandes de devis, avis et signalements.</li>
-        <li><strong>Sécurité</strong> : date des connexions, sessions ouvertes, codes de vérification, double authentification des administrateurs.</li>
+        <li><strong>Sécurité</strong> : date des connexions, sessions ouvertes, codes de vérification ; pour les administrateurs, la clé de double authentification et l&apos;empreinte de leurs codes de secours (jamais les codes en clair).</li>
         <li><strong>Mesure d&apos;audience</strong> : une empreinte quotidienne et irréversible de l&apos;adresse IP et du navigateur, pour compter les visiteurs. Elle change chaque jour et ne permet pas de vous suivre d&apos;un jour à l&apos;autre.</li>
         <li><strong>Application AluMg Devis</strong> : vos devis restent dans votre téléphone. Seuls une empreinte de l&apos;identifiant de l&apos;appareil (pour la période d&apos;essai) et, si vous les synchronisez, les devis envoyés à vos clients sont transmis.</li>
       </ul>
@@ -40,7 +40,7 @@ export default function Confidentialite() {
       <h2>Durée de conservation</h2>
       <ul>
         <li>Compte, profil, devis et messages : tant que le compte existe. Un message éphémère est effacé à l&apos;échéance choisie.</li>
-        <li>Sessions : 30 jours au plus. Codes de vérification : quelques minutes.</li>
+        <li>Sessions : 30 jours au plus. Codes de vérification : quelques minutes. Codes de secours des administrateurs : jusqu&apos;à leur utilisation ou leur remise à zéro.</li>
         <li>Devis et encaissements nécessaires à la comptabilité du menuisier : selon les obligations légales applicables.</li>
       </ul>
 
@@ -48,7 +48,7 @@ export default function Confidentialite() {
       <p>Vous pouvez demander l&apos;accès à vos données, leur rectification, leur suppression ou vous opposer à un traitement, {contact}. Votre nom, votre téléphone et votre photo se modifient directement dans votre compte. Vous pouvez aussi saisir la Commission Malagasy de l&apos;Informatique et des Libertés (CMIL).</p>
 
       <h2>Sécurité</h2>
-      <p>Connexion chiffrée (HTTPS), mots de passe hachés, limitation des tentatives, contrôle de chaque accès, vérification du contenu des fichiers envoyés, double authentification des administrateurs.</p>
+      <p>Connexion chiffrée (HTTPS), mots de passe hachés, limitation des tentatives, contrôle de chaque accès, vérification du contenu des fichiers envoyés, double authentification des administrateurs (application d&apos;authentification, codes de secours à usage unique).</p>
 
       <p>Voir aussi les <Link href="/mentions-legales">mentions légales</Link>.</p>
     </LegalPage>
