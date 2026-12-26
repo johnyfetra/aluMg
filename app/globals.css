@@ -54,7 +54,7 @@
   /* mouvements de la vitrine : une courbe douce pour poser, une courbe d'atelier pour coulisser */
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-slide: cubic-bezier(0.7, 0, 0.2, 1);
-  --reveal-time: 0.8s;
+  --reveal-time: 1.1s;
   --reveal-shift: 28px;
   --reveal-step: 90ms;
   color-scheme: light;
@@ -566,23 +566,18 @@ aside :focus-visible {
 
 /* Accueil : les blocs apparaissent quand on les atteint (composant Reveal). L'état masqué n'existe que si le script l'a posé, sous l'écran :
    sans JS ou avec moins d'animations, tout est visible. Uniquement transform, opacité et découpe ; will-change le temps de l'animation. */
-/* « up » (par défaut) : une persienne s'ouvre, le bloc apparaît par lames horizontales de 14 px qui s'élargissent, sans fondu ni montée. */
-@property --lame { syntax: "<length>"; inherits: false; initial-value: 14px; }
-[data-reveal~="up"] { --ro: 1; }
-[data-reveal~="up"][data-state]:not([data-reveal~="stagger"]), [data-reveal~="up"][data-reveal~="stagger"][data-state] > * {
-  -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 var(--lame), transparent var(--lame) 14px);
-  mask-image: repeating-linear-gradient(to bottom, #000 0 var(--lame), transparent var(--lame) 14px);
-}
-[data-reveal~="up"][data-state="wait"]:not([data-reveal~="stagger"]), [data-reveal~="up"][data-reveal~="stagger"][data-state="wait"] > * { --lame: 0px; }
+/* « up » (par défaut) : le bloc se désembue comme un vitrage, flou et transparent puis net, avec une légère mise au point (échelle) ;
+   sans montée, pour rester calme. Le flou n'est posé que le temps de l'animation. */
+[data-reveal~="up"] { --rv: scale(0.985); --rf: blur(10px); }
 [data-reveal~="left"] { --rv: translate3d(calc(var(--reveal-shift) * -1.4), 0, 0); }
 [data-reveal~="right"] { --rv: translate3d(calc(var(--reveal-shift) * 1.4), 0, 0); }
 [data-reveal~="scale"] { --rv: scale(0.95); }
 [data-reveal~="clip"] { --ro: 1; --rc: inset(0 100% 0 0); }
-[data-reveal][data-state]:not([data-reveal~="stagger"]), [data-reveal~="stagger"][data-state] > * { transition: --lame var(--reveal-time) var(--ease-slide), opacity var(--reveal-time) var(--ease-out), transform var(--reveal-time) var(--ease-out), clip-path calc(var(--reveal-time) * 1.4) var(--ease-slide); transition-delay: calc(var(--ri, 0) * var(--reveal-step)); will-change: opacity, transform; }
-[data-reveal][data-state="wait"]:not([data-reveal~="stagger"]), [data-reveal~="stagger"][data-state="wait"] > * { opacity: var(--ro, 0); transform: var(--rv, none); clip-path: var(--rc, none); }
+[data-reveal][data-state]:not([data-reveal~="stagger"]), [data-reveal~="stagger"][data-state] > * { transition: filter var(--reveal-time) var(--ease-out), opacity var(--reveal-time) var(--ease-out), transform var(--reveal-time) var(--ease-out), clip-path calc(var(--reveal-time) * 1.4) var(--ease-slide); transition-delay: calc(var(--ri, 0) * var(--reveal-step)); will-change: opacity, transform; }
+[data-reveal][data-state="wait"]:not([data-reveal~="stagger"]), [data-reveal~="stagger"][data-state="wait"] > * { opacity: var(--ro, 0); transform: var(--rv, none); clip-path: var(--rc, none); filter: var(--rf, none); }
 [data-reveal~="stagger"] > :nth-child(2) { --ri: 1; } [data-reveal~="stagger"] > :nth-child(3) { --ri: 2; } [data-reveal~="stagger"] > :nth-child(4) { --ri: 3; }
 [data-reveal~="stagger"] > :nth-child(5) { --ri: 4; } [data-reveal~="stagger"] > :nth-child(n+6) { --ri: 5; }
-@media (prefers-reduced-motion: reduce) { [data-reveal] > *, [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; -webkit-mask-image: none !important; mask-image: none !important; } }
+@media (prefers-reduced-motion: reduce) { [data-reveal] > *, [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; filter: none !important; } }
 /* Numéro de section : repère de plan (bulle cerclée reliée par une ligne d'attache), comme sur un dessin d'atelier. */
 .repere { position: relative; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid currentColor; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 1.25rem; }
 .repere::after { content: ""; position: absolute; left: 100%; top: 50%; width: 1.25rem; height: 1px; background: currentColor; opacity: 0.5; }
@@ -590,16 +585,16 @@ aside :focus-visible {
 .founder-cote { position: relative; }
 .founder-cote::before { content: ""; position: absolute; left: 0.4375rem; top: 0.375rem; bottom: 0.375rem; width: 1px; background: var(--border); }
 .founder-cote li::before { content: ""; position: absolute; left: 0.1875rem; top: 0.4375rem; width: 0.5625rem; height: 0.5625rem; border: 1px solid var(--text); background: var(--bg); transform: rotate(45deg); }
-/* Passage d'une section à l'autre : chaque section glisse sur son rail comme un vantail de coulissant. Elle arrive par la droite
-   et se cale, puis repart vers la gauche quand on la quitte ; en remontant, le geste se rejoue à l'envers (animations liées au défilement). */
-@keyframes sash-in { from { translate: 5vw 0; clip-path: inset(0 0 0 18%); } to { translate: 0 0; clip-path: inset(0); } }
-@keyframes sash-out { from { translate: 0 0; } to { translate: -3vw 0; } }
+/* Passage d'une section à l'autre, lié au défilement (donc fluide dans les deux sens) : la section qui arrive s'éclaircit et se pose
+   (opacité et échelle à peine sous 1), celle qu'on quitte s'efface un peu. Rien ne glisse ni ne se découpe. */
+@keyframes sec-in { from { opacity: 0.25; scale: 0.97; } to { opacity: 1; scale: 1; } }
+@keyframes sec-out { from { opacity: 1; } to { opacity: 0.35; } }
 @supports (animation-timeline: view()) {
   .home > section.public-container:not(:first-child), .home > section:not(.public-container) > .public-container {
-    animation: sash-in linear both, sash-out linear both; animation-timeline: view(), view(); animation-range: entry 0% entry 55vh, exit 0% exit 45vh;
+    animation: sec-in cubic-bezier(0.25, 0.1, 0.25, 1) both, sec-out linear both; animation-timeline: view(), view(); animation-range: entry 0% entry 60vh, exit 20vh exit 80vh;
   }
 }
-[data-v3d-full] .home section, [data-v3d-full] .home section > .public-container { animation: none !important; clip-path: none; translate: none; }
+[data-v3d-full] .home section, [data-v3d-full] .home section > .public-container { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .home section, .home section > .public-container { animation: none !important; } }
 /* Accueil, section par section : un geste d'atelier par bloc.
    Filet tiré : le trait du haut se trace de gauche à droite comme un trait de coupe, puis le contenu se pose (décalé de --rd). */
