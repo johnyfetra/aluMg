@@ -143,7 +143,7 @@ const SHUTTER_SIZES: readonly StdSize[] = [[1000, 1200], [1200, 1200], [1500, 15
 export const standardSizes = (l: Pick<Line, "category" | "opening">): readonly StdSize[] =>
   l.category === "fenetre" ? WINDOW_SIZES : l.category === "porte" ? (l.opening === "ouvrant" ? DOOR_SIZES : l.opening === "coulissant" ? SLIDING_DOOR_SIZES : []) : l.category === "volet" ? SHUTTER_SIZES : [];
 // Séries de profilé courantes à Madagascar (fournisseur FDC et ateliers) : suggestions, la saisie reste libre.
-export const SERIES_HINTS: Record<"coulissant" | "ouvrant", readonly string[]> = { coulissant: ["K56", "K56 Max"], ouvrant: ["T55", "T55 Max"] };
+export const SERIES_HINTS: Record<"coulissant" | "ouvrant", readonly string[]> = { coulissant: ["B65", "K56", "K56 Max"], ouvrant: ["T55", "T55 Max"] };
 
 // Ouvertures valides mais plus proposées dans l'éditeur : inconnues du marché malgache (aucun atelier, ni le fournisseur FDC, n'en parle). Elles restent valides pour relire les anciens devis.
 export const HIDDEN_OPENINGS: readonly Opening[] = ["oscillo"];
@@ -326,7 +326,8 @@ export const lineSchema = z.object({
   splitAt: z.number().min(0.25).max(0.75).optional(), // position du séparateur (traverse) en fraction de la hauteur du vantail depuis le haut ; absent : milieu (traverse) ou 60 % (demi-vitrée)
   series: z.string().trim().max(24).optional(), // série du profilé chez le fournisseur (K56, T55 Max…) : les clients demandent « prix m² K56 », elle figure sur le devis
   ref: z.string().max(64).optional(), // même ouvrage demandé à plusieurs menuisiers : posé par le serveur à la demande, il relie les devis d'une même demande
-  unit: z.number().min(0).max(1e10), // prix unitaire en Ar : calculé puis modifiable à la main
+  rate: z.number().min(0).max(1e9).optional(), // prix au m² (ou au ml) propre à cet ouvrage : prime sur les tarifs des réglages et le prix de revient, même si les cotes changent
+  unit: z.number().min(0).max(1e10), // prix unitaire en Ar : calculé (tarif ou `rate`) puis modifiable à la main
 }).refine((l) => l.category === "mur-rideau" || (l.width <= 6000 && l.height <= 6000), { message: "6000 mm max", path: ["width"] });
 export type Line = z.infer<typeof lineSchema>;
 
@@ -648,6 +649,8 @@ export const settingsSchema = z.object({
   minMarginPct: z.number().min(0).max(100), // sous ce seuil, l'éditeur alerte
   tariffs: z.record(z.string(), z.number().min(0).max(1e9)),
   tariffUnits: z.record(z.string(), z.enum(TARIFF_UNITS)).optional(), // absent : tout au m²
+  // prix au m² (ou au ml) par série de profilé : remplace le tarif du type d'ouvrage quand l'ouvrage porte cette série (« K56 », « B65 »…)
+  seriesTariffs: z.array(z.object({ series: z.string().trim().max(24), key: z.enum(TARIFF_KEYS), price: z.number().min(0).max(1e9) })).max(60).optional(),
   surcharges: z.record(z.string(), z.number().min(-90).max(500)),
   market: marketSchema,
 });
@@ -714,6 +717,11 @@ export const DEFAULT_SETTINGS: Settings = {
     "mur-rideau.capot": 650000,
     "mur-rideau.soufflet": 900000, // ouvrant à soufflet dans la façade (cadre, compas, poignée, joint) : au m² de soufflet
   },
+  seriesTariffs: [
+    { series: "B65", key: "fenetre.coulissant", price: 235000 },
+    { series: "K56", key: "fenetre.coulissant", price: 280000 },
+    { series: "K56", key: "porte.coulissant", price: 280000 },
+  ],
   surcharges: SURCHARGE_DEFAULTS,
   market: DEFAULT_MARKET,
 };

@@ -13,6 +13,7 @@ import { useToast } from "@/components/Toast";
 import { useI18n } from "@/lib/i18n";
 import { tariffLabel } from "@/lib/describe";
 import { fileToDataUrl } from "@/lib/image";
+import SeriesTariffs from "@/components/SeriesTariffs";
 import { SURCHARGES, type Settings, TARIFF_KEYS } from "@/lib/model";
 
 export default function SettingsPage() {
@@ -199,6 +200,7 @@ function Form({ initial, tab }: { initial: Settings; tab: Exclude<CompanyTab, "m
             </Field>
           ))}
         </div>
+        <SeriesTariffs value={s.seriesTariffs} onChange={(seriesTariffs) => set({ seriesTariffs })} t={t} />
       </section>
 
       <section className="card space-y-4 xl:col-span-2" aria-labelledby="h-su">

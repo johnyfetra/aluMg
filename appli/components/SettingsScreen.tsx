@@ -11,6 +11,7 @@ import { tariffLabel } from "@/lib/describe";
 import { type Locale, useI18n } from "@/lib/i18n";
 import { fileToDataUrl } from "@/lib/image";
 import PriceRevision from "@/components/PriceRevision";
+import SeriesTariffs from "@/components/SeriesTariffs";
 import { SURCHARGES, type Settings, TARIFF_KEYS, type TariffUnit, reviseAll } from "@/lib/model";
 import { setTheme, useTheme } from "@/lib/theme";
 import { useSettings } from "../lib/store";
@@ -135,6 +136,7 @@ export default function SettingsScreen({ settings, initialTab, profile, supplier
                   </div>
                 </div>
               ))}
+              <SeriesTariffs value={s.seriesTariffs} onChange={(seriesTariffs) => set({ seriesTariffs })} t={t} />
               <details className="rounded-xl border border-line p-3">
                 <summary className="cursor-pointer text-sm font-semibold">{t("settings.surcharges")}</summary>
                 {groups.map((g) => (

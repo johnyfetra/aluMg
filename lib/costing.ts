@@ -1,4 +1,4 @@
-import { allPieces, cutList, unitPrice } from "./calc";
+import { allPieces, billed, cutList, tariffsFor, unitPrice } from "./calc";
 import { DEFAULT_SETTINGS, LEGACY_TARIFFS, type Line, type Quote, type Service, type Settings } from "./model";
 import { extrasCost, procure } from "./procure";
 import { activeLines, totals } from "./totals";
@@ -38,8 +38,10 @@ export function costLine(l: Line, s: Settings): LineCost {
 // (barres, accessoires, verre, panneaux calculés pour chaque ouvrage). Main-d'œuvre et frais généraux ne comptent qu'au prix de revient (réglages avancés).
 export const marginBasis = (s: Settings): Settings => (s.pricing === "cost" ? s : { ...s, labor: { ...s.labor, rate: 0 }, overheadPct: 0 });
 
-// Prix de vente unitaire d'un ouvrage selon le mode choisi dans les réglages.
-export const salePrice = (l: Line, s: Settings) => (s.pricing === "cost" ? costLine(l, s).price : unitPrice(l, s.tariffs, s.surcharges, s.minArea, s.tariffUnits));
+// Prix de vente unitaire d'un ouvrage : son propre prix au m² (ou au ml) s'il en a un, sinon selon le mode choisi dans les réglages
+// (au m² : tarif de sa série de profilé s'il est réglé, sinon celui de son type, puis les majorations).
+export const salePrice = (l: Line, s: Settings) =>
+  l.rate ? Math.round(billed(l, s).qty * l.rate) : s.pricing === "cost" ? costLine(l, s).price : unitPrice(l, tariffsFor(l, s), s.surcharges, s.minArea, s.tariffUnits);
 
 // Marge d'un prix de vente sur le prix de revient, en % du prix de revient (négatif : vente à perte).
 export const marginOf = (unit: number, full: number) => (full > 0 ? Math.round(((unit - full) / full) * 100) : 0);

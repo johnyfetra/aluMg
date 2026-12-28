@@ -9,7 +9,7 @@ import InfoTip, { type HelpTerm } from "../InfoTip";
 import { Choice, Field, FinishPicker } from "../ui";
 import WorksButton from "../WorksDialog";
 import SectionView from "../SectionView";
-import { allPieces, billed, billedText, cwPriceParts, fmt, lineTotal, nacoBlades } from "@/lib/calc";
+import { allPieces, billed, billedText, cwPriceParts, fmt, lineTotal, nacoBlades, tariffKey, tariffsFor } from "@/lib/calc";
 import { procure } from "@/lib/procure";
 import { costLine, marginBasis, marginOf } from "@/lib/costing";
 import { lineTitle } from "@/lib/describe";
@@ -68,14 +68,16 @@ export function LineCard({
   const canPattern = PATTERN_GLASSES.includes(l.glassType) && cat !== "mur-rideau"; // une façade est en verre lisse
   const sk = valid ? drawingSvg(l, l.id, 360, 280) : null;
   const tooLong = valid && procure(allPieces([l]), settings.market, settings.kerf).groups.some((g) => g.tooLong.length > 0); // pièce plus longue que les barres des fournisseurs
-  const auto = valid ? price(l, settings) : l.unit;
+  // prix selon les réglages, sans le prix au m² propre à l'ouvrage (bouton « Recalculer »)
+  const auto = valid ? price({ ...l, rate: undefined }, settings) : l.unit;
+  const bq = valid ? billed(l, settings) : null;
   // mur-rideau avec soufflets : au m², façade fixe et soufflets ont chacun leur tarif ; au prix de revient, le soufflet est la plus-value
   // de sa fabrication (cadre d'ouvrant, compas, limiteur, poignée, double joint, montage) sur la même façade toute fixe
-  const cwParts = !valid || cat !== "mur-rideau" || !l.cwVents?.length ? null
-    : settings.pricing === "m2" ? cwPriceParts(l, settings.tariffs, settings.surcharges, settings.minArea, settings.tariffUnits)
+  const cwParts = !valid || cat !== "mur-rideau" || !l.cwVents?.length || l.rate ? null
+    : settings.pricing === "m2" ? cwPriceParts(l, tariffsFor(l, settings), settings.surcharges, settings.minArea, settings.tariffUnits)
     : (() => {
         const flat = price({ ...l, cwVents: undefined }, settings);
-        const p = cwPriceParts(l, settings.tariffs, settings.surcharges, settings.minArea, settings.tariffUnits);
+        const p = cwPriceParts(l, tariffsFor(l, settings), settings.surcharges, settings.minArea, settings.tariffUnits);
         return { fixed: { ...p.fixed, qty: Math.round(billed(l, settings).qty * 100) / 100, price: flat }, vents: { ...p.vents, price: auto - flat } };
       })();
   // coût de revient d'un ouvrage (jamais montré au client)
@@ -173,7 +175,8 @@ export function LineCard({
           {openable && l.opening !== "jalousie" && (
             <Field htmlFor={p("series")} label={t("editor.series")}>
               <input id={p("series")} className="input" list={p("series-list")} maxLength={24} placeholder={t("editor.seriesPh")} value={l.series ?? ""} onChange={(e) => onChange({ series: e.target.value || undefined })} />
-              <datalist id={p("series-list")}>{SERIES_HINTS[l.opening === "coulissant" ? "coulissant" : "ouvrant"].map((x) => <option key={x} value={x} />)}</datalist>
+              {/* séries courantes et celles dont le menuisier a réglé le prix pour ce type d'ouvrage */}
+              <datalist id={p("series-list")}>{[...new Set([...(settings.seriesTariffs ?? []).filter((x) => x.key === tariffKey(l)).map((x) => x.series), ...SERIES_HINTS[l.opening === "coulissant" ? "coulissant" : "ouvrant"]])].map((x) => <option key={x} value={x} />)}</datalist>
             </Field>
           )}
 
@@ -291,13 +294,21 @@ export function LineCard({
           <Panel name="price" title={t("editor.sectionPrice")} className="order-5 @2xl:order-none">
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
               <div className="flex flex-wrap items-end gap-3">
+                {bq && (
+                  <div className="w-44">
+                    <Field htmlFor={p("rate")} label={t("editor.rate").replace("{u}", bq.unit)}>
+                      <input id={p("rate")} className="input" type="number" inputMode="numeric" min={0} placeholder={fmt(Math.round(auto / bq.qty))} value={l.rate ? Math.round(l.rate) : ""} onChange={(e) => onChange({ rate: num(e.target.value) || undefined })} />
+                    </Field>
+                  </div>
+                )}
                 <div className="w-44">
                   <Field htmlFor={p("u")} label={t("editor.unit")}>
-                    <input id={p("u")} className="input" type="number" inputMode="numeric" min={0} value={l.unit || ""} onChange={(e) => onChange({ unit: num(e.target.value) })} />
+                    {/* prix saisi à la main : gardé comme prix au m² de l'ouvrage, pour survivre aux changements de cotes et d'options */}
+                    <input id={p("u")} className="input" type="number" inputMode="numeric" min={0} value={l.unit || ""} onChange={(e) => { const u = num(e.target.value); onChange({ unit: u, rate: bq && u ? u / bq.qty : undefined }); }} />
                   </Field>
                 </div>
-                {auto !== l.unit && (
-                  <button type="button" className="btn-secondary" onClick={() => onChange({ unit: auto })}>
+                {(l.rate || auto !== l.unit) && (
+                  <button type="button" className="btn-secondary" onClick={() => onChange({ rate: undefined })}>
                     {t("editor.recalc")} ({fmt(auto)})
                   </button>
                 )}
@@ -340,7 +351,7 @@ export function LineCard({
                 <p className="text-[11px] text-muted">{t("cost.shared")}</p>
               </div>
             )}
-            <p className="text-xs text-muted">{t("editor.unitHint")}</p>
+            <p className="text-xs text-muted">{t(l.rate ? "editor.rateHint" : "editor.unitHint")}</p>
           </Panel>
   );
   const toggles = (

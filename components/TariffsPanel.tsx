@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
 import { NumField } from "./Catalog";
 import PriceRevision from "./PriceRevision";
+import SeriesTariffs from "./SeriesTariffs";
 import { useToast } from "./Toast";
 import { ApiError, request, useContacts, useSettings } from "@/lib/client";
 import { tariffLabel } from "@/lib/describe";
@@ -23,7 +24,7 @@ export default function TariffsPanel() {
   const { data: contacts = [] } = useContacts();
   const [open, setOpen] = useState(false);
   // seules les valeurs modifiées sont gardées ; le reste vient de l'enregistré (vidé à chaque ouverture)
-  const [edits, setEdits] = useState<{ tariffs: Record<string, number>; prices: Record<string, { price: number; cost: number }>; disc: Record<string, number> }>({ tariffs: {}, prices: {}, disc: {} });
+  const [edits, setEdits] = useState<{ tariffs: Record<string, number>; prices: Record<string, { price: number; cost: number }>; disc: Record<string, number>; series?: Settings["seriesTariffs"] }>({ tariffs: {}, prices: {}, disc: {} });
   const [busy, setBusy] = useState(false);
   const panel = useRef<HTMLFormElement>(null);
 
@@ -51,6 +52,7 @@ export default function TariffsPanel() {
   const cost = settings.pricing === "cost";
   const tariffs: Settings["tariffs"] = { ...settings.tariffs, ...edits.tariffs };
   const prices: Record<string, { price: number; cost: number }> = { ...settings.servicePrices, ...edits.prices };
+  const series = edits.series ?? settings.seriesTariffs;
   const disc: Record<string, number> = { ...Object.fromEntries(contacts.map((c) => [c.id, c.discount])), ...edits.disc };
   const changedContacts = contacts.filter((c) => (disc[c.id] ?? c.discount) !== c.discount);
 
@@ -58,7 +60,7 @@ export default function TariffsPanel() {
     e.preventDefault();
     setBusy(true);
     try {
-      await save({ ...settings, tariffs, servicePrices: prices });
+      await save({ ...settings, tariffs, servicePrices: prices, seriesTariffs: series });
       for (const c of changedContacts) await request("PUT", `/api/contacts/${c.id}`, { name: c.name, phone: c.phone, email: c.email, note: c.note, discount: disc[c.id] });
       if (changedContacts.length) await mutate("/api/contacts");
       toast.success(t("toast.tariffsSaved"), changedContacts.length ? `${changedContacts.length} ${t("tariffs.discountsUpdated")}` : t("toast.tariffsSavedText"));
@@ -96,6 +98,7 @@ export default function TariffsPanel() {
                 </li>
               ))}
             </ul>
+            {!cost && <div className="mt-4"><SeriesTariffs value={series} onChange={(v) => setEdits((e) => ({ ...e, series: v }))} t={t} /></div>}
           </section>
 
           <section aria-labelledby="h-sv">

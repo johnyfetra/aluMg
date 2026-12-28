@@ -20,6 +20,30 @@ describe("bénéfice au m² (mode par défaut)", () => {
   });
 });
 
+describe("prix au m² propre à l'ouvrage", () => {
+  it("prime sur les tarifs, les majorations et le prix de revient, et suit la surface", () => {
+    const l = win({ rate: 280000, range: "europeen", glassType: "reflechissant" }); // 1,44 m², majorations ignorées
+    expect(salePrice(l, S)).toBe(Math.round(1.44 * 280000));
+    expect(salePrice(l, withS({ pricing: "cost" }))).toBe(Math.round(1.44 * 280000));
+    expect(salePrice({ ...l, width: 2400 }, S)).toBe(Math.round(2.88 * 280000));
+    expect(salePrice(win({ rate: 280000, width: 500, height: 500 }), S)).toBe(280000); // surface minimale de 1 m²
+    expect(salePrice(win(), S)).toBe(unitPrice(win(), S.tariffs, S.surcharges, S.minArea, S.tariffUnits));
+  });
+});
+
+describe("prix par série de profilé", () => {
+  it("la série de l'ouvrage prend son prix, majorations comprises ; sinon le tarif du type", () => {
+    const base = win({ width: 1000, height: 1000 }); // 1 m², gamme asiatique, verre clair : sans majoration
+    expect(salePrice({ ...base, series: "K56" }, S)).toBe(280000);
+    expect(salePrice({ ...base, series: " k 56 " }, S)).toBe(280000); // casse et espaces ignorés
+    expect(salePrice({ ...base, series: "B65" }, S)).toBe(235000);
+    expect(salePrice({ ...base, series: "T55" }, S)).toBe(S.tariffs["fenetre.coulissant"]); // série sans prix réglé
+    expect(salePrice({ ...base, series: "K56", range: "europeen" }, S)).toBe(Math.round(280000 * 1.35));
+    expect(salePrice({ ...base, series: "K56", opening: "ouvrant" }, S)).toBe(S.tariffs["fenetre.ouvrant"]); // K56 n'a pas de prix d'ouvrant
+    expect(salePrice({ ...base, series: "K56", rate: 300000 }, S)).toBe(300000); // le prix de l'ouvrage reste prioritaire
+  });
+});
+
 describe("délai de fabrication", () => {
   it("augmente avec la quantité et vaut 0 sans ouvrage", () => {
     expect(productionDays([], S)).toBe(0);

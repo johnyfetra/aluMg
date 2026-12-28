@@ -198,6 +198,15 @@ export type ElementUse = { element: Label; len: number; qty: number; lines: numb
 export const tariffKey = (l: Pick<Line, "category" | "opening" | "shutter" | "guard"> & Partial<Pick<Line, "cwSystem">>): TariffKey =>
   (l.category === "volet" ? `volet.${l.shutter}` : l.category === "garde-corps" ? `garde-corps.${l.guard}` : l.category === "cloison" ? "cloison.fixe" : l.category === "mur-rideau" ? `mur-rideau.${l.cwSystem ?? "vec"}` : `${l.category}.${l.opening}`) as TariffKey;
 
+const seriesId = (s?: string) => (s ?? "").replace(/\s+/g, "").toUpperCase();
+// Tarifs d'un ouvrage : le prix de sa série de profilé (K56, B65…) s'il est réglé, sinon celui de son type.
+export function tariffsFor(l: Pick<Line, "category" | "opening" | "shutter" | "guard" | "series"> & Partial<Pick<Line, "cwSystem">>, s: { tariffs: Tariffs; seriesTariffs?: { series: string; key: TariffKey; price: number }[] }): Tariffs {
+  const k = tariffKey(l);
+  const id = seriesId(l.series);
+  const hit = id ? s.seriesTariffs?.find((x) => x.key === k && seriesId(x.series) === id) : undefined;
+  return hit ? { ...s.tariffs, [k]: hit.price } : s.tariffs;
+}
+
 export const billedArea = (l: Pick<Line, "width" | "height">, minArea: number) => Math.max(minArea, (l.width * l.height) / 1e6);
 // Quantité facturée selon l'unité du tarif : surface (au moins minArea) ou mètre linéaire (largeur de l'ouvrage).
 export function billed(l: Line, s: { minArea: number; tariffUnits?: Partial<Record<string, TariffUnit>> }) {
