@@ -605,13 +605,13 @@ function Panel({ name, title, children, className = "" }: { name: Sec; title: st
     );
   const head = (
     <>
-      <span aria-hidden className="h-6 w-1.5 rounded-full bg-primary" />
+      <span aria-hidden className="h-6 w-1.5 rounded-full bg-accent" />
       {title}
     </>
   );
   return (
     <fieldset disabled={locked} className={`m-0 min-w-0 space-y-3 rounded-xl border border-line bg-surface-2/30 p-3.5 sm:p-4 ${className}`}>
-      <h4 className={`-mx-3.5 -mt-3.5 bg-primary/15 px-3.5 py-3 text-base font-bold tracking-tight text-primary sm:-mx-4 sm:-mt-4 sm:px-4 ${folded ? "-mb-3.5 rounded-xl sm:-mb-4" : "rounded-t-xl"}`}>
+      <h4 className={`-mx-3.5 -mt-3.5 bg-accent/15 px-3.5 py-3 text-base font-bold tracking-tight text-accent-ink sm:-mx-4 sm:-mt-4 sm:px-4 ${folded ? "-mb-3.5 rounded-xl sm:-mb-4" : "rounded-t-xl"}`}>
         {current === null ? (
           <button type="button" aria-expanded={!folded} onClick={() => toggle(name)} className="flex w-full items-center gap-2 text-left">
             {head}

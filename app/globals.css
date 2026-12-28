@@ -37,6 +37,7 @@
   --rating: #d98a00;
   --accent: #ff9f43; /* orange vif, complémentaire du bleu : appels à l'action et mises en avant, avec parcimonie */
   --on-accent: #1d2b3a;
+  --accent-ink: #b4530a; /* orange foncé : texte orange lisible sur fond clair (≥ 4.5:1) ; titres de section */
   /* bulles « moi » de la messagerie : bleu très pâle */
   --mine: #dbeafb;
   --on-mine: #12324f;
@@ -90,6 +91,7 @@
   --side-bg: #173a5e;
   --side-bg-2: #0f2741;
   --side-muted: #b9cbe0;
+  --accent-ink: #ffb067;
   color-scheme: dark;
 }
 
@@ -112,6 +114,7 @@
   --color-warn: var(--warn);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
   --color-good: var(--good);
   --color-critical: var(--critical);
   --color-c1: var(--c1);
