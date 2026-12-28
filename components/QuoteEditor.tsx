@@ -172,7 +172,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
   const { discount, ht, tva, ttc } = totals({ lines: live, terms: q.terms, discount: q.discount, services: q.services });
   // achats aux longueurs et prix des fournisseurs (catalogue de ce devis s'il en a un) : barres à couper, chute, et coût pour la marge
   const plan = simulate(live, initSim(eff.market), settings.kerf); // React Compiler mémoïse
-  const purchases = plan.allCost;
+  const purchases = plan.useCost; // la chute réutilisable reste en stock : elle ne pèse pas sur la marge
   const days = productionDays(live, eff); // temps d'atelier : dépend du nombre et de la taille des ouvrages
   const margin = quoteMargin({ lines: validLines, terms: q.terms, discount: q.discount, services: q.services, status: q.status, lineReviews: q.lineReviews }, marginBasis(eff), purchases);
 

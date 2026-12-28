@@ -72,7 +72,7 @@ function QuoteView({ quote, base, settings, market, specific, catalog, t }: { qu
   // Besoin et coût sous les hypothèses de la simulation ; `base` = ce que donne le marché enregistré.
   const plan = useMemo(() => simulate(quote.lines, sim, settings.kerf), [quote.lines, sim, settings.kerf]);
   const sale = totals(quote).ht;
-  const margin = sale - plan.allCost;
+  const margin = sale - plan.useCost; // la chute réutilisable reste en stock
   const cur = t("common.currency");
   const diff = (n: number, unit = "") => (n === 0 ? undefined : `${n > 0 ? "+" : "−"}${fmt(Math.abs(n))}${unit}`);
   // Garder les prix simulés : pour ce devis seulement (catalogue propre au devis) ou pour tous les devis (catalogue général). La variation générale est intégrée aux prix.

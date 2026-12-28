@@ -1329,7 +1329,7 @@ export const mg: Messages = {
   "cost.low": "Tombony ambanin'ny sanda",
   "cost.loss": "Mivarotra very",
   "cost.ok": "Tombony marina",
-  "cost.shared": "Vidin'ny asa iray avy; ao amin'ny teti-bola ny sisa mifandray amin'ny tombana manontolo.",
+  "cost.shared": "Isaina araka ny halavana tapahina ny profilé: mijanona ho tahiry ny sisa azo ampiasaina indray (50 cm na mihoatra) ary tsy mihena ny tombony.",
   "budget.labor": "Asa vinavina",
   "budget.overhead": "Fandaniana ankapobeny",
   "doc.title": "Modely ny tombana",

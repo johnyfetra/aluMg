@@ -11,7 +11,7 @@ import { totals } from "@/lib/totals";
 export default function Budget({ quote, plan, settings, t }: { quote: Quote; plan: Plan; settings: Settings; t: T }) {
   const cur = t("common.currency");
   const { gross, discount, ht, tva, ttc } = totals(quote);
-  const { labor, overhead, servicesCost, servicesUnknown, cost: totalCost, margin, pct: marginPct, ofSale } = quoteMargin(quote, marginBasis(settings), plan.allCost);
+  const { labor, overhead, servicesCost, servicesUnknown, cost: totalCost, margin, pct: marginPct, ofSale } = quoteMargin(quote, marginBasis(settings), plan.useCost);
   const advanced = settings.pricing === "cost"; // main-d'œuvre et frais : seulement au prix de revient
   const marginTone = margin < 0 ? "text-danger" : marginPct < settings.minMarginPct ? "text-warn" : "text-ok";
   const area = plan.glassArea;

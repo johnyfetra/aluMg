@@ -1327,7 +1327,7 @@ export const fr = {
   "cost.low": "Marge sous le seuil",
   "cost.loss": "Vente à perte",
   "cost.ok": "Marge correcte",
-  "cost.shared": "Coût d'un ouvrage chiffré seul ; la chute partagée du devis entier est dans le budget.",
+  "cost.shared": "Profilés comptés à la longueur coupée : la chute réutilisable (50 cm et plus) reste en stock et ne pèse pas sur la marge.",
   "budget.labor": "Main-d'œuvre estimée",
   "budget.overhead": "Frais généraux",
   "doc.title": "Modèle de devis",

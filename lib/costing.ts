@@ -21,12 +21,13 @@ export type LineCost = {
   incomplete: boolean; // un profilé sans offre du marché : le coût est sous-estimé
 };
 
-// shortcut: un ouvrage est chiffré seul (il paie ses barres entières, moins ses exemplaires) : prudent ; la chute partagée du devis entier se lit dans le budget.
+// Un ouvrage est chiffré seul : il paie la longueur qu'il fait couper et les chutes trop courtes pour resservir (< REUSE_MIN),
+// pas la chute réutilisable qui reste en stock pour le chantier suivant (sinon une petite fenêtre paierait deux barres entières de 6 m).
 export function costLine(l: Line, s: Settings): LineCost {
   const qty = Math.max(1, l.qty);
   const p = procure(allPieces([l]), s.market, s.kerf);
   const e = extrasCost([l], s.market);
-  const material = Math.round((p.totalCost + e.accCost + e.glassCost + e.panelCost) / qty);
+  const material = Math.round((p.totalCost - p.keptValue + e.accCost + e.glassCost + e.panelCost) / qty);
   const labor = Math.round(((laborMinutes(l, s.labor, e.glassArea / qty) / 60) * s.labor.rate));
   const direct = material + labor;
   const full = Math.round(direct * (1 + s.overheadPct / 100));

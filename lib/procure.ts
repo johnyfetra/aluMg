@@ -84,6 +84,7 @@ export type Procurement = {
   usedLen: number;
   wasteLen: number;
   reusableLen: number; // chute qui reste utilisable : à garder en réserve, pas une perte sèche
+  keptValue: number; // valeur de cette chute (au prorata du prix des barres) : elle reste en stock, l'ouvrage ne la paie pas
   wastePct: number;
   byLine: Record<number, { cost: number; usedLen: number }>;
 };
@@ -139,6 +140,7 @@ export function procure(pieces: Piece[], market: Market, kerf = KERF): Procureme
   return {
     groups,
     totalCost: groups.reduce((s, g) => s + g.cost, 0),
+    keptValue: Math.round(groups.reduce((s, g) => s + (g.totalLen ? (g.cost * g.reusableLen) / g.totalLen : 0), 0)),
     bars: groups.reduce((s, g) => s + g.bars.length, 0),
     totalLen,
     usedLen,
@@ -194,7 +196,7 @@ export function extrasCost(lines: Line[], market: Market, pct = 0): Extras {
   };
 }
 
-export type Plan = Procurement & Extras & { allCost: number }; // allCost = profilés + accessoires + verre + panneaux (hors main-d'œuvre)
+export type Plan = Procurement & Extras & { allCost: number; useCost: number }; // allCost = profilés + accessoires + verre + panneaux (hors main-d'œuvre) ; useCost = allCost moins la chute réutilisable
 
 export function simulate(lines: Line[], sim: Sim, kerf: number, finish: "" | FinishId = sim.finish) {
   const k = 1 + sim.pct / 100;
@@ -203,5 +205,7 @@ export function simulate(lines: Line[], sim: Sim, kerf: number, finish: "" | Fin
   const market = { ...sim.market, offers };
   const p = procure(allPieces(set), market, kerf);
   const e = extrasCost(lines, sim.market, sim.pct);
-  return { ...p, ...e, allCost: p.totalCost + e.accCost + e.glassCost + e.panelCost };
+  const allCost = p.totalCost + e.accCost + e.glassCost + e.panelCost;
+  // allCost : ce qu'on achète ; useCost : ce que le devis consomme (achat moins la chute réutilisable qui reste en stock), base de la marge
+  return { ...p, ...e, allCost, useCost: allCost - p.keptValue };
 }

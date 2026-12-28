@@ -96,7 +96,7 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
   const live = useMemo(() => q.lines.filter(valid), [q.lines]);
   const sums = totals({ lines: live, terms: q.terms, discount: q.discount, services: q.services });
   const plan = useMemo(() => simulate(live, initSim(settings.market), settings.kerf), [live, settings]);
-  const margin = useMemo(() => (live.length ? quoteMargin({ lines: live, terms: q.terms, discount: q.discount, services: q.services, status: q.status, lineReviews: q.lineReviews }, marginBasis(settings), plan.allCost) : null), [live, q.terms, q.discount, q.services, q.status, q.lineReviews, settings, plan.allCost]);
+  const margin = useMemo(() => (live.length ? quoteMargin({ lines: live, terms: q.terms, discount: q.discount, services: q.services, status: q.status, lineReviews: q.lineReviews }, marginBasis(settings), plan.useCost) : null), [live, q.terms, q.discount, q.services, q.status, q.lineReviews, settings, plan.useCost]);
   const marks = lineMarks(q.lines);
   const cur = t("common.currency");
 

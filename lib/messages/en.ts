@@ -1327,7 +1327,7 @@ export const en: Messages = {
   "cost.low": "Margin below threshold",
   "cost.loss": "Selling at a loss",
   "cost.ok": "Healthy margin",
-  "cost.shared": "Cost of one item priced alone; shared offcuts of the whole quote are in the budget.",
+  "cost.shared": "Profiles counted at the cut length: reusable offcuts (50 cm or more) stay in stock and do not weigh on the margin.",
   "budget.labor": "Estimated labour",
   "budget.overhead": "Overheads",
   "doc.title": "Quote template",

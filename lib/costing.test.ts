@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { unitPrice } from "./calc";
+import { extrasCost } from "./procure";
 import { LEGACY_TARIFFS } from "./model";
 import { calibration, costLine, marginBasis, productionDays, laborMinutes, laborTotal, marginOf, quoteMargin, salePrice, servicesCost } from "./costing";
 import { type Line, type Settings, lineSchema, withDefaults } from "./model";
@@ -41,6 +42,17 @@ describe("prix par série de profilé", () => {
     expect(salePrice({ ...base, series: "K56", range: "europeen" }, S)).toBe(Math.round(280000 * 1.35));
     expect(salePrice({ ...base, series: "K56", opening: "ouvrant" }, S)).toBe(S.tariffs["fenetre.ouvrant"]); // K56 n'a pas de prix d'ouvrant
     expect(salePrice({ ...base, series: "K56", rate: 300000 }, S)).toBe(300000); // le prix de l'ouvrage reste prioritaire
+  });
+});
+
+describe("matière d'un ouvrage seul", () => {
+  it("ne paie pas la chute réutilisable des barres entières", () => {
+    const small = win({ width: 1000, height: 1000 }); // 4 m de dormant pris dans une barre de 6 m : 2 m restent en stock
+    const bar = (k: string) => S.market.offers[k][0].price; // barre de 6 m, gamme asiatique
+    const e = extrasCost([small], S.market);
+    const whole = bar("pf.dormant") + bar("pf.sash") + e.accCost + e.glassCost; // une barre entière de dormant et une de vantail
+    expect(costLine(small, marginBasis(S)).material).toBeLessThan(whole);
+    expect(costLine(small, marginBasis(S)).material).toBeGreaterThan(whole - bar("pf.dormant") / 2);
   });
 });
 
