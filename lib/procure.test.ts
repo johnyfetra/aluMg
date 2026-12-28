@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Piece, allPieces } from "./calc";
-import { DEFAULT_MARKET, type Line, type Market } from "./model";
+import { DEFAULT_MARKET, GLASS_PRICE_DEFAULTS, type Line, type Market } from "./model";
 import { extrasCost, initSim, planGroup, priced, procure, simulate } from "./procure";
 
 const piece = (len: number, qty: number, line = 1, over: Partial<Piece> = {}): Piece => ({ profile: "pf.sash", element: "el.sashH", len, qty, line, range: "asiatique", finish: "blanc", ...over });
@@ -42,9 +42,9 @@ describe("priced", () => {
   it("applique les majorations de gamme et de couleur", () => {
     const m = market([{ length: 6000, price: 100000 }]);
     expect(priced(m.offers["pf.sash"], m, "asiatique", "blanc")[0].price).toBe(100000);
-    expect(priced(m.offers["pf.sash"], m, "europeen", "blanc")[0].price).toBe(140000);
+    expect(priced(m.offers["pf.sash"], m, "europeen", "blanc")[0].price).toBe(120000);
     expect(priced(m.offers["pf.sash"], m, "asiatique", "chene-dore")[0].price).toBe(130000);
-    expect(priced(m.offers["pf.sash"], m, "europeen", "naturel")[0].price).toBe(152000);
+    expect(priced(m.offers["pf.sash"], m, "europeen", "naturel")[0].price).toBe(132000);
   });
 });
 
@@ -116,7 +116,7 @@ describe("accessoires et verre dans le budget", () => {
     expect(e.acc.find((a) => a.key === "acc.roller")?.qty).toBe(8); // 2 vantaux mobiles × 2 galets × 2 ouvrages
     expect(e.accCost).toBeGreaterThan(0);
     expect(e.glassArea).toBeGreaterThan(1);
-    expect(e.glassCost).toBeCloseTo(e.glassArea * 70000 * 1.1, -3); // 10 % de chute de découpe par défaut
+    expect(e.glassCost).toBeCloseTo(e.glassArea * GLASS_PRICE_DEFAULTS.clair * 1.1, -3); // 10 % de chute de découpe par défaut
   });
   it("le double vitrage coûte le double ; une variation de prix touche aussi les accessoires", () => {
     const single = extrasCost([line], DEFAULT_MARKET).glassCost;

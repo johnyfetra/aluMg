@@ -1,5 +1,5 @@
 import { allPieces, billed, cutList, tariffsFor, unitPrice } from "./calc";
-import { DEFAULT_SETTINGS, LEGACY_TARIFFS, type Line, type Quote, type Service, type Settings } from "./model";
+import { DEFAULT_SETTINGS, LEGACY_OFFERS, LEGACY_TARIFFS, type Line, type Quote, type Service, type Settings } from "./model";
 import { extrasCost, procure } from "./procure";
 import { activeLines, totals } from "./totals";
 
@@ -84,7 +84,7 @@ export const STALE_DAYS = 90;
 export function calibration(s: Settings, now = Date.now()): Calibration[] {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const out: Calibration[] = [];
-  if (same(s.market.offers, DEFAULT_SETTINGS.market.offers)) out.push("market");
+  if (same(s.market.offers, DEFAULT_SETTINGS.market.offers) || same(s.market.offers, LEGACY_OFFERS)) out.push("market");
   if (s.pricing === "m2" && (same(s.tariffs, DEFAULT_SETTINGS.tariffs) || same(s.tariffs, LEGACY_TARIFFS))) out.push("tariffs");
   if (s.pricing === "cost" && same(s.labor, DEFAULT_SETTINGS.labor)) out.push("labor");
   const date = s.market.priceDate ? Date.parse(s.market.priceDate) : NaN;

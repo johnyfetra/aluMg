@@ -470,20 +470,21 @@ export const PROFILE_KEYS: readonly Label[] = [
   "pf.cwMullion", "pf.cwTransom", "pf.cwPlate", "pf.cwCover", "pf.cwFrame", "pf.cwVent",
 ];
 // Accessoires (quincaillerie) : prix à l'unité ou au mètre ; les quantités par ouvrage sont calculées (voir accessoriesFor).
+// Valeurs d'exemple au niveau de la quincaillerie courante d'Antananarivo (modèles d'entrée de gamme), estimées en déc. 2026 : à remplacer par les prix du fournisseur.
 export const ACCESSORIES = [
-  { key: "acc.handle", unit: "piece", def: 12000 },
-  { key: "acc.doorHandle", unit: "piece", def: 35000 },
-  { key: "acc.knob", unit: "piece", def: 15000 },
-  { key: "acc.lock", unit: "piece", def: 45000 },
-  { key: "acc.hinge", unit: "piece", def: 6000 },
-  { key: "acc.roller", unit: "piece", def: 5000 },
-  { key: "acc.sliderLock", unit: "piece", def: 10000 },
-  { key: "acc.seal", unit: "ml", def: 1500 },
-  { key: "acc.net", unit: "piece", def: 30000 },
-  { key: "acc.plate", unit: "piece", def: 8000 },
-  { key: "acc.motor", unit: "piece", def: 180000 },
-  { key: "acc.crank", unit: "piece", def: 25000 },
-  { key: "acc.silicone", unit: "piece", def: 7000 },
+  { key: "acc.handle", unit: "piece", def: 8000 },
+  { key: "acc.doorHandle", unit: "piece", def: 25000 },
+  { key: "acc.knob", unit: "piece", def: 10000 },
+  { key: "acc.lock", unit: "piece", def: 30000 },
+  { key: "acc.hinge", unit: "piece", def: 4000 },
+  { key: "acc.roller", unit: "piece", def: 2500 },
+  { key: "acc.sliderLock", unit: "piece", def: 5000 },
+  { key: "acc.seal", unit: "ml", def: 800 },
+  { key: "acc.net", unit: "piece", def: 20000 },
+  { key: "acc.plate", unit: "piece", def: 5000 },
+  { key: "acc.motor", unit: "piece", def: 150000 },
+  { key: "acc.crank", unit: "piece", def: 18000 },
+  { key: "acc.silicone", unit: "piece", def: 5000 },
   // mur-rideau (grille à capot serreur)
   { key: "acc.cwBracket", unit: "piece", def: 25000 },
   { key: "acc.cwTee", unit: "piece", def: 4000 },
@@ -499,7 +500,8 @@ export const ACCESSORIES = [
 ] as const satisfies readonly { key: Label; unit: "piece" | "ml"; def: number }[];
 export type AccessoryKey = (typeof ACCESSORIES)[number]["key"];
 // Verre : prix au m² pour une épaisseur simple de 4 à 6 mm ; le double vitrage et les fortes épaisseurs sont majorés dans le calcul.
-export const GLASS_PRICE_DEFAULTS: Record<string, number> = { clair: 70000, "teinte-bronze": 95000, "teinte-gris": 95000, "teinte-vert": 95000, reflechissant: 120000, feuillete: 150000, trempe: 140000, depoli: 90000 };
+// estimations bon marché (déc. 2026), à remplacer par les prix du vitrier
+export const GLASS_PRICE_DEFAULTS: Record<string, number> = { clair: 45000, "teinte-bronze": 65000, "teinte-gris": 65000, "teinte-vert": 65000, reflechissant: 80000, feuillete: 110000, trempe: 100000, depoli: 60000 };
 
 // Article ajouté par le menuisier (profilé, accessoire, verre ou autre matériau absent de la liste) : il ne passe pas dans le calcul automatique,
 // il s'ajoute à un devis comme prestation (voir ServicesEditor).
@@ -535,14 +537,21 @@ export const groupMarkup = (m: Market, f: FinishId) => {
 export const finishMarkup = (m: Market, f: FinishId) => m.finishPct?.[f] ?? groupMarkup(m, f);
 
 // valeurs d'exemple : prix d'une barre de 6 m ; la barre de 4 m est proposée à ~72 % du prix
+// Prix d'une barre de 6 m, gamme asiatique, blanc. Une annonce d'Antananarivo (déc. 2026) vend bâti T45 et ouvrant K56 à 70 000 Ar la barre de 5,80 m,
+// soit ~72 000 Ar les 6 m : c'est le prix en gamme européenne (60 000 + rangeMarkup de 20 %, l'écart des prix au m² B65 / K56 : 235 000 / 280 000).
+// Les autres profilés en proportion. Valeurs d'exemple, à remplacer par les prix du fournisseur.
 const BAR_PRICE: Record<string, number> = {
-  "pf.dormant": 85000, "pf.sash": 70000, "pf.battement": 60000, "pf.mid": 55000, "pf.louvre": 40000, "pf.box": 120000, "pf.guide": 65000,
-  "pf.slat": 45000, "pf.shaft": 50000, "pf.slatR": 38000, "pf.post": 90000, "pf.rail": 75000, "pf.bar": 30000, "pf.mullion": 70000,
+  "pf.dormant": 60000, "pf.sash": 60000, "pf.battement": 42000, "pf.mid": 38000, "pf.louvre": 29000, "pf.box": 75000, "pf.guide": 42000,
+  "pf.slat": 29000, "pf.shaft": 33000, "pf.slatR": 25000, "pf.post": 62000, "pf.rail": 50000, "pf.bar": 21000, "pf.mullion": 50000,
   "pf.cwMullion": 160000, "pf.cwTransom": 120000, "pf.cwPlate": 45000, "pf.cwCover": 40000, "pf.cwFrame": 55000, "pf.cwVent": 75000, // mur-rideau : montant et traverse tubulaires, serreur, capot
 };
+const LEGACY_BAR_PRICE: Record<string, number> = { ...BAR_PRICE, "pf.dormant": 85000, "pf.sash": 70000, "pf.battement": 60000, "pf.mid": 55000, "pf.louvre": 40000, "pf.box": 120000, "pf.guide": 65000, "pf.slat": 45000, "pf.shaft": 50000, "pf.slatR": 38000, "pf.post": 90000, "pf.rail": 75000, "pf.bar": 30000, "pf.mullion": 70000 };
+const barOffers = (prices: Record<string, number>) => Object.fromEntries(PROFILE_KEYS.map((k) => [k, [{ length: 6000, price: prices[k] }, { length: 4000, price: Math.round((prices[k] * 0.72) / 1000) * 1000 }]]));
+// Anciennes offres d'exemple (avant déc. 2026) : un compte qui les a gardées n'a pas réglé ses prix fournisseurs (voir calibration dans costing.ts).
+export const LEGACY_OFFERS = barOffers(LEGACY_BAR_PRICE);
 export const DEFAULT_MARKET: Market = {
-  offers: Object.fromEntries(PROFILE_KEYS.map((k) => [k, [{ length: 6000, price: BAR_PRICE[k] }, { length: 4000, price: Math.round((BAR_PRICE[k] * 0.72) / 1000) * 1000 }]])),
-  rangeMarkup: 40,
+  offers: barOffers(BAR_PRICE),
+  rangeMarkup: 20, // gamme européenne : +20 % sur la barre (avant déc. 2026 : 40 %, estimation sans source)
   finishMarkup: { anodise: 12, fauxbois: 30 },
   accessories: Object.fromEntries(ACCESSORIES.map((a) => [a.key, a.def])),
   glass: GLASS_PRICE_DEFAULTS,
@@ -697,19 +706,21 @@ export const DEFAULT_SETTINGS: Settings = {
   marginPct: 30,
   servicePrices: { pose: { price: 120000, cost: 80000 }, depose: { price: 45000, cost: 28000 }, deplacement: { price: 60000, cost: 40000 }, autre: { price: 0, cost: 0 } }, // valeurs d'exemple à calibrer
   minMarginPct: 15,
-  // valeurs d'exemple, alignées sur les prix affichés par les ateliers d'Antananarivo en 2026 (coulissante 220 000, ouvrante 320 000, naco / à soufflet 400 000,
-  // volet roulant 280 000 Ar/m²) ; fixe, rideau métallique, garde-corps et cloison : estimations sans prix publié, à régler. Chaque menuisier règle ses propres prix au m².
+  // valeurs d'exemple, d'après une liste de prix d'atelier d'Antananarivo (déc. 2026) : fenêtre coulissante B65 235 000, fenêtre et porte coulissante K56 280 000,
+  // fenêtre ouvrante à partir de 320 000, porte ouvrante à partir de 350 000, volet roulant alu 500 000, volet galvanisé (rideau) 260 000 Ar/m² ;
+  // naco / à soufflet « selon les dimensions » : 400 000 gardé (étude de nov. 2026). Fixe, garde-corps, cloison, mur-rideau : estimations sans prix publié, à régler.
+  // Chaque menuisier règle ses propres prix au m², et peut en fixer un par ouvrage (`rate`).
   tariffs: {
-    "fenetre.coulissant": 220000,
+    "fenetre.coulissant": 235000,
     "fenetre.ouvrant": 320000,
     "fenetre.oscillo": 520000, // plus proposé (voir HIDDEN_OPENINGS), gardé pour relire les anciens devis
     "fenetre.soufflet": 400000,
     "fenetre.jalousie": 400000,
     "fenetre.fixe": 200000,
-    "porte.coulissant": 220000,
-    "porte.ouvrant": 320000,
-    "volet.roulant": 280000,
-    "volet.rideau": 300000,
+    "porte.coulissant": 280000,
+    "porte.ouvrant": 350000,
+    "volet.roulant": 500000,
+    "volet.rideau": 260000,
     "garde-corps.barreaudage": 350000,
     "garde-corps.verre": 700000,
     "cloison.fixe": 420000,
