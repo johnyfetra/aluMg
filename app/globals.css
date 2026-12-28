@@ -38,6 +38,7 @@
   --accent: #ff9f43; /* orange vif, complémentaire du bleu : appels à l'action et mises en avant, avec parcimonie */
   --on-accent: #1d2b3a;
   --accent-ink: #b4530a; /* orange foncé : texte orange lisible sur fond clair (≥ 4.5:1) ; titres de section */
+  --label: #0e4c8c; /* libellés de champ : bleu profond, distinct du texte des options */
   /* bulles « moi » de la messagerie : bleu très pâle */
   --mine: #dbeafb;
   --on-mine: #12324f;
@@ -92,6 +93,7 @@
   --side-bg-2: #0f2741;
   --side-muted: #b9cbe0;
   --accent-ink: #ffb067;
+  --label: #8fc3ee;
   color-scheme: dark;
 }
 
@@ -115,6 +117,7 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-ink: var(--accent-ink);
+  --color-label: var(--label);
   --color-good: var(--good);
   --color-critical: var(--critical);
   --color-c1: var(--c1);
@@ -453,6 +456,27 @@ aside :focus-visible {
 @media (prefers-reduced-motion: reduce) { .deck { animation: none !important; } .layer { transition: none; } .vitrine :is(h2, .eyebrow, p, figure, article, details, li, a, .border-t) { animation: none; } }
 
 /* Captures de la vitrine : l'image du thème actif seulement */
+/* Formulaire d'un ouvrage : chaque champ est une étape numérotée (pastille orange), séparée de la suivante par un filet.
+   Compteur CSS : les champs affichés varient selon l'ouvrage, la numérotation suit toute seule. */
+.steps { counter-reset: step; }
+/* filet sous le groupe et non au-dessus : la légende d'un fieldset se loge dans sa bordure haute et la couperait */
+.steps > :not(:last-child) { border-bottom: 1px solid var(--border); padding-bottom: 0.875rem; }
+.steps .field-label::before {
+  counter-increment: step;
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-right: 0.5rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
 [data-theme="dark"] .dark-hidden { display: none; }
 [data-theme="dark"] .dark-shown { display: block; }
 

@@ -22,7 +22,7 @@ export function Field({ label, hint, children, htmlFor, help, error, required }:
   return (
     <div className="space-y-1">
       <div className="flex items-center">
-        <label htmlFor={htmlFor} className="text-sm font-semibold text-ink">
+        <label htmlFor={htmlFor} className="text-sm font-semibold text-label field-label">
           {label}
           {required && <RequiredMark />}
         </label>
@@ -88,7 +88,7 @@ export function Choice<V extends string | number>({
 }) {
   return (
     <fieldset className="min-w-0 space-y-1">
-      <legend className="flex items-center text-sm font-medium">{legend}{help && <InfoTip term={help} />}</legend>
+      <legend className="flex items-center text-sm font-semibold text-label field-label">{legend}{help && <InfoTip term={help} />}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <label key={String(o.value)} className="cursor-pointer">
@@ -121,7 +121,7 @@ export function FinishPicker({ name, legend, value, onChange, t, dense = false, 
     // Version compacte : une rangée de plaquettes par famille, le nom de la couleur choisie est affiché dans la légende.
     return (
       <fieldset className="min-w-0 space-y-2">
-        <legend className="flex items-center gap-2 text-sm font-medium">
+        <legend className="flex items-center gap-2 text-sm font-semibold text-label field-label">
           {legend}{help && <InfoTip term={help} />}
           {chosen && <span className="inline-flex items-center gap-1.5 font-normal text-muted">· <FinishSwatch id={chosen.id} size={16} />{t(chosen.label)}</span>}
         </legend>
@@ -145,7 +145,7 @@ export function FinishPicker({ name, legend, value, onChange, t, dense = false, 
     );
   return (
     <fieldset className="min-w-0 space-y-3">
-      <legend className="flex items-center text-sm font-medium">{legend}{help && <InfoTip term={help} />}</legend>
+      <legend className="flex items-center text-sm font-semibold text-label field-label">{legend}{help && <InfoTip term={help} />}</legend>
       {FINISH_GROUPS.map(([group, label]) => (
         <div key={group}>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">{t(label)}</p>

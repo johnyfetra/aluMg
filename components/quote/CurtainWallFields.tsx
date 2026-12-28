@@ -44,7 +44,7 @@ export default function CurtainWallFields({ l, id, t, onChange }: { l: Line; id:
     <div className="space-y-4">
       <Choice dense name={`${id}-cws`} legend={t("editor.cwSystem")} value={g.system} options={CW_SYSTEMS.map((x) => ({ value: x, label: t(`cw.${x}`) }))} onChange={(cwSystem) => onChange({ cwSystem })} />
       <fieldset className="min-w-0 space-y-1.5">
-        <legend className="text-sm font-medium">{t("editor.cwGrid")}</legend>
+        <legend className="text-sm font-semibold text-label field-label">{t("editor.cwGrid")}</legend>
         <p className="text-xs text-muted">{t("editor.cwGridHint").replace("{min}", String(CW_MIN))}</p>
         <div className="overflow-x-auto overscroll-x-contain pb-1">
           <div role="grid" aria-label={t("editor.cwGrid")} className="grid w-max gap-1" style={{ gridTemplateColumns: `1.5rem 4.25rem repeat(${nc}, 4.25rem)` }}>
