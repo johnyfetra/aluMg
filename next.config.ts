@@ -46,6 +46,21 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Ancienne adresse alumg.vercel.app : redirection permanente vers le domaine, chemin et paramètres gardés.
+  // Restent servis sur l'ancienne adresse : /api et /downloads (appli hors ligne, UnreadWorker) et la coque Android
+  // (user-agent AluMgApp), dont le WebView n'autorise que alumg.vercel.app (mobile/capacitor.config.json).
+  // shortcut: la coque reste sur alumg.vercel.app ; publier une coque pointant vers alumg.johnyftr.com puis retirer l'exception.
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/|downloads/).*)",
+        has: [{ type: "host", value: "alumg.vercel.app" }],
+        missing: [{ type: "header", key: "user-agent", value: ".*AluMgApp.*" }],
+        destination: "https://alumg.johnyftr.com/:path",
+        permanent: true,
+      },
+    ];
+  },
   // PGlite charge un binaire WASM : à ne pas empaqueter
   // les migrations SQL sont lues à l'exécution (lib/db) : à embarquer dans les fonctions serverless
   outputFileTracingIncludes: { "/**": ["./drizzle/**/*"] },
