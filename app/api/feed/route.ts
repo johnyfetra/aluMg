@@ -1,0 +1,22 @@
+import { BODY_LIMIT_FILES, fail, isResponse, json, limited, parseBody, requireRole } from "@/lib/api";
+import { createPost, FEED_STATUS, listFeed } from "@/lib/feed";
+import { postInputSchema } from "@/lib/feed-model";
+
+// ?before=<date ISO>, ?mine=1, ?forYou=1&offset=<rang> (menuisier, par pertinence).
+export async function GET(req: Request) {
+  const user = await requireRole("client", "menuisier", "admin");
+  if (isResponse(user)) return user;
+  const q = new URL(req.url).searchParams;
+  return json(await listFeed(user, { before: q.get("before") ?? undefined, mine: q.has("mine"), forYou: q.has("forYou"), offset: Number(q.get("offset")) || 0 }));
+}
+
+export async function POST(req: Request) {
+  const user = await requireRole("client");
+  if (isResponse(user)) return user;
+  const blocked = await limited({ key: `post:${user.id}`, limit: 10, windowSec: 3600 });
+  if (blocked) return blocked;
+  const p = await parseBody(req, postInputSchema, BODY_LIMIT_FILES);
+  if ("res" in p) return p.res;
+  const r = await createPost(user, p.data);
+  return r.ok ? json({ id: r.id }, 201) : fail(FEED_STATUS[r.error], r.error);
+}
