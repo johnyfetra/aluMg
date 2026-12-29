@@ -6,9 +6,9 @@ import { withDefaults } from "@/lib/model";
 const s = withDefaults({});
 
 describe("choix de l'ouvrage", () => {
-  it("crée l'ouvrage choisi à sa taille par défaut, gamme asiatique", () => {
+  it("crée l'ouvrage choisi à sa taille par défaut, gamme européenne", () => {
     const p = lineOf("porte", s);
-    expect([p.category, p.width, p.height, p.range]).toEqual(["porte", ...DEFAULT_SIZE.porte, "asiatique"]);
+    expect([p.category, p.width, p.height, p.range]).toEqual(["porte", ...DEFAULT_SIZE.porte, "europeen"]);
     expect(p.unit).toBeGreaterThan(0);
     expect(lineOf("naco", s)).toMatchObject({ category: "fenetre", opening: "jalousie" });
     expect(lineOf("rideau", s)).toMatchObject({ category: "volet", shutter: "rideau" });

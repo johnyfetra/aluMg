@@ -1,5 +1,5 @@
 import { salePrice } from "@/lib/costing";
-import { FINISHES, type Category, type Line, finishOn, rangeOn, type Settings } from "@/lib/model";
+import { FINISHES, type Category, type Line, finishOn, rangeOn, RANGES, type Settings } from "@/lib/model";
 
 // Valeurs de départ et prix d'un ouvrage (partagés par l'éditeur, la demande client et les cartes d'ouvrage).
 export const DEFAULT_SIZE: Record<Category, [number, number]> = {
@@ -22,7 +22,7 @@ export function newLine(s: Settings): Line {
     shutter: "roulant",
     control: "manuel",
     guard: "barreaudage",
-    range: rangeOn(s.market, "asiatique") ? "asiatique" : "europeen", // asiatique par défaut (séries courantes à Tana : B65, K56, T45…), sinon l'européenne
+    range: RANGES.find((r) => rangeOn(s.market, r)) ?? "europeen", // européenne par défaut, sinon la première gamme que les fournisseurs ont
     finish: FINISHES.find((f) => finishOn(s.market, f.id))?.id ?? "blanc",
     infill: "vitree",
     glassType: "clair",
