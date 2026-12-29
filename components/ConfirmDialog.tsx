@@ -4,18 +4,20 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useI18n } from "@/lib/i18n";
 
 // Boîte de confirmation de l'app (remplace window.confirm) : <dialog> natif (focus piégé, Échap = annuler), aux couleurs du thème, adaptée au mobile.
-type Options = { message: string; title?: string; confirmLabel?: string; tone?: "danger" | "primary" };
-type Ask = (o: Options | string) => Promise<boolean>;
+// `altLabel` ajoute un troisième choix, qui répond "alt".
+type Options = { message: string; title?: string; confirmLabel?: string; altLabel?: string; tone?: "danger" | "primary" };
+type Answer = boolean | "alt";
+type Ask = (o: Options | string) => Promise<Answer>;
 const Ctx = createContext<Ask>(async () => false);
 export const useConfirm = () => useContext(Ctx);
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const dialog = useRef<HTMLDialogElement>(null);
-  const resolve = useRef<((ok: boolean) => void) | null>(null);
+  const resolve = useRef<((ok: Answer) => void) | null>(null);
   const [opts, setOpts] = useState<Options | null>(null);
 
-  const ask = useCallback<Ask>((o) => new Promise<boolean>((res) => {
+  const ask = useCallback<Ask>((o) => new Promise<Answer>((res) => {
     resolve.current?.(false);
     resolve.current = res;
     setOpts(typeof o === "string" ? { message: o } : o);
@@ -24,7 +26,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     if (opts && !dialog.current?.open) dialog.current?.showModal();
   }, [opts]);
 
-  const done = (ok: boolean) => {
+  const done = (ok: Answer) => {
     resolve.current?.(ok);
     resolve.current = null;
     dialog.current?.close();
@@ -57,6 +59,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" autoFocus={danger} className="btn-secondary" onClick={() => done(false)}>{t("dlg.cancel")}</button>
+              {opts.altLabel && <button type="button" className="btn-secondary text-danger" onClick={() => done("alt")}>{opts.altLabel}</button>}
               <button type="button" autoFocus={!danger} className={danger ? "btn-primary !bg-danger !text-white hover:!brightness-110" : "btn-primary"} onClick={() => done(true)}>
                 {opts.confirmLabel ?? t("dlg.confirm")}
               </button>
