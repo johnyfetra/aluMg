@@ -9,6 +9,8 @@ import { Avatar } from "@/components/ui";
 import { request, usePost } from "@/lib/client";
 import { type PostView, type QuoteStatus, type Reaction, youtubeIds } from "@/lib/feed-model";
 import { type T, useI18n } from "@/lib/i18n";
+import { BIO_MIN, GAP_LABEL, profileGaps } from "@/lib/profile-check";
+import type { Profile } from "@/lib/profiles";
 import AcquaintButton from "./AcquaintButton";
 import Comments from "./Comments";
 import { ago, itemChips, roleLabel } from "./describe";
@@ -45,7 +47,16 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
   const admin = viewer.role === "admin"; // lecture seule : ni réaction, ni connaissance, ni commentaire
   const changed = () => { void refresh(); onChange(); };
   const toggle = () => setPanel((cur) => (cur === "talk" ? "none" : "talk"));
+  // pas encore de devis : invitation à compléter le profil (logo, présentation…) pour répondre en pro ; on peut répondre quand même
   const answer = async () => {
+    if (!post.myQuote) {
+      const gaps = profileGaps(await request<Profile>("GET", "/api/profile").catch(() => ({ logo: "x", bio: "x".repeat(BIO_MIN), city: "x", specialties: ["x"] })));
+      if (gaps.length) {
+        const r = await ask({ title: t("feed.proTitle"), message: t("feed.proMsg").replace("{list}", gaps.map((g) => t(GAP_LABEL[g])).join(", ")), confirmLabel: t("feed.proFix"), altLabel: t("feed.proAnyway") });
+        if (r === true) return router.push("/profil-public");
+        if (r !== "alt") return;
+      }
+    }
     setBusy(true);
     try {
       const { id } = await request<{ id: string }>("POST", `/api/feed/${post.id}/quote`);

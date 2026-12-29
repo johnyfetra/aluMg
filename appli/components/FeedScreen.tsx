@@ -1,6 +1,7 @@
 "use client";
 import { Ban, FilePen, FilePlus2, FileSearch, FileText, Handshake, LogIn, MapPin, MessageSquare, Play, RefreshCw, Send, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { Avatar } from "@/components/ui";
 import { ago, itemChips, roleLabel } from "@/components/feed/describe";
@@ -138,6 +139,7 @@ function Photo({ id, mime, name, single }: { id: string; mime: string; name: str
 function Post({ post, offline, settings, canCreate, onChange }: { post: PostView; offline: boolean; settings: Settings; canCreate: () => Promise<boolean>; onChange: (p: PostView) => void }) {
   const { t, locale } = useI18n();
   const toast = useToast();
+  const ask = useConfirm();
   const { quotes, save } = useQuotes();
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
@@ -185,8 +187,15 @@ function Post({ post, offline, settings, canCreate, onChange }: { post: PostView
     } catch (err) { fail(err); } finally { setSending(false); }
   };
   // le devis se fait dans le téléphone, hors ligne compris ; il rejoint la demande à sa synchronisation
+  // entête des devis incomplète : invitation à la compléter d'abord (devis pro), ou répondre quand même
   const answer = async () => {
     if (local) return go("devis", { id: local.id });
+    const gaps = (["company", "phone", "address", "logo"] as const).filter((k) => !settings[k]?.trim());
+    if (gaps.length) {
+      const r = await ask({ title: t("feed.proTitle"), message: t("app.proMsg").replace("{list}", gaps.map((g) => t(g === "logo" ? "pp.todoLogo" : `app.gap.${g}`)).join(", ")), confirmLabel: t("feed.proFix"), altLabel: t("feed.proAnyway") });
+      if (r === true) return go("profil");
+      if (r !== "alt") return;
+    }
     if (!quotes || !(await canCreate())) return;
     const q = quoteFromPost(post, settings, quotes);
     save(q);
