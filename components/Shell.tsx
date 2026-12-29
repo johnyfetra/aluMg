@@ -1,10 +1,11 @@
 "use client";
-import { AlignLeft, BadgePercent, FilePlus2, MessageCircle, X } from "lucide-react";
+import { BadgePercent, FilePlus2, MessageCircle, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import AppUpdate from "./AppUpdate";
 import Brand from "./Brand";
+import MobileTabs from "./shell/MobileTabs";
 import ChatWidget from "./ChatWidget";
 import { SubscriptionBanner } from "./Subscription";
 import { UserMenu } from "./Controls";
@@ -36,7 +37,7 @@ function PageTitle({ nav }: { nav: Nav }) {
   const searching = useSearchActive(); // sur écran moyen, la recherche prend la place du titre
   const path = usePathname();
   const cur = currentItem(nav, path);
-  return cur ? <p className={`min-w-0 shrink-0 truncate text-[15px] font-semibold tracking-tight max-lg:shrink lg:max-w-[14rem] lg:pl-2 lg:text-lg ${searching ? "lg:hidden xl:block" : ""}`}>{t(cur.key)}</p> : null;
+  return cur ? <p className={`min-w-0 shrink-0 truncate text-[15px] font-semibold tracking-tight max-lg:hidden lg:max-w-[14rem] lg:pl-2 lg:text-lg ${searching ? "lg:hidden xl:block" : ""}`}>{t(cur.key)}</p> : null;
 }
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -133,10 +134,12 @@ export default function Shell({ children }: { children: ReactNode }) {
       <div id="scroller" className="min-w-0 lg:h-dvh lg:overflow-y-auto lg:overscroll-contain" style={{ "--head": "4.75rem" } as React.CSSProperties}>
         {/* la barre flotte : un fondu du fond masque le contenu qui défile au-dessus d'elle */}
         <div className="sticky top-0 z-20 bg-linear-to-b from-bg from-60% to-transparent px-3 pt-3 sm:px-6 xl:px-8">
-        <header id="topbar" className="flex h-16 items-center gap-2 liquid rounded-[1.25rem] px-2 sm:gap-3 sm:px-4">
-          <button ref={toggle} data-tour="menu" aria-controls="app-navigation" type="button" className="relative -ml-1 grid size-11 shrink-0 place-items-center rounded-xl text-ink transition-colors hover:bg-surface-2 active:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label={`${t("menu.open")}${unread ? ` (${unread} ${t("msg.unread")})` : ""}`} aria-expanded={open}>
-            <AlignLeft size={24} strokeWidth={2} aria-hidden />
-          </button>
+        <header id="topbar" className="relative z-10 flex h-16 items-center gap-2 liquid rounded-[1.25rem] px-2 sm:gap-3 sm:px-4">
+          {/* téléphone : le logo à gauche, comme une application ; le menu est dans les onglets sous la barre */}
+          <Link href={nav.home} className="flex shrink-0 items-center gap-2 pl-1 lg:hidden" aria-label="AluMg">
+            <Brand compact />
+            <span className="text-lg font-bold tracking-tight max-[360px]:sr-only">AluMg</span>
+          </Link>
           <Suspense fallback={null}>
             <ScrollTop />
             <PageTitle nav={nav} />
@@ -149,11 +152,11 @@ export default function Shell({ children }: { children: ReactNode }) {
                 <CountBadge n={unread} className="absolute -right-1 -top-1" />
               </IconButton>
             )}
-            {me?.role === "menuisier" && <GuideTour userId={me.id} />}
+            {me?.role === "menuisier" && <span className="max-sm:hidden"><GuideTour userId={me.id} /></span>}
             {/* l'administrateur lit les retours dans « Retours », il ne s'en envoie pas */}
             {me && me.role !== "admin" && <FeedbackButton role={me.role} />}
             {me?.role === "client" && (
-              <Link href="/espace-client/nouvelle" className="btn-primary !min-h-10 !rounded-full !px-0 max-sm:w-10 sm:!px-4" aria-label={t("cl.newRequest")} data-tooltip={t("cl.newRequest")}>
+              <Link href="/espace-client/nouvelle" className="btn-primary !min-h-10 !rounded-full !px-4 max-lg:hidden" aria-label={t("cl.newRequest")} data-tooltip={t("cl.newRequest")}>
                 <FilePlus2 size={18} aria-hidden />
                 <span className="max-sm:sr-only">{t("cl.newRequest")}</span>
               </Link>
@@ -168,6 +171,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             <UserMenu prefs />
           </div>
         </header>
+        {me && <MobileTabs nav={nav} menuRef={toggle} menuOpen={open} onMenu={() => setOpen(true)} />}
         </div>
         <main id="main" className="mx-auto w-full max-w-[110rem] px-3 pb-20 pt-4 sm:px-8 sm:pt-6 xl:px-10">
           {me?.mustChangePassword && (

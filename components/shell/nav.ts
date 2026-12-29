@@ -4,7 +4,7 @@ import { HIDDEN, HIDDEN_CLIENT, MVP } from "@/lib/mvp";
 
 // Navigation de l'application, par rôle : bouton principal (cta) et groupes de la barre latérale.
 // Ajouter un écran = ajouter une entrée ici ; la barre, le titre de la barre du haut et le tiroir mobile suivent.
-export type Item = { href: string; key: keyof Messages; Icon: typeof Settings; match: (p: string) => boolean };
+export type Item = { href: string; key: keyof Messages; short?: keyof Messages; Icon: typeof Settings; match: (p: string) => boolean }; // short : libellé des onglets du téléphone
 export type Group = { label: keyof Messages; items: Item[] };
 export type Nav = { home: string; cta?: Item; groups: Group[] }; // navigation adaptée au rôle
 
@@ -12,12 +12,12 @@ const starts = (...prefix: string[]) => (p: string) => prefix.some((x) => p === 
 
 const FULL_MENUISIER: Nav = {
   home: "/tableau-de-bord",
-  cta: { href: "/devis/nouveau", key: "nav.new", Icon: FilePlus2, match: (p) => p === "/devis/nouveau" },
+  cta: { href: "/devis/nouveau", key: "nav.new", short: "nav.short.new", Icon: FilePlus2, match: (p) => p === "/devis/nouveau" },
   groups: [
     {
       label: "nav.group.main",
       items: [
-        { href: "/tableau-de-bord", key: "nav.dashboard", Icon: LayoutDashboard, match: starts("/tableau-de-bord") },
+        { href: "/tableau-de-bord", key: "nav.dashboard", short: "nav.short.dashboard", Icon: LayoutDashboard, match: starts("/tableau-de-bord") },
         { href: "/fil", key: "nav.feed", Icon: Newspaper, match: starts("/fil") },
         { href: "/devis", key: "nav.quotes", Icon: FileText, match: (p) => (p === "/devis" || p.startsWith("/devis/")) && p !== "/devis/nouveau" },
         { href: "/chantiers", key: "nav.sites", Icon: Briefcase, match: starts("/chantiers") },
@@ -44,15 +44,15 @@ const MENUISIER: Nav = MVP
 
 const FULL_CLIENT: Nav = {
   home: "/espace-client",
-  cta: { href: "/espace-client/nouvelle", key: "cl.newRequest", Icon: FilePlus2, match: starts("/espace-client/nouvelle") },
+  cta: { href: "/espace-client/nouvelle", key: "cl.newRequest", short: "nav.short.request", Icon: FilePlus2, match: starts("/espace-client/nouvelle") },
   groups: [
     {
       label: "nav.group.main",
       items: [
         { href: "/fil", key: "nav.feed", Icon: Newspaper, match: starts("/fil") },
-        { href: "/espace-client", key: "cl.myRequests", Icon: ClipboardList, match: (p) => p === "/espace-client" || p.startsWith("/espace-client/devis") },
+        { href: "/espace-client", key: "cl.myRequests", short: "nav.short.myRequests", Icon: ClipboardList, match: (p) => p === "/espace-client" || p.startsWith("/espace-client/devis") },
         { href: "/messages", key: "nav.messages", Icon: MessageCircle, match: starts("/messages") },
-        { href: "/menuisiers", key: "cl.findJoiner", Icon: Search, match: starts("/menuisiers") },
+        { href: "/menuisiers", key: "cl.findJoiner", short: "nav.short.joiners", Icon: Search, match: starts("/menuisiers") },
       ],
     },
     { label: "nav.group.config", items: [{ href: "/compte", key: "nav.account", Icon: UserCircle, match: starts("/compte") }] },
