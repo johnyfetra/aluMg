@@ -26,13 +26,13 @@ export default function FeedView() {
           <p className="text-sm text-muted">{t("feed.sub")}</p>
         </header>
         {me?.role === "client" && <Composer onPosted={() => { setFilter("all"); refresh(); }} />}
-        <div role="tablist" aria-label={t("feed.title")} className="flex gap-1 rounded-full border border-line bg-surface p-1">
+        {tabs.length > 1 && <div role="tablist" aria-label={t("feed.title")} className="flex gap-1 rounded-full border border-line bg-surface p-1">
           {tabs.map((k) => (
             <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`min-h-9 flex-1 rounded-full px-3 text-sm font-semibold ${filter === k ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>
               {t(k === "forYou" ? "feed.tabForYou" : k === "all" ? "feed.tabAll" : "feed.tabMine")}
             </button>
           ))}
-        </div>
+        </div>}
         {me && posts.map((p) => <PostCard key={p.id} post={p} viewer={me} onChange={refresh} />)}
         {!isLoading && posts.length === 0 && <p className="card text-center text-sm text-muted">{t("feed.noPosts")}</p>}
         {more && <button type="button" className="btn-secondary w-full justify-center" onClick={() => void setSize(size + 1)}>{t("feed.more")}</button>}
