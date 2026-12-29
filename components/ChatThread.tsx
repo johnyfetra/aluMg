@@ -1,6 +1,7 @@
 "use client";
+import { Ticks } from "./Ticks";
 import RoleBadge from "./RoleBadge";
-import { ArrowLeft, Camera, Check, CheckCheck, Download, FileText, Hash, Image as ImageIcon, Mic, Paperclip, Reply, Send, Star, X } from "lucide-react";
+import { ArrowLeft, Camera, Download, FileText, Hash, Image as ImageIcon, Mic, Paperclip, Reply, Send, Star, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { mutate } from "swr";
@@ -13,9 +14,9 @@ import { ATTACH, ATTACH_MIME, isAudioMime, isImageMime, mimeOfName, sizeLabel } 
 import { fmt } from "@/lib/calc";
 import type { Messages } from "@/lib/messages/fr";
 import { ApiError, request, useCitableQuotes, useMessages, useSession, useTyping } from "@/lib/client";
-import { DATE_LOCALE, type T, useI18n } from "@/lib/i18n";
+import { DATE_LOCALE, useI18n } from "@/lib/i18n";
 import { compressImage, dataUrlToBlob } from "@/lib/image";
-import type { ConversationView, MessageView, Receipt } from "@/lib/chat";
+import type { ConversationView, MessageView } from "@/lib/chat";
 import type { Status } from "@/lib/model";
 import { errorText } from "@/lib/errors";
 
@@ -31,18 +32,10 @@ const toBase64 = (file: Blob) =>
   });
 
 // Accusé d'un message envoyé : ✓ envoyé, ✓✓ reçu, ✓✓ en couleur lu. Dit aussi en toutes lettres pour les lecteurs d'écran.
-export function Ticks({ receipt, t, onPrimary = true }: { receipt: Receipt; t: T; onPrimary?: boolean }) {
-  const Icon = receipt === "sent" ? Check : CheckCheck;
-  const tone = receipt === "read" ? (onPrimary ? "text-primary" : "text-primary") : onPrimary ? "text-on-mine/60" : "text-muted";
-  return (
-    <span className={`inline-flex items-center ${tone}`} title={t(`msg.receipt.${receipt}`)}>
-      <Icon size={14} aria-hidden strokeWidth={2.4} />
-      <span className="sr-only">{t(`msg.receipt.${receipt}`)}</span>
-    </span>
-  );
-}
 
 // Fil d'une conversation : messages, pièces jointes, vocaux, réponses, devis cités, accusés, « écrit… » et le champ de saisie.
+export { Ticks };
+
 export default function Thread({ conv, onBack, onInfo, header = true, compact = false }: { conv: ConversationView; onBack?: () => void; onInfo?: () => void; header?: boolean; compact?: boolean }) {
   const { t, locale } = useI18n();
   const { data: me } = useSession();

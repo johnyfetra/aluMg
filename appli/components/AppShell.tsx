@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Building2, Moon, Newspaper, Sun, FileText, Plus, RotateCw, Settings2 } from "lucide-react";
+import { ArrowLeft, Building2, MessageCircle, Moon, Newspaper, Sun, FileText, Plus, RotateCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -14,6 +14,8 @@ import { refreshLicence, seeNow } from "../lib/licence";
 import { appReady, checkUpdate, installNow } from "../lib/update";
 import Editor from "./Editor";
 import FeedScreen from "./FeedScreen";
+import MessagesScreen from "./MessagesScreen";
+import { startInbox, useUnread } from "../lib/chat";
 import Preview from "./Preview";
 import QuoteList, { blankQuote } from "./QuoteList";
 import SettingsScreen from "./SettingsScreen";
@@ -34,6 +36,7 @@ export default function AppShell() {
   const gate = useQuoteGate();
   useTrialNotice();
   const theme = useTheme();
+  const unread = useUnread();
   const [update, setUpdate] = useState<string | null>(null); // paquet téléchargé : proposer de redémarrer
   const id = params.get("id") ?? "";
   // nouvel écran : on repart du haut (la navigation par ancre garderait la position de l'écran précédent)
@@ -56,6 +59,9 @@ export default function AppShell() {
     window.addEventListener("online", check);
     return () => window.removeEventListener("online", check);
   }, []);
+  // messages relevés tant que l'application tourne, notification Android pour un nouveau message (lib/chat.ts)
+  const connected = !!saved;
+  useEffect(() => (connected ? startInbox((c) => go("messages", { id: c })) : undefined), [connected]);
   // retour du site après inscription (mg.alumg.devis://connexion?code=…) : app déjà ouverte (appUrlOpen) ou lancée par le lien (getLaunchUrl)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -93,13 +99,14 @@ export default function AppShell() {
   };
   const quote = quotes.find((q) => q.id === id);
   const needsQuote = screen === "devis" || screen === "atelier" || screen === "apercu";
-  // fournisseurs : dans le menu du haut et dans Configuration
+  const thread = screen === "messages" && !!id; // discussion ouverte : plein écran, sans barre d'onglets
+  // configuration et fournisseurs : dans le menu du haut
   const tabs = [
-    { to: "fil", label: t("app.tab.feed"), Icon: Newspaper, on: screen === "fil" || screen === "connexion" },
-    { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen === "list" },
-    { to: "nouveau", label: t("app.tab.create"), Icon: Plus, on: screen === "nouveau" },
-    { to: "profil", label: t("app.menu.profileShort"), Icon: Building2, on: screen === "profil" },
-    { to: "reglages", label: t("app.menu.config"), Icon: Settings2, on: screen === "reglages" || screen === "fournisseurs" },
+    { to: "fil", label: t("app.tab.feed"), Icon: Newspaper, on: screen === "fil" || screen === "connexion", badge: 0 },
+    { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen === "list", badge: 0 },
+    { to: "nouveau", label: t("app.tab.create"), Icon: Plus, on: screen === "nouveau", badge: 0 },
+    { to: "messages", label: t("app.tab.messages"), Icon: MessageCircle, on: screen === "messages", badge: unread },
+    { to: "profil", label: t("app.menu.profileShort"), Icon: Building2, on: screen === "profil", badge: 0 },
   ] as const;
 
   return (
@@ -122,7 +129,7 @@ export default function AppShell() {
         </div>
       </header>
       {/* écrans d'un devis (édition, atelier, aperçu) : pas de barre d'onglets, l'éditeur a sa propre barre d'actions en bas */}
-      <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${needsQuote && screen !== "devis" ? "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+5rem)]"}`}>
+      <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${thread ? "" : needsQuote && screen !== "devis" ? "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+5rem)]"}`}>
         {needsQuote && !quote ? (
           <p className="card">
             {t("editor.notFound")}{" "}
@@ -152,6 +159,8 @@ export default function AppShell() {
           <SettingsScreen key="profil" settings={settings} profile />
         ) : screen === "fournisseurs" ? (
           <SettingsScreen key="fournisseurs" settings={settings} suppliers />
+        ) : screen === "messages" ? (
+          <MessagesScreen id={id} />
         ) : screen === "list" ? (
           <QuoteList quotes={quotes} canCreate={gate} />
         ) : (
@@ -172,8 +181,8 @@ export default function AppShell() {
         </div>
       )}
       {/* barre d'onglets collée au bas de l'écran, sur toute la largeur, comme une application mobile */}
-      {!needsQuote && <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] print:hidden">
-        {tabs.map(({ to, label, Icon, on }) =>
+      {!needsQuote && !thread && <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] print:hidden">
+        {tabs.map(({ to, label, Icon, on, badge }) =>
           to === "nouveau" ? (
             // création d'un devis au centre, en relief, comme la publication sur un réseau social
             <a key={to} href={href(to)} aria-current={on ? "page" : undefined} aria-label={t("nav.new")} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted">
@@ -183,7 +192,10 @@ export default function AppShell() {
           ) : (
             <a key={to} href={href(to)} aria-current={on ? "page" : undefined} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${on ? "text-primary" : "text-muted"}`}>
               {on && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-primary" />}
-              <Icon size={21} aria-hidden />
+              <span className="relative">
+                <Icon size={21} aria-hidden />
+                {badge > 0 && <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">{badge > 99 ? "99+" : badge}<span className="sr-only"> {t("app.msg.unread")}</span></span>}
+              </span>
               {label}
             </a>
           ),

@@ -1,9 +1,19 @@
 # AluMg Devis (application locale Android et iOS)
 
-Application Android **hors ligne** : devis, vue 3D, PDF personnalisé et partagé, gain par ouvrage et total, besoin en profilés, bon de commande et plan de coupe, prix au m² ou au mètre linéaire par type d'ouvrage, français et anglais, thème clair et sombre.
+Application Android : devis **hors ligne**, vue 3D, PDF personnalisé et partagé, gain par ouvrage et total, besoin en profilés, bon de commande et plan de coupe, prix au m² ou au mètre linéaire par type d'ouvrage, français et anglais, thème clair et sombre.
 
 Accès : connexion au compte AluMg menuisier demandée **une seule fois**, au premier lancement (il faut internet ; jeton valable 365 jours, gardé dans le téléphone). Ensuite l'application marche **sans connexion**, gratuite et sans limite, tant que l'interrupteur « Licence de l'application AluMg Devis » du tableau de bord `/admin` est éteint (table `site_config`, clé `app_licence`).
 Allumé : dès que le téléphone a du réseau (ouverture, retour des données mobiles), l'app interroge `POST /api/app/licence` ; l'essai d'**un mois** (30 jours) de ce téléphone commence (date tenue par le serveur, `lib/app-trial.ts`), l'app prévient une fois puis affiche les jours restants. Essai fini : les devis existants restent consultables et partageables, la création demande l'abonnement payé sur le site (`/abonnement`, `users.paid_until`), rattaché en se connectant au compte dans Réglages (`lib/account.ts`, routes `/api/app/login` et `/api/app/me`). Logique côté app : `lib/licence.ts`. Contact : message à l'équipe (compte connecté, lu dans `/admin/messages-site`), Messenger, WhatsApp.
+
+## Fil, messagerie et notifications (internet requis)
+
+L'accueil est le fil d'actualité, comme un réseau social (onglets Fil, Mes devis, Créer, Messages, Profil ; configuration et fournisseurs dans le menu du haut).
+
+- Fil : `components/FeedScreen.tsx`, `lib/feed.ts`. Demandes des clients et publications de l'équipe, filtre « Demandes de devis », réactions, commentaires. La dernière page lue reste affichée hors ligne. « Répondre par un devis » crée le devis dans le téléphone (hors ligne) ; à la synchronisation, le site le rattache à la demande et l'envoie au client (`lib/app-sync.ts` du site).
+- Messagerie : `components/MessagesScreen.tsx`, `lib/chat.ts`. Conversations, texte et photos, même fond que le site. Non-lus relevés toutes les 30 s (4 s dans une discussion ouverte), badge sur l'onglet, notification Android (`@capacitor/local-notifications`) pour un nouveau message ; la toucher ouvre la discussion.
+- Appels au site : `lib/remote.ts`, jeton du compte (`Authorization: Bearer`), routes ouvertes par `requireViewer` (site, `lib/app-account.ts`) aux seuls menuisiers vérifiés.
+- Limite (shortcut) : sans Firebase, aucune notification quand l'application est fermée.
+- Développement dans un navigateur : `NEXT_PUBLIC_ALUMG_WEB= ALUMG_DEV_API=http://localhost:3000 ./node_modules/.bin/next dev appli` (l'API locale passe par `/api`). Les envois (POST) y sont refusés par le contrôle d'origine du site : les tester depuis le téléphone ou par `curl` avec le jeton.
 
 - Export statique de Next.js (`output: "export"`), qui réutilise `lib/` et `components/` du site (racine Turbopack = dépôt).
 - Une seule page, navigation par l'ancre (`lib/route.ts`) : le serveur local de Capacitor ne sert que des fichiers.

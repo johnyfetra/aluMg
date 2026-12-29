@@ -5,13 +5,15 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { Avatar } from "@/components/ui";
 import { ago, itemChips, roleLabel } from "@/components/feed/describe";
+import RequestsChip from "@/components/feed/RequestsChip";
 import ReactionPicker from "@/components/feed/ReactionPicker";
 import { RichText } from "@/components/feed/RichText";
 import { type PostDetail, type PostView, type Reaction, youtubeIds } from "@/lib/feed-model";
 import { type T, useI18n } from "@/lib/i18n";
 import type { Quote, Settings } from "@/lib/model";
 import { WEB_HOME, useAccount } from "../lib/account";
-import { avatarSrc, comment, fileSrc, type Filter, loadFeed, loadPost, quoteFromPost, react } from "../lib/feed";
+import { comment, type Filter, loadFeed, loadPost, postFile, quoteFromPost, react } from "../lib/feed";
+import { avatarSrc } from "../lib/remote";
 import { go, href } from "../lib/route";
 import { useQuotes } from "../lib/store";
 
@@ -22,6 +24,7 @@ export default function FeedScreen({ settings, canCreate }: { settings: Settings
   const { t } = useI18n();
   const saved = useAccount();
   const [filter, setFilter] = useState<Filter>("forYou");
+  const [requests, setRequests] = useState(false);
   const [posts, setPosts] = useState<PostView[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [cached, setCached] = useState(false);
@@ -30,10 +33,10 @@ export default function FeedScreen({ settings, canCreate }: { settings: Settings
 
   // aucun changement d'état avant la réponse : appelé tel quel au montage ; « Actualiser » allume l'indicateur lui-même (reload)
   const load = useCallback((f: Filter) =>
-    loadFeed(f).then(
+    loadFeed(f, undefined, requests).then(
       (page) => { setPosts(page.items); setNext(page.next); setCached(!!page.cached); setError(""); },
       (e: Error) => setError(e.message),
-    ).finally(() => setBusy(false)), []);
+    ).finally(() => setBusy(false)), [requests]);
   const reload = () => { setBusy(true); void load(filter); };
   useEffect(() => {
     if (!saved) return;
@@ -47,7 +50,7 @@ export default function FeedScreen({ settings, canCreate }: { settings: Settings
     if (!next) return;
     setBusy(true);
     try {
-      const page = await loadFeed(filter, next);
+      const page = await loadFeed(filter, next, requests);
       setPosts((cur) => [...(cur ?? []), ...page.items.filter((p) => !cur?.some((c) => c.id === p.id))]);
       setNext(page.next);
     } catch (e) {
@@ -81,10 +84,11 @@ export default function FeedScreen({ settings, canCreate }: { settings: Settings
           <RefreshCw size={18} aria-hidden className={busy ? "animate-spin" : ""} />
         </button>
       </div>
+      <RequestsChip on={requests} onToggle={() => setRequests((v) => !v)} label={t("feed.onlyRequests")} />
       {cached && <p role="status" className="flex items-center gap-2 rounded-xl bg-warn/15 px-3 py-2 text-xs font-medium"><WifiOff size={15} aria-hidden className="shrink-0" />{t("app.feed.offline")}</p>}
       {error && !posts && (
         <div className="card space-y-3 text-center">
-          <p className="text-sm text-muted">{t(error === "offline" ? "app.feed.offlineEmpty" : "toast.errorText")}</p>
+          <p className="text-sm text-muted">{t(error === "offline" ? "app.feed.offlineEmpty" : error === "unverified" ? "app.unverified" : "toast.errorText")}</p>
           <button type="button" className="btn-secondary mx-auto w-fit" disabled={busy} onClick={reload}><RefreshCw size={16} aria-hidden />{t("app.feed.retry")}</button>
         </div>
       )}
@@ -108,7 +112,7 @@ const useFile = (id: string, mime: string) => {
   const [src, setSrc] = useState("");
   useEffect(() => {
     let live = true;
-    fileSrc(id, mime).then((s) => live && setSrc(s), () => {});
+    postFile(id, mime).then((s) => live && setSrc(s), () => {});
     return () => void (live = false);
   }, [id, mime]);
   return src;
