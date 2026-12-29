@@ -1,10 +1,11 @@
+import { feedViewer } from "@/lib/app-account";
 import { BODY_LIMIT_FILES, fail, isResponse, json, limited, parseBody, requireRole } from "@/lib/api";
 import { createPost, FEED_STATUS, listFeed } from "@/lib/feed";
 import { postInputSchema } from "@/lib/feed-model";
 
 // ?before=<date ISO>, ?mine=1, ?forYou=1&offset=<rang> (menuisier, par pertinence).
 export async function GET(req: Request) {
-  const user = await requireRole("client", "menuisier", "admin");
+  const user = await feedViewer(req, "client", "menuisier", "admin");
   if (isResponse(user)) return user;
   const q = new URL(req.url).searchParams;
   return json(await listFeed(user, { before: q.get("before") ?? undefined, mine: q.has("mine"), forYou: q.has("forYou"), offset: Number(q.get("offset")) || 0 }));

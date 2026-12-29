@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { fail, isResponse, json, limited, parseBody, requireRole } from "@/lib/api";
+import { feedViewer } from "@/lib/app-account";
+import { fail, isResponse, json, limited, parseBody } from "@/lib/api";
 import { react } from "@/lib/feed";
 import { reactionInputSchema } from "@/lib/feed-model";
 
 export async function PUT(req: Request, { params }: RouteContext<"/api/feed/[id]/reaction">) {
-  const user = await requireRole("client", "menuisier");
+  const user = await feedViewer(req, "client", "menuisier");
   if (isResponse(user)) return user;
   const blocked = await limited({ key: `react:${user.id}`, limit: 120, windowSec: 60 });
   if (blocked) return blocked;

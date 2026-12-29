@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { fail, isResponse, requireRole } from "@/lib/api";
+import { feedViewer } from "@/lib/app-account";
+import { fail, isResponse } from "@/lib/api";
 import { getPostAttachment } from "@/lib/feed";
 
 export async function GET(req: Request, { params }: RouteContext<"/api/feed/files/[id]">) {
-  const user = await requireRole("client", "menuisier", "admin");
+  const user = await feedViewer(req, "client", "menuisier", "admin");
   if (isResponse(user)) return user;
   const { id } = await params;
   const f = z.uuid().safeParse(id).success ? await getPostAttachment(user, id) : null;

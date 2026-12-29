@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { fail, isResponse, json, limited, parseBody, requireRole } from "@/lib/api";
+import { feedViewer } from "@/lib/app-account";
+import { fail, isResponse, json, limited, parseBody } from "@/lib/api";
 import { addComment, FEED_STATUS } from "@/lib/feed";
 import { commentInputSchema } from "@/lib/feed-model";
 
 export async function POST(req: Request, { params }: RouteContext<"/api/feed/[id]/comments">) {
-  const user = await requireRole("client", "menuisier");
+  const user = await feedViewer(req, "client", "menuisier");
   if (isResponse(user)) return user;
   const blocked = await limited({ key: `comment:${user.id}`, limit: 30, windowSec: 60 });
   if (blocked) return blocked;

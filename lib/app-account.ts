@@ -1,5 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
+import type { NextResponse } from "next/server";
+import { fail, requireRole } from "./api";
+import type { SessionUser } from "./auth";
 import { getDb, schema } from "./db";
 import { getSettings } from "./repo";
 
@@ -51,3 +54,11 @@ export async function appAccount(userId: string, now = new Date()) {
   };
 }
 export type AppAccount = Awaited<ReturnType<typeof appAccount>>;
+
+// Fil des demandes lu depuis l'application (jeton) ou depuis le site (cookie de session) : mêmes droits, le jeton ne vaut que pour un menuisier.
+export async function feedViewer(req: Request, ...roles: SessionUser["role"][]): Promise<{ id: string; role: SessionUser["role"] } | NextResponse> {
+  if (!req.headers.has("authorization")) return requireRole(...roles);
+  const app = await appUser(req);
+  if (!app) return fail(401, "unauthorized");
+  return roles.includes(app.role) ? app : fail(403, "forbidden");
+}
