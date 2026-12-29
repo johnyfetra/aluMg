@@ -1,5 +1,6 @@
 "use client";
-import { BookOpen, Check, ChevronDown, CreditCard, LogOut, MessageCircle, Moon, Settings, ShieldCheck, Sun, UserCircle } from "lucide-react";
+import { openFeedback } from "./FeedbackDialog";
+import { BookOpen, Check, ChevronDown, CreditCard, LifeBuoy, LogOut, MessageCircle, Moon, Settings, ShieldCheck, Sun, UserCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Menu, { menuItem } from "./Menu";
@@ -134,6 +135,7 @@ export function UserMenu({ prefs = false }: { prefs?: boolean }) {
           {me?.role !== "admin" && <Link href="/reglages" role="menuitem" className={menuItem} onClick={close}><Settings size={17} aria-hidden className="text-muted" />{t("nav.settings")}</Link>}
           {me?.role === "menuisier" && <Link href="/abonnement" role="menuitem" className={menuItem} onClick={close}><CreditCard size={17} aria-hidden className="text-muted" />{t("pay.title")}</Link>}
           {me?.role === "menuisier" && <Link href="/guide" role="menuitem" className={menuItem} onClick={close}><BookOpen size={17} aria-hidden className="text-muted" />{t("nav.guide")}</Link>}
+          {me?.role !== "admin" && <button type="button" role="menuitem" className={menuItem} onClick={() => { close(); openFeedback(); }}><LifeBuoy size={17} aria-hidden className="text-muted" />{t("fb.open")}</button>}
           {me?.role !== "admin" && <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener noreferrer" role="menuitem" className={menuItem} onClick={close}><MessageCircle size={17} aria-hidden className="text-muted" />{t("support.contact")}</a>}
           <div className="my-1 border-t border-line" />
           <button type="button" role="menuitem" className={`${menuItem} text-danger`} onClick={signOut}><LogOut size={17} aria-hidden />{t("menu.logout")}</button>

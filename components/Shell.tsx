@@ -10,7 +10,7 @@ import ChatWidget from "./ChatWidget";
 import { SubscriptionBanner } from "./Subscription";
 import { UserMenu } from "./Controls";
 import CountBadge from "./CountBadge";
-import FeedbackButton from "./FeedbackDialog";
+import FeedbackDialog from "./FeedbackDialog";
 import GuideTour from "./GuideTour";
 import IconButton from "./IconButton";
 import NotificationBell from "./NotificationBell";
@@ -153,8 +153,6 @@ export default function Shell({ children }: { children: ReactNode }) {
               </IconButton>
             )}
             {me?.role === "menuisier" && <span className="max-sm:hidden"><GuideTour userId={me.id} /></span>}
-            {/* l'administrateur lit les retours dans « Retours », il ne s'en envoie pas */}
-            {me && me.role !== "admin" && <FeedbackButton role={me.role} />}
             {me?.role === "client" && (
               <Link href="/espace-client/nouvelle" className="btn-primary !min-h-10 !rounded-full !px-4 max-lg:hidden" aria-label={t("cl.newRequest")} data-tooltip={t("cl.newRequest")}>
                 <FilePlus2 size={18} aria-hidden />
@@ -185,6 +183,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           {children}
         </main>
         {me?.role === "menuisier" && <TariffsPanel />}
+        {me && me.role !== "admin" && <FeedbackDialog role={me.role} />}
         <Suspense fallback={null}>
           <ChatWidget />
         </Suspense>

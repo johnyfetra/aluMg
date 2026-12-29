@@ -1,6 +1,5 @@
 "use client";
-import { Bug, Lightbulb, LifeBuoy, Loader2, MessageCircle, Send, X } from "lucide-react";
-import IconButton from "./IconButton";
+import { Bug, Lightbulb, Loader2, MessageCircle, Send, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "./Toast";
 import { Field } from "./ui";
@@ -13,7 +12,10 @@ import { FEEDBACK_KINDS, FEEDBACK_MESSAGE_MAX, FEEDBACK_MESSAGE_MIN, type Feedba
 const ICONS = { bug: Bug, idea: Lightbulb, remark: MessageCircle } as const;
 
 // Bouton de la barre du haut + fenêtre : signaler un problème, proposer une idée de fonction ou laisser une remarque. L'écran d'où l'on écrit est joint tout seul.
-export default function FeedbackButton({ role }: { role: "client" | "menuisier" | "admin" }) {
+export const openFeedback = () => window.dispatchEvent(new Event("alumg:feedback"));
+
+// Fenêtre « Un souci ? Une idée ? », ouverte depuis le menu du profil (openFeedback).
+export default function FeedbackDialog({ role }: { role: "client" | "menuisier" | "admin" }) {
   const { t } = useI18n();
   const toast = useToast();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -23,6 +25,11 @@ export default function FeedbackButton({ role }: { role: "client" | "menuisier" 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const on = () => setOpen(true);
+    window.addEventListener("alumg:feedback", on);
+    return () => window.removeEventListener("alumg:feedback", on);
+  }, []);
   useEffect(() => {
     const d = dialog.current;
     if (!d) return;
@@ -50,9 +57,6 @@ export default function FeedbackButton({ role }: { role: "client" | "menuisier" 
 
   return (
     <>
-      <IconButton label={t("fb.open")} onClick={() => setOpen(true)}>
-        <LifeBuoy size={18} aria-hidden />
-      </IconButton>
       <dialog ref={dialog} onClose={() => setOpen(false)} aria-labelledby="fb-title" className="m-auto w-[min(34rem,94vw)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-[0_24px_64px_rgba(0,0,0,0.4)] backdrop:bg-black/60">
         <form onSubmit={submit} noValidate className="space-y-5 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
