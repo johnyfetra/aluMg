@@ -914,6 +914,7 @@ export const mg: Messages = {
   "nav.feed": "Ny fil",
   "feed.roleClient": "Mpanjifa",
   "feed.roleJoiner": "Mpandrafitra",
+  "feed.roleTeam": "Ekipa AluMg",
   "feed.title": "Ny fil-ny fangatahana",
   "feed.sub": "Ny fangatahana tombana avy amin'ny mpanjifa sy ny tombana valin'ny mpandrafitra.",
   "feed.composeTitle": "Ny fangatahanao tombana",

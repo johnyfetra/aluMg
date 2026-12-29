@@ -912,6 +912,7 @@ export const en: Messages = {
   "nav.feed": "Feed",
   "feed.roleClient": "Client",
   "feed.roleJoiner": "Joiner",
+  "feed.roleTeam": "AluMg team",
   "feed.title": "Quote request feed",
   "feed.sub": "Clients' quote requests, and the quotes joiners send in reply.",
   "feed.composeTitle": "Your quote request",

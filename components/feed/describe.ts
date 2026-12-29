@@ -24,7 +24,7 @@ export function itemChips(i: PostItem, t: T): string[] {
   ].filter(Boolean);
 }
 
-export const roleLabel = (a: Author, t: T) => t(a.role === "menuisier" ? "feed.roleJoiner" : "feed.roleClient");
+export const roleLabel = (a: Author, t: T) => t(a.role === "menuisier" ? "feed.roleJoiner" : a.role === "admin" ? "feed.roleTeam" : "feed.roleClient");
 
 export function ago(iso: string, locale: Locale, now = Date.now()) {
   const s = Math.round((new Date(iso).getTime() - now) / 1000);

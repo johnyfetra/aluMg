@@ -198,12 +198,13 @@ export async function quoteForPost(viewer: Viewer & { name: string }, postId: st
   if (!post) return { ok: false, error: "not_found" };
   if (post.authorId === viewer.id) return { ok: false, error: "own_post" };
   const db = await getDb();
+  const [client] = await db.select({ name: schema.users.name, role: schema.users.role }).from(schema.users).where(eq(schema.users.id, post.authorId));
+  if (!client) return { ok: false, error: "not_found" };
+  if (client.role !== "client") return { ok: false, error: "forbidden" }; // publication de l'équipe AluMg : rien à chiffrer
   const [existing] = await db.select({ id: schema.quotes.id }).from(schema.quotes).where(and(eq(schema.quotes.postId, postId), eq(schema.quotes.userId, viewer.id)));
   if (existing) return { ok: true, id: existing.id };
   const [view] = await views(viewer, [post]);
   if (view.status !== "open") return { ok: false, error: "closed" };
-  const [client] = await db.select({ name: schema.users.name }).from(schema.users).where(eq(schema.users.id, post.authorId));
-  if (!client) return { ok: false, error: "not_found" };
   await getOwnProfile(viewer.id, viewer.name);
   const settings = await getSettings(viewer.id);
   const draft = draftFromPost(post.items, post.body, post.city);

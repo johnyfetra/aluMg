@@ -912,6 +912,7 @@ export const fr = {
   "nav.feed": "Le fil",
   "feed.roleClient": "Client",
   "feed.roleJoiner": "Menuisier",
+  "feed.roleTeam": "Équipe AluMg",
   "feed.title": "Le fil des demandes",
   "feed.sub": "Les demandes de devis des clients et les réponses des menuisiers.",
   "feed.composeTitle": "Votre demande de devis",

@@ -38,8 +38,9 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
   const [panel, setPanel] = useState<Panel>("none");
   const [busy, setBusy] = useState(false);
   const { data: detail, mutate: refresh } = usePost(panel === "none" ? null : post.id);
+  const news = post.author.role === "admin"; // publication de l'équipe AluMg (actualité, tuto) : pas une demande, on n'y répond pas par un devis
   const open = post.status === "open";
-  const joiner = viewer.role === "menuisier" && !post.own;
+  const joiner = viewer.role === "menuisier" && !post.own && !news;
   const admin = viewer.role === "admin"; // lecture seule : ni réaction, ni connaissance, ni commentaire
   const changed = () => { void refresh(); onChange(); };
   const toggle = () => setPanel((cur) => (cur === "talk" ? "none" : "talk"));
@@ -77,11 +78,11 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
             {post.city && <><span aria-hidden>·</span><MapPin size={12} aria-hidden />{post.city}</>}
           </p>
         </div>
-        {!post.own && !admin && <AcquaintButton userId={post.author.id} t={t} />}
+        {!post.own && !admin && !news && <AcquaintButton userId={post.author.id} t={t} />}
         {post.own && open && <button type="button" onClick={() => void withdraw()} aria-label={t("feed.withdraw")} title={t("feed.withdraw")} className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-danger"><Trash2 size={16} aria-hidden /></button>}
       </header>
 
-      <StateBadge post={post} t={t} />
+      {!news && <StateBadge post={post} t={t} />}
       {post.body && <p className="whitespace-pre-line text-[15px] leading-relaxed">{post.body}</p>}
       {post.items.length > 0 && (
         <ul className="space-y-1.5">
@@ -97,7 +98,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
           {images.slice(0, 4).map((a) => (
             <a key={a.id} href={`/api/feed/files/${a.id}`} target="_blank" rel="noopener" className="block bg-surface-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/feed/files/${a.id}`} alt={a.name} loading="lazy" className={`w-full object-cover ${images.length === 1 ? "max-h-96" : "aspect-square"}`} />
+              <img src={`/api/feed/files/${a.id}`} alt={a.name} loading="lazy" className={`w-full object-cover ${images.length > 1 ? "aspect-square" : news ? "" : "max-h-96"}`} />
             </a>
           ))}
         </div>
@@ -113,10 +114,10 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
           <MessageSquare size={20} aria-hidden />
           {post.comments > 0 && post.comments}
         </button>
-        <button type="button" onClick={toggle} aria-label={answersText} title={answersText} className="flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums text-muted hover:bg-surface-2 hover:text-ink">
+        {!news && <button type="button" onClick={toggle} aria-label={answersText} title={answersText} className="flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums text-muted hover:bg-surface-2 hover:text-ink">
           <FileText size={20} aria-hidden />
           {post.quotes > 0 && post.quotes}
-        </button>
+        </button>}
         {joiner && (open || post.myQuote) && (
           <button type="button" disabled={busy} onClick={() => void answer()} className={`ml-auto ${post.myQuote && post.myQuote.status !== "draft" ? "btn-secondary" : "btn-accent"} !min-h-10 !rounded-full !px-3.5`}>
             {post.myQuote ? <FilePen size={16} aria-hidden /> : <FilePlus2 size={16} aria-hidden />}
@@ -128,7 +129,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
 
       {panel === "talk" && detail && (
         <div className="space-y-4 border-t border-line pt-4">
-          <PostQuotes quotes={detail.quoteList} own={post.own} t={t} />
+          {!news && <PostQuotes quotes={detail.quoteList} own={post.own} t={t} />}
           <Comments postId={post.id} comments={detail.commentList} canWrite={post.status !== "closed" && !admin} t={t} onSent={changed} />
         </div>
       )}
