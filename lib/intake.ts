@@ -165,7 +165,7 @@ function sizeRaw(c: string, category: Category, keepOrder = false): Size {
   if (one && !out.w && !out.h) out.w = mm(dec(one[1]), u(one[2]));
   return out;
 }
-const DEFAULT_SIZE: Record<Category, Required<Size>> = { fenetre: { w: 1200, h: 1200 }, porte: { w: 900, h: 2100 }, volet: { w: 1200, h: 1400 }, "garde-corps": { w: 3000, h: 1000 }, cloison: { w: 3000, h: 2400 }, "mur-rideau": { w: 3600, h: 3000 } };
+export const DEFAULT_SIZE: Record<Category, Required<Size>> = { fenetre: { w: 1200, h: 1200 }, porte: { w: 900, h: 2100 }, volet: { w: 1200, h: 1400 }, "garde-corps": { w: 3000, h: 1000 }, cloison: { w: 3000, h: 2400 }, "mur-rideau": { w: 3600, h: 3000 } };
 
 // Fiabilité d'un ouvrage : des dimensions inventées pèsent lourd, les autres suppositions un peu.
 const confidence = (a: AssumptionKey[]) => Math.max(0.15, Math.round((1 - (a.includes("size") ? 0.4 : 0) - 0.1 * new Set(a.filter((k) => k !== "size")).size) * 100) / 100);

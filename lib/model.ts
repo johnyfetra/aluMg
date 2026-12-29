@@ -31,6 +31,7 @@ export const PATTERNS = ["none", "granite", "martele", "cathedrale", "cannele"] 
 export const STATUSES = ["requested", "draft", "sent", "negotiation", "accepted", "in_progress", "completed", "rejected"] as const;
 // Constantes partagées par le navigateur et le serveur : ne jamais les définir dans un module qui touche à la base de données.
 export const SPECIALTIES = ["fenetres", "portes", "volets", "garde-corps", "cloisons", "vitrerie", "veranda", "baies", "vitrines", "portails", "renovation", "sur-mesure"] as const;
+export type Specialty = (typeof SPECIALTIES)[number];
 // Motif de refus donné par le client : sert au menuisier à comprendre pourquoi il perd un devis (jamais montré aux autres clients).
 export const LOSS_REASONS = ["price", "delay", "competitor", "changed_mind", "other"] as const;
 export type LossReason = (typeof LOSS_REASONS)[number];
@@ -337,6 +338,7 @@ const requestSchema = z.object({
   siteAddress: text(200),
   wantedDate: text(40),
   // quand les ouvrages ont été déduits du texte du client (assistant) : ce que le menuisier doit vérifier
+  fromFeed: z.boolean().optional(), // réponse à une demande publiée sur le fil (lib/feed.ts) : libellés de l'éditeur adaptés
   intake: z.object({ auto: z.boolean(), checks: z.array(z.object({ lineId: z.string().max(64), keys: z.array(z.string().max(20)).max(8) })).max(30), unsupported: z.array(z.string().max(60)).max(10), urgent: z.boolean() }).optional(),
 });
 export type QuoteRequest = z.infer<typeof requestSchema>;

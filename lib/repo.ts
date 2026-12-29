@@ -48,7 +48,7 @@ async function nextNumber(userId: string) {
 // Un compte client choisi dans l'annuaire n'est gardé que s'il désigne bien un client actif (sinon le lien est retiré en silence).
 const withValidAccount = async (q: Quote): Promise<Quote> => (q.client.accountId && !(await clientAccountById(q.client.accountId)) ? { ...q, client: { ...q.client, accountId: undefined } } : q);
 
-export async function createQuote(userId: string, q: Quote, opts: { clientId?: string | null; request?: QuoteRequest | null } = {}): Promise<Quote> {
+export async function createQuote(userId: string, q: Quote, opts: { clientId?: string | null; request?: QuoteRequest | null; postId?: string } = {}): Promise<Quote> {
   q = await withValidAccount(q);
   const db = await getDb();
   const clientId = opts.clientId ?? null;
@@ -66,7 +66,7 @@ export async function createQuote(userId: string, q: Quote, opts: { clientId?: s
     // « requested » n'existe que pour une demande de client
     status: !clientId && q.status === "requested" ? "draft" : q.status,
   };
-  await db.insert(schema.quotes).values({ id: saved.id, userId, number: saved.number, status: saved.status, clientId, progress: 0, data: saved });
+  await db.insert(schema.quotes).values({ id: saved.id, userId, number: saved.number, status: saved.status, clientId, progress: 0, data: saved, postId: opts.postId ?? null });
   return saved;
 }
 

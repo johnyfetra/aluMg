@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { type AnyPgColumn, boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { DemoMode, DemoStatus } from "../booking";
+import type { PostItem } from "../feed-model";
 import { AUDIT_ACTIONS, SOCIAL_NETWORKS, type FeedbackKind, type PayOperator, type PayStatus, type ReceiptMethod, type FeedbackStatus, type Market, type Quote, type Settings } from "../model";
 
 // Texte cherché par l'administration ; la requête (lib/admin.ts) reprend exactement cette expression pour que l'index serve.
@@ -121,8 +122,10 @@ export const quotes = pgTable(
     data: jsonb("data").$type<Quote>().notNull(),
     // lien public du devis (/d/<code>) envoyé au client par WhatsApp ; null : pas de lien ou lien retiré
     shareToken: text("share_token").unique(),
+    // demande du fil à laquelle ce devis répond (lib/feed.ts) ; null : devis ordinaire
+    postId: uuid("post_id").references((): AnyPgColumn => posts.id, { onDelete: "set null" }),
   },
-  (t) => [index("quotes_user_idx").on(t.userId), index("quotes_client_idx").on(t.clientId), uniqueIndex("quotes_user_number_idx").on(t.userId, t.number), index("quotes_created_idx").on(t.createdAt), index("quotes_user_status_idx").on(t.userId, t.status)], // chantiers terminés par menuisier (annuaire)
+  (t) => [index("quotes_post_idx").on(t.postId), index("quotes_user_idx").on(t.userId), index("quotes_client_idx").on(t.clientId), uniqueIndex("quotes_user_number_idx").on(t.userId, t.number), index("quotes_created_idx").on(t.createdAt), index("quotes_user_status_idx").on(t.userId, t.status)], // chantiers terminés par menuisier (annuaire)
 );
 
 // Profil public du menuisier : visible dans l'annuaire seulement s'il est publié.
@@ -588,4 +591,87 @@ export const quoteReceipts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("quote_receipts_quote_idx").on(t.quoteId, t.paidOn)],
+);
+
+// ---------- Fil des demandes (réseau AluMg) ----------
+// Un client publie une demande de devis : texte libre et/ou ouvrages guidés (chaque détail est facultatif : « je ne sais pas » = absent),
+// avec photos ou PDF. Les menuisiers la voient dans leur fil et y répondent par un vrai devis AluMg (quotes.post_id), envoyé comme d'habitude ;
+// le client les compare sous sa demande. Tout compte connecté peut réagir et commenter.
+export const posts = pgTable(
+  "posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull().default(""),
+    items: jsonb("items").$type<PostItem[]>().notNull().default([]),
+    city: text("city").notNull().default(""),
+    status: text("status", { enum: ["open", "closed"] }).notNull().default("open"), // « pourvue » se déduit d'un devis accepté (lib/feed.ts)
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("posts_created_idx").on(t.createdAt), index("posts_author_idx").on(t.authorId, t.createdAt)],
+);
+
+// shortcut: fichiers en base (base64), comme la messagerie ; à déplacer vers un stockage de fichiers avant la montée en charge.
+export const postAttachments = pgTable(
+  "post_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    data: text("data").notNull(),
+  },
+  (t) => [index("post_attachments_post_idx").on(t.postId)],
+);
+
+export const postReactions = pgTable(
+  "post_reactions",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // clé AluMg (lib/feed-model.ts) ou emoji libre
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("post_reactions_pk").on(t.postId, t.userId)],
+);
+
+export const postComments = pgTable(
+  "post_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("post_comments_post_idx").on(t.postId, t.createdAt)],
+);
+
+// « Faire connaissance » : une demande (pending) puis acceptée ; une seule ligne par couple, dans le sens de la demande.
+export const acquaintances = pgTable(
+  "acquaintances",
+  {
+    fromId: uuid("from_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toId: uuid("to_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["pending", "accepted"] }).notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("acquaintances_pk").on(t.fromId, t.toId), index("acquaintances_to_idx").on(t.toId, t.status)],
 );
