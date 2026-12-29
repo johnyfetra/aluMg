@@ -5,6 +5,7 @@
  *
  * Base visée : DATABASE_URL si défini (production), sinon la base locale .data/pglite (arrêtez `npm run dev` avant : un seul processus).
  * Relançable : un message déjà publié (même texte, même auteur) n'est pas repris. Nécessite Internet (photos Pexels).
+ * Chaque message vise son public (clients, menuisiers ou tous, colonne posts.audience).
  * Auteur : compte « AluMg » (rôle admin, mot de passe aléatoire jamais affiché) ; le fil le présente comme « Équipe AluMg »,
  * sans bouton de devis (components/feed/PostCard.tsx, lib/feed.ts).
  * Photos : Pexels, licence libre y compris commerciale (https://www.pexels.com/license/) ; illustrations : dessinées ici en SVG.
@@ -89,7 +90,7 @@ const MEASURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="80
 </svg>`;
 
 // Du plus ancien au plus récent : le message d'accueil arrive en tête du fil.
-const POSTS: { body: string; images: Img[] }[] = [
+const POSTS: { body: string; images: Img[]; audience?: "client" | "menuisier" }[] = [
   {
     body: `🛡️ Vos coordonnées restent privées
 
@@ -100,6 +101,7 @@ Quand vous publiez une demande dans le fil :
 
 Une demande n'est plus d'actualité ? Retirez-la d'un geste (« Retirer la demande », icône corbeille) : elle disparaît du fil.`,
     images: [],
+    audience: "client",
   },
   {
     body: `🔍 Le profilé, ça compte
@@ -122,6 +124,7 @@ Ouvrant (à la française) 👉 ouverture totale et meilleure étanchéité à l
 
 Vous hésitez ? Écrivez simplement « je ne sais pas » dans votre demande : les menuisiers vous proposeront la solution adaptée à votre pièce.`,
     images: [local("public/demo/work/coul2-1.jpg", "fenetre-coulissante.jpg"), local("public/demo/work/ouv2-1.jpg", "fenetre-ouvrante.jpg")],
+    audience: "client",
   },
   {
     body: `🧰 Menuisiers : répondez aux demandes en un clic
@@ -132,6 +135,7 @@ Vous hésitez ? Écrivez simplement « je ne sais pas » dans votre demande : le
 
 Astuce : complétez votre profil (ville, zones, spécialités, photos de réalisations). Un profil complet reçoit plus de demandes et inspire confiance.`,
     images: [pexels(5691521, "pose-fenetre.jpg"), pexels(5691515, "fixation-fenetre.jpg")],
+    audience: "menuisier",
   },
   {
     body: `📏 Astuce : bien prendre vos mesures
@@ -141,8 +145,11 @@ Des mesures justes, c'est un devis juste et une pose sans mauvaise surprise.
 • Gardez la plus petite valeur de chaque.
 • Notez en centimètres, de tableau à tableau.
 
-Pas d'outil sous la main ? Choisissez « Je ne connais pas les mesures » dans votre demande : le menuisier viendra prendre les cotes.`,
+Pas d'outil sous la main ? Choisissez « Je ne connais pas les mesures » dans votre demande : le menuisier viendra prendre les cotes.
+
+🎥 La méthode en vidéo : https://www.youtube.com/watch?v=W_l6skGq4GU`,
     images: [drawing(MEASURE, "bien-mesurer.png"), pexels(17419794, "metre-ruban.jpg")],
+    audience: "client",
   },
   {
     body: `📝 Tuto : publier votre demande de devis
@@ -154,6 +161,30 @@ Pas d'outil sous la main ? Choisissez « Je ne connais pas les mesures » dans v
 
 Les menuisiers de votre zone vous envoient leurs devis. Vous comparez le prix, les avis et le délai, puis vous choisissez. C'est gratuit et sans engagement.`,
     images: [drawing(STEPS, "demande-en-3-etapes.png")],
+    audience: "client",
+  },
+  {
+    body: `🤝 Menuisiers et clients réunis
+
+Sur AluMg, le devis ne s'arrête pas à l'envoi : le suivi est partagé.
+• Le client ouvre le devis, l'accepte ou demande une modification ouvrage par ouvrage.
+• Le menuisier répond dans la même conversation et renvoie le devis corrigé.
+• Une fois accepté, l'avancement du chantier est visible des deux côtés.
+
+Des devis clairs, un seul fil de discussion, pas de papiers perdus.`,
+    images: [local("public/marketing/client-quote-light.webp", "suivi-du-devis.jpg"), local("public/marketing/pro-dashboard-light.webp", "tableau-de-bord.jpg")],
+  },
+  {
+    body: `📱 Apk AluMg Devis : maimaim-poana ho an'ny menuisier
+
+Fanaovana devis avy hatrany, na tsy misy internet aza : efa ao anatin'ny application ny profilés sy accessoires rehetra ilainao.
+• Devis PDF misy ny logo-nao, alefa amin'ny WhatsApp.
+• Kajy ny barre sy ny fanapahana (plan de coupe).
+• Misy version web ihany koa.
+
+Alaivo ao amin'ny pejy « Télécharger » ny application. Fanontaniana ? 034 61 430 66 (WhatsApp).`,
+    images: [local("public/marketing/pro-quote-light.webp", "apk-alumg-devis.jpg")],
+    audience: "menuisier",
   },
   {
     body: `👋 Tongasoa ! Bienvenue sur le fil AluMg
@@ -196,7 +227,7 @@ async function main() {
     const [done] = await db.select({ id: schema.posts.id }).from(schema.posts).where(and(eq(schema.posts.authorId, author.id), eq(schema.posts.body, p.body)));
     if (done) { console.log("déjà publié :", title); continue; }
     const files = await Promise.all(p.images.map(asJpeg));
-    const [post] = await db.insert(schema.posts).values({ authorId: author.id, body: p.body, city: "Madagascar", createdAt: new Date(start + i * 3 * 3_600_000) }).returning({ id: schema.posts.id });
+    const [post] = await db.insert(schema.posts).values({ authorId: author.id, body: p.body, city: "Madagascar", audience: p.audience ?? "all", createdAt: new Date(start + i * 3 * 3_600_000) }).returning({ id: schema.posts.id });
     if (files.length) await db.insert(schema.postAttachments).values(files.map((f) => ({ postId: post.id, ...f })));
     console.log("publié :", title, files.length ? `(${files.map((f) => `${f.name} ${Math.round(f.size / 1024)} ko`).join(", ")})` : "");
   }
