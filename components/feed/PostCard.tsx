@@ -1,5 +1,5 @@
 "use client";
-import { Ban, FilePen, FilePlus2, FileSearch, FileText, Handshake, MapPin, MessageSquare, Trash2 } from "lucide-react";
+import { Ban, Eye, FilePen, FilePlus2, FileSearch, FileText, Handshake, MapPin, MessageSquare, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -7,7 +7,7 @@ import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { Avatar } from "@/components/ui";
 import { request, usePost } from "@/lib/client";
-import type { PostView, QuoteStatus, Reaction } from "@/lib/feed-model";
+import { type PostView, type QuoteStatus, type Reaction, youtubeIds } from "@/lib/feed-model";
 import { type T, useI18n } from "@/lib/i18n";
 import AcquaintButton from "./AcquaintButton";
 import Comments from "./Comments";
@@ -15,6 +15,7 @@ import { ago, itemChips, roleLabel } from "./describe";
 import { feedError } from "./feedError";
 import PostQuotes from "./PostQuotes";
 import ReactionPicker from "./ReactionPicker";
+import { RichText } from "./RichText";
 
 type Panel = "none" | "talk";
 
@@ -61,7 +62,9 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
     onChange();
   };
   const images = post.attachments.filter((a) => a.mime.startsWith("image/"));
-  const docs = post.attachments.filter((a) => !a.mime.startsWith("image/"));
+  const videos = post.attachments.filter((a) => a.mime.startsWith("video/"));
+  const docs = post.attachments.filter((a) => !a.mime.startsWith("image/") && !a.mime.startsWith("video/"));
+  const youtube = youtubeIds(post.body).slice(0, 2);
   const n = post.quotes;
   const answersText = post.own ? (n === 0 ? t("feed.received0") : n === 1 ? t("feed.received1") : t("feed.receivedN").replace("{n}", String(n))) : n === 0 ? t("feed.answers0") : n === 1 ? t("feed.answers1") : t("feed.answersN").replace("{n}", String(n));
   return (
@@ -83,7 +86,15 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
       </header>
 
       {!news && <StateBadge post={post} t={t} />}
-      {post.body && <p className="whitespace-pre-line text-[15px] leading-relaxed">{post.body}</p>}
+      {/* public restreint : rappelé à l'auteur et à l'administration */}
+      {post.audience !== "all" && (post.own || admin) && <p className="-mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted"><Eye size={14} aria-hidden />{t("feed.audienceBadge").replace("{who}", t(`feed.audience.${post.audience}`))}</p>}
+      {post.body && <RichText text={post.body} className="whitespace-pre-line break-words text-[15px] leading-relaxed" />}
+      {youtube.map((id) => (
+        <div key={id} className="aspect-video overflow-hidden rounded-xl bg-black">
+          <iframe src={`https://www.youtube-nocookie.com/embed/${id}`} title="YouTube" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" className="size-full" />
+        </div>
+      ))}
+      {videos.map((a) => <video key={a.id} src={`/api/feed/files/${a.id}`} controls preload="metadata" playsInline className="max-h-[32rem] w-full rounded-xl bg-black" aria-label={a.name} />)}
       {post.items.length > 0 && (
         <ul className="space-y-1.5">
           {post.items.map((it, i) => (

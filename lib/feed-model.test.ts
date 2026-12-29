@@ -15,3 +15,11 @@ describe("réactions", () => {
     expect(favorites({ "🎉": 5, top: 2 })).toHaveLength(6);
   });
 });
+
+describe("liens d'une publication", async () => {
+  const { youtubeIds } = await import("./feed-model");
+  it("reconnaît les vidéos YouTube (watch, youtu.be, shorts), une fois chacune, pas les autres sites", () => {
+    expect(youtubeIds("Voir https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3 et https://youtu.be/dQw4w9WgXcQ, puis https://youtube.com/shorts/abcdefghijk.")).toEqual(["dQw4w9WgXcQ", "abcdefghijk"]);
+    expect(youtubeIds("https://exemple.mg/watch?v=dQw4w9WgXcQ https://youtube.com.evil.mg/watch?v=dQw4w9WgXcQ")).toEqual([]);
+  });
+});

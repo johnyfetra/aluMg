@@ -11,8 +11,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const user = await requireRole("client");
+  const user = await requireRole("client", "admin");
   if (isResponse(user)) return user;
+  if (user.role === "admin" && !user.mfa) return fail(403, "mfa_required"); // comme toute action de l'administration
   const blocked = await limited({ key: `post:${user.id}`, limit: 10, windowSec: 3600 });
   if (blocked) return blocked;
   const p = await parseBody(req, postInputSchema, BODY_LIMIT_FILES);

@@ -19,7 +19,11 @@ export type PostItem = z.infer<typeof postItemSchema>;
 
 const fileSchema = z.object({ name: z.string().min(1).max(200), mime: z.string().max(120), data: z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/) });
 export const POST_MIME: Record<string, string[]> = { "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "image/webp": ["webp"], "application/pdf": ["pdf"] };
+// Publication de l'administration : vidéos courtes en plus (une longue vidéo passe par un lien YouTube dans le texte).
+export const ADMIN_POST_MIME: Record<string, string[]> = { ...POST_MIME, "video/mp4": ["mp4"], "video/webm": ["webm"] };
 export const POST_FILES = { maxFiles: 6, maxFile: ATTACH.maxFile, maxTotal: ATTACH.maxTotal } as const;
+export const AUDIENCES = ["all", "client", "menuisier"] as const;
+export type Audience = (typeof AUDIENCES)[number];
 
 export const postInputSchema = z
   .object({
@@ -27,6 +31,7 @@ export const postInputSchema = z
     items: z.array(postItemSchema).max(20).default([]),
     city: z.string().trim().max(80).default(""),
     files: z.array(fileSchema).max(POST_FILES.maxFiles).default([]),
+    audience: z.enum(AUDIENCES).optional(), // pris en compte pour l'administration seulement
   })
   .refine((p) => p.body.length > 0 || p.items.some((i) => Object.keys(i).length > 0) || p.files.length > 0, { message: "empty" });
 export type PostInput = z.infer<typeof postInputSchema>;
@@ -66,6 +71,7 @@ export type PostView = {
   items: PostItem[];
   city: string;
   status: "open" | "chosen" | "closed";
+  audience: Audience;
   chosenBy: string | null;
   at: string;
   attachments: AttachmentView[];
@@ -79,3 +85,8 @@ export type PostView = {
 export type PostDetail = PostView & { quoteList: PostQuote[]; commentList: CommentView[] };
 
 export type Acquaintance = "none" | "sent" | "received" | "known";
+
+// Adresses web d'un texte de publication, et vidéos YouTube citées (montrées sous le texte, sur le site et dans l'application).
+export const URL_RE = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g;
+const YT_RE = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})(?![\w-])/;
+export const youtubeIds = (text: string) => [...new Set((text.match(URL_RE) ?? []).map((u) => YT_RE.exec(u)?.[1]).filter((id): id is string => !!id))];

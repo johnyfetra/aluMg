@@ -102,12 +102,12 @@ describe("fil des demandes", () => {
     expect(forM2.indexOf(far.id)).toBeLessThan(forM2.indexOf(near.id));
   });
 
-  it("l'administration lit le fil, sans voir les montants", async () => {
+  it("l'administration lit le fil, sans voir les montants, et peut publier", async () => {
     const admin = (await repo.createUser("fadm@ex.mg", "Admin", "h", "admin", "034 59 999 99"))!;
     const viewer = { id: admin, role: "admin" as const };
     expect((await feed.listFeed(viewer)).items.some((p) => p.id === id)).toBe(true);
     expect((await feed.getPost(viewer, id))?.quoteList.every((q) => q.ttc === null && q.perks === null)).toBe(true);
-    expect(await feed.createPost(viewer, { body: "x", items: [], city: "", files: [] })).toEqual({ ok: false, error: "forbidden" });
+    expect(await feed.createPost(viewer, { body: "x", items: [], city: "", files: [] })).toMatchObject({ ok: true });
   });
 
   it("une demande retirée disparaît du fil des autres", async () => {
@@ -129,5 +129,24 @@ describe("faire connaissance", () => {
     await feed.unfriend(c1, m1);
     expect(await feed.acquaintance(c1, m1)).toBe("none");
     expect(await feed.befriend(c1, c1)).toBeNull();
+  });
+
+  it("l'administration publie pour un public choisi (vidéo courte permise) ; chacun ne voit que ce qui le concerne", async () => {
+    const a = (await repo.createUser("fadmin@ex.mg", "AluMg", "h", "admin", "034 58 888 88"))!;
+    const admin = { id: a, role: "admin" as const };
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(52)]).toString("base64");
+    const pro = await feed.createPost(admin, { body: "Pour les menuisiers https://youtu.be/abc", items: [], city: "", files: [{ name: "tuto.mp4", mime: "video/mp4", data: mp4 }], audience: "menuisier" });
+    const cli = await feed.createPost(admin, { body: "Pour les clients", items: [], city: "", files: [], audience: "client" });
+    if (!pro.ok || !cli.ok) throw new Error("publication");
+    expect(await feed.createPost(client(c1), { body: "vidéo", items: [], city: "", files: [{ name: "v.mp4", mime: "video/mp4", data: mp4 }] })).toEqual({ ok: false, error: "bad_file" });
+    const ids = async (v: { id: string; role: "client" | "menuisier" | "admin" }) => (await feed.listFeed(v)).items.map((p) => p.id);
+    expect(await ids(joiner(m1))).toContain(pro.id);
+    expect(await ids(joiner(m1))).not.toContain(cli.id);
+    expect(await ids(client(c1))).toContain(cli.id);
+    expect(await ids(client(c1))).not.toContain(pro.id);
+    expect(await ids(admin)).toEqual(expect.arrayContaining([pro.id, cli.id]));
+    expect(await feed.getPost(client(c1), pro.id)).toBeNull();
+    expect(await feed.react(client(c1), pro.id, "useful")).toBe(false);
+    expect((await feed.getPost(joiner(m1), pro.id))?.audience).toBe("menuisier");
   });
 });

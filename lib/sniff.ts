@@ -33,6 +33,7 @@ const EXPECT: Record<string, readonly Sniffed[]> = {
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ["zip"],
   "text/plain": ["text"], "text/csv": ["text"],
   "audio/webm": ["webm"], "audio/ogg": ["ogg"], "audio/mp4": ["mp4"], "audio/mpeg": ["mp3"], "audio/wav": ["wav"],
+  "video/mp4": ["mp4"], "video/webm": ["webm"],
 };
 
 // Premiers octets d'un contenu en base64 (64 octets suffisent à toutes les signatures et au test du texte).

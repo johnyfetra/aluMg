@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
       "font-src 'self' data:",
       `connect-src 'self'${dev ? " ws: wss:" : ""}`,
       "worker-src 'self' blob:",
+      "frame-src https://www.youtube-nocookie.com", // vidéos YouTube citées dans le fil (components/feed/PostCard.tsx)
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

@@ -13,7 +13,7 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 export async function DELETE(_req: Request, { params }: Ctx) {
-  const user = await requireRole("client");
+  const user = await requireRole("client", "admin"); // chacun retire seulement ses propres publications (closePost)
   if (isResponse(user)) return user;
   const { id } = await params;
   return z.uuid().safeParse(id).success && (await closePost(user, id)) ? json({ ok: true }) : fail(404, "not_found");

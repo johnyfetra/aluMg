@@ -25,7 +25,7 @@ export default function FeedView() {
           <h1 className="text-2xl font-semibold tracking-tight">{t("feed.title")}</h1>
           <p className="text-sm text-muted">{t("feed.sub")}</p>
         </header>
-        {me?.role === "client" && <Composer onPosted={() => { setFilter("all"); refresh(); }} />}
+        {(me?.role === "client" || me?.role === "admin") && <Composer admin={me.role === "admin"} onPosted={() => { setFilter("all"); refresh(); }} />}
         {tabs.length > 1 && <div role="tablist" aria-label={t("feed.title")} className="flex gap-1 rounded-full border border-line bg-surface p-1">
           {tabs.map((k) => (
             <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)} className={`min-h-9 flex-1 rounded-full px-3 text-sm font-semibold ${filter === k ? "bg-primary text-on-primary" : "text-muted hover:text-ink"}`}>

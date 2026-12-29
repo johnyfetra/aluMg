@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { draftFromPost } from "./feed-draft";
-import { type Acquaintance, type Author, type CommentInput, POST_FILES, POST_MIME, type PostDetail, type PostInput, type PostQuote, type PostView, type QuoteStatus, type Reaction } from "./feed-model";
+import { ADMIN_POST_MIME, type Acquaintance, type Audience, type Author, type CommentInput, POST_FILES, POST_MIME, type PostDetail, type PostInput, type PostQuote, type PostView, type QuoteStatus, type Reaction } from "./feed-model";
 import { type Candidate, isLocal, rank } from "./feed-rank";
 import { analyze } from "./intake";
 import { imageSrc } from "./logo";
@@ -22,6 +22,9 @@ const PAGE = 20;
 const WON: QuoteStatus[] = ["accepted", "in_progress", "completed"]; // un de ces devis : la demande est pourvue
 const RANK_WINDOW_DAYS = 60;
 const RANK_POOL = 300;
+// Publics qui voient une publication selon le rôle ; l'administration voit tout.
+const SEEN_BY: Record<Viewer["role"], Audience[]> = { client: ["all", "client"], menuisier: ["all", "menuisier"], admin: ["all", "client", "menuisier"] };
+const visible = (viewer: Viewer) => inArray(schema.posts.audience, SEEN_BY[viewer.role]);
 
 async function authors(ids: string[]): Promise<Map<string, Author & { verified: boolean }>> {
   const uniq = [...new Set(ids)];
@@ -68,7 +71,7 @@ async function views(viewer: Viewer, rows: PostRow[]): Promise<PostView[]> {
     const winner = won.find((q) => q.postId === r.id);
     return {
       id: r.id, author: who.get(r.authorId) ?? ghost(r.authorId), body: r.body, items: r.items, city: r.city, at: r.createdAt.toISOString(),
-      status: r.status === "closed" ? "closed" : winner ? "chosen" : "open",
+      status: r.status === "closed" ? "closed" : winner ? "chosen" : "open", audience: r.audience,
       chosenBy: r.status !== "closed" && winner ? (who.get(winner.userId)?.name ?? null) : null,
       attachments: files.filter((f) => f.postId === r.id).map(({ id, name, mime, size }) => ({ id, name, mime, size })),
       reactions: rs.reduce<Record<string, number>>((m, x) => ({ ...m, [x.kind]: (m[x.kind] ?? 0) + 1 }), {}),
@@ -96,7 +99,7 @@ export async function listFeed(viewer: Viewer, q: FeedQuery = {}): Promise<FeedP
   const db = await getDb();
   if (q.forYou && viewer.role === "menuisier") {
     const since = new Date(Date.now() - RANK_WINDOW_DAYS * 864e5);
-    const rows = await db.select().from(schema.posts).where(and(eq(schema.posts.status, "open"), gt(schema.posts.createdAt, since), ne(schema.posts.authorId, viewer.id))).orderBy(desc(schema.posts.createdAt)).limit(RANK_POOL);
+    const rows = await db.select().from(schema.posts).where(and(eq(schema.posts.status, "open"), gt(schema.posts.createdAt, since), ne(schema.posts.authorId, viewer.id), visible(viewer))).orderBy(desc(schema.posts.createdAt)).limit(RANK_POOL);
     const profile = await getOwnProfile(viewer.id, "");
     const open = (await views(viewer, rows)).filter((v) => v.status === "open");
     const ranked = rank(open.map((v) => candidate(v, viewer.id)), { city: profile.city, zones: profile.zones, specialties: profile.specialties });
@@ -106,7 +109,7 @@ export async function listFeed(viewer: Viewer, q: FeedQuery = {}): Promise<FeedP
   const before = q.before ? new Date(q.before) : null;
   const where = and(
     before && !Number.isNaN(before.getTime()) ? lt(schema.posts.createdAt, before) : undefined,
-    q.mine ? eq(schema.posts.authorId, viewer.id) : eq(schema.posts.status, "open"),
+    q.mine ? eq(schema.posts.authorId, viewer.id) : and(eq(schema.posts.status, "open"), or(visible(viewer), eq(schema.posts.authorId, viewer.id))),
   );
   const rows = await db.select().from(schema.posts).where(where).orderBy(desc(schema.posts.createdAt)).limit(PAGE + 1);
   const page = rows.slice(0, PAGE);
@@ -127,7 +130,7 @@ function perksOf(q: Quote, since: number | null, done: number, sent: { at: Date;
 export async function getPost(viewer: Viewer, id: string): Promise<PostDetail | null> {
   const db = await getDb();
   const [row] = await db.select().from(schema.posts).where(eq(schema.posts.id, id));
-  if (!row || (row.status === "closed" && row.authorId !== viewer.id)) return null;
+  if (!row || (row.authorId !== viewer.id && (row.status === "closed" || !SEEN_BY[viewer.role].includes(row.audience)))) return null;
   const [[view], quotes, comments] = await Promise.all([
     views(viewer, [row]),
     linkedQuotes([id]),
@@ -165,17 +168,18 @@ export async function getPost(viewer: Viewer, id: string): Promise<PostDetail | 
 type PostResult = { ok: true; id: string } | { ok: false; error: "forbidden" | "bad_file" | "too_big" | "not_found" | "closed" | "own_post" };
 
 export async function createPost(viewer: Viewer, input: PostInput): Promise<PostResult> {
-  if (viewer.role !== "client") return { ok: false, error: "forbidden" };
+  if (viewer.role === "menuisier") return { ok: false, error: "forbidden" };
+  const mimes = viewer.role === "admin" ? ADMIN_POST_MIME : POST_MIME;
   const files = input.files.map((f) => {
     const size = bytesOf(f.data);
     const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-    return { ok: !!POST_MIME[f.mime]?.includes(ext) && size > 0 && size <= POST_FILES.maxFile && matchesMime(f.mime, f.data), name: cleanName(f.name), mime: f.mime, size, data: f.data };
+    return { ok: !!mimes[f.mime]?.includes(ext) && size > 0 && size <= POST_FILES.maxFile && matchesMime(f.mime, f.data), name: cleanName(f.name), mime: f.mime, size, data: f.data };
   });
   if (files.some((f) => f.size > POST_FILES.maxFile) || files.reduce((s, f) => s + f.size, 0) > POST_FILES.maxTotal) return { ok: false, error: "too_big" };
   if (files.some((f) => !f.ok)) return { ok: false, error: "bad_file" };
   const db = await getDb();
   const items = input.items.filter((i) => Object.keys(i).length > 0);
-  const [post] = await db.insert(schema.posts).values({ authorId: viewer.id, body: input.body, items, city: input.city }).returning({ id: schema.posts.id });
+  const [post] = await db.insert(schema.posts).values({ authorId: viewer.id, body: input.body, items: viewer.role === "admin" ? [] : items, city: input.city, audience: viewer.role === "admin" ? (input.audience ?? "all") : "all" }).returning({ id: schema.posts.id });
   if (files.length) await db.insert(schema.postAttachments).values(files.map(({ name, mime, size, data }) => ({ postId: post.id, name, mime, size, data })));
   return { ok: true, id: post.id };
 }
@@ -222,7 +226,7 @@ export async function quoteForPost(viewer: Viewer & { name: string }, postId: st
 
 export async function react(viewer: Viewer, postId: string, kind: Reaction | null): Promise<boolean> {
   const post = await postRow(postId);
-  if (!post || post.status === "closed") return false;
+  if (!post || post.status === "closed" || !SEEN_BY[viewer.role].includes(post.audience)) return false;
   const db = await getDb();
   if (!kind) await db.delete(schema.postReactions).where(and(eq(schema.postReactions.postId, postId), eq(schema.postReactions.userId, viewer.id)));
   else await db.insert(schema.postReactions).values({ postId, userId: viewer.id, kind }).onConflictDoUpdate({ target: [schema.postReactions.postId, schema.postReactions.userId], set: { kind } });
@@ -231,7 +235,7 @@ export async function react(viewer: Viewer, postId: string, kind: Reaction | nul
 
 export async function addComment(viewer: Viewer, postId: string, input: CommentInput): Promise<PostResult> {
   const post = await postRow(postId);
-  if (!post || post.status === "closed") return { ok: false, error: "not_found" };
+  if (!post || post.status === "closed" || !SEEN_BY[viewer.role].includes(post.audience)) return { ok: false, error: "not_found" };
   const db = await getDb();
   const [c] = await db.insert(schema.postComments).values({ postId, authorId: viewer.id, body: input.body }).returning({ id: schema.postComments.id });
   return { ok: true, id: c.id };
@@ -241,11 +245,11 @@ export async function addComment(viewer: Viewer, postId: string, input: CommentI
 export async function getPostAttachment(viewer: Viewer, id: string) {
   const db = await getDb();
   const [f] = await db
-    .select({ name: schema.postAttachments.name, mime: schema.postAttachments.mime, data: schema.postAttachments.data, status: schema.posts.status, authorId: schema.posts.authorId })
+    .select({ name: schema.postAttachments.name, mime: schema.postAttachments.mime, data: schema.postAttachments.data, status: schema.posts.status, authorId: schema.posts.authorId, audience: schema.posts.audience })
     .from(schema.postAttachments)
     .innerJoin(schema.posts, eq(schema.posts.id, schema.postAttachments.postId))
     .where(eq(schema.postAttachments.id, id));
-  if (!f || (f.status === "closed" && f.authorId !== viewer.id)) return null;
+  if (!f || (f.authorId !== viewer.id && (f.status === "closed" || !SEEN_BY[viewer.role].includes(f.audience)))) return null;
   return { name: f.name, mime: f.mime, bytes: Buffer.from(f.data, "base64") };
 }
 

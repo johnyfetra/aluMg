@@ -608,6 +608,7 @@ export const posts = pgTable(
     items: jsonb("items").$type<PostItem[]>().notNull().default([]),
     city: text("city").notNull().default(""),
     status: text("status", { enum: ["open", "closed"] }).notNull().default("open"), // « pourvue » se déduit d'un devis accepté (lib/feed.ts)
+    audience: text("audience", { enum: ["all", "client", "menuisier"] }).notNull().default("all"), // qui voit la publication : choisi par l'administration, « all » pour une demande de client
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("posts_created_idx").on(t.createdAt), index("posts_author_idx").on(t.authorId, t.createdAt)],
