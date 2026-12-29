@@ -224,6 +224,21 @@ export async function quoteForPost(viewer: Viewer & { name: string }, postId: st
   return { ok: true, id: saved.id };
 }
 
+// Demande à laquelle ce menuisier peut encore répondre depuis l'application (devis fait hors ligne, rattaché à la synchronisation) :
+// ouverte, publiée par un client, sans devis de sa part. null sinon.
+export async function answerablePost(userId: string, postId: string) {
+  const post = await postRow(postId);
+  if (!post || post.authorId === userId) return null;
+  const db = await getDb();
+  const [[author], [existing]] = await Promise.all([
+    db.select({ role: schema.users.role }).from(schema.users).where(eq(schema.users.id, post.authorId)),
+    db.select({ id: schema.quotes.id }).from(schema.quotes).where(and(eq(schema.quotes.postId, postId), eq(schema.quotes.userId, userId))),
+  ]);
+  if (author?.role !== "client" || existing) return null;
+  const [view] = await views({ id: userId, role: "menuisier" }, [post]);
+  return view.status === "open" ? { authorId: post.authorId, body: post.body } : null;
+}
+
 export async function react(viewer: Viewer, postId: string, kind: Reaction | null): Promise<boolean> {
   const post = await postRow(postId);
   if (!post || post.status === "closed" || !SEEN_BY[viewer.role].includes(post.audience)) return false;

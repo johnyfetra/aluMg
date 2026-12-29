@@ -4,6 +4,7 @@ process.env.PGLITE_DIR = "memory://";
 const repo = await import("./repo");
 const { syncQuote } = await import("./app-sync");
 const { claimSharedQuote, getClientQuote } = await import("./workflow");
+const feed = await import("./feed");
 
 const quote = (id: string, unit = 264000) => ({
   id, number: "DV-2026-0042", date: "2026-11-26T10:00:00.000Z", status: "draft", client: { name: "Rakoto", phone: "", address: "", email: "" }, project: "", delay: "", notes: "",
@@ -30,5 +31,23 @@ describe("partage d'un devis de l'application", () => {
     expect(await claimSharedQuote(c1, r.token)).toBe(id); // rouvert
     expect(await claimSharedQuote(c2, r.token)).toBeNull(); // déjà à un autre client
     expect(await syncQuote(m, { pas: "un devis" })).toBe("invalid");
+  });
+
+  it("réponse à une demande du fil : rattachée à la demande, envoyée à son auteur ; une seule par menuisier", async () => {
+    const m = (await repo.createUser("syncfeed@ex.mg", "Alu Fil", "h", "menuisier", "034 61 616 16", { verified: true }))!;
+    const c = (await repo.createUser("cfeed@ex.mg", "Lalao", "h", "client", "033 61 616 16", { verified: true }))!;
+    const post = await feed.createPost({ id: c, role: "client" }, { body: "Une fenêtre coulissante 120 x 100", items: [], city: "Tana", files: [] });
+    if (!post.ok) throw new Error(post.error);
+    const id = "00000000-0000-4000-8000-0000000000c1";
+    const answer = (qid: string, unit = 264000) => ({ ...quote(qid, unit), client: { name: "Lalao", phone: "", address: "", email: "", accountId: m }, request: { message: "", siteAddress: "", wantedDate: "", postId: post.id } });
+    expect(await syncQuote(m, answer(id, 0))).toBe("incomplete"); // envoyé tout de suite : un prix par ouvrage
+    expect(await syncQuote(m, answer(id))).toMatchObject({ sent: true });
+    expect((await getClientQuote(c, id))?.quote.status).toBe("sent"); // compte de l'auteur, pas celui envoyé par l'app
+    const [view] = (await feed.listFeed({ id: m, role: "menuisier" })).items.filter((p) => p.id === post.id);
+    expect(view).toMatchObject({ quotes: 1, myQuote: { id, status: "sent" } });
+    // second devis du même menuisier : devis ordinaire, sans rattachement
+    const other = "00000000-0000-4000-8000-0000000000c2";
+    expect(await syncQuote(m, answer(other))).not.toHaveProperty("sent");
+    expect(await getClientQuote(c, other)).toBeNull();
   });
 });
