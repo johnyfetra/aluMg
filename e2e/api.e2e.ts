@@ -185,6 +185,10 @@ describe("plateforme : rôles, annuaire, demandes, suivi, évaluation", () => {
     expect((await m.call("PUT", "/api/profile", base)).status).toBe(422);
     expect((await m.call("PUT", "/api/profile", { ...base, city: "Mahajanga", slug: prof.slug })).status).toBe(200);
     expect((await m.call("PUT", "/api/profile", { ...base, city: "Mahajanga", slug: "Pas Valide!" })).status).toBe(400);
+    // publié mais incomplet (ni logo ni présentation) : absent de la recherche ; complet : présent
+    expect((await pub.call("GET", `/api/public/menuisiers?city=mahajanga`)).body.map((e: { slug: string }) => e.slug)).not.toContain(prof.slug);
+    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    expect((await m.call("PUT", "/api/profile", { ...base, city: "Mahajanga", slug: prof.slug, logo: PNG, bio: "Menuiserie aluminium à Mahajanga : fenêtres, portes et volets sur mesure, pose comprise." })).status).toBe(200);
     const list = await pub.call("GET", `/api/public/menuisiers?city=mahajanga`);
     expect(list.status).toBe(200);
     expect(list.body.map((e: { slug: string }) => e.slug)).toContain(prof.slug);

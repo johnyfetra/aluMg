@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb, schema } from "./db";
 import { dataImage } from "./image-schema";
 import { SPECIALTIES } from "./model";
+import { BIO_MIN } from "./profile-check";
 import { getSettings } from "./repo";
 
 export { SPECIALTIES };
@@ -150,6 +151,12 @@ const contains = (col: unknown, term: string) => sql`${fold(col)} like ${`%${nor
 // Les images d'un profil (data URL) ne voyagent jamais dans une liste : seule leur longueur sert de clé de cache (voir lib/logo.ts).
 const imgUrl = (slug: string, kind: "logo" | "cover" | "owner", isData: boolean, len: number, plain: string) => (isData && slug ? `/api/public/menuisiers/${encodeURIComponent(slug)}/img?k=${kind}&v=${len}` : plain);
 
+// Profil assez complet pour la recherche des clients : même règle que profileGaps (lib/profile-check.ts).
+const listed = () => {
+  const P = schema.menuisierProfiles;
+  return sql`${P.logo} <> '' and length(btrim(${P.bio})) >= ${BIO_MIN} and btrim(${P.city}) <> '' and jsonb_array_length(${P.specialties}) > 0`;
+};
+
 // Filtre, tri et pagination en SQL : seule la page demandée quitte la base.
 // shortcut: la recherche texte est un LIKE '%mot%' sur les profils publiés (rapide jusqu'à quelques dizaines de milliers) ; passer à pg_trgm (index GIN) au-delà.
 export async function listPublicMenuisiers(f: DirectoryFilter = {}): Promise<DirectoryEntry[]> {
@@ -166,7 +173,7 @@ export async function listPublicMenuisiers(f: DirectoryFilter = {}): Promise<Dir
 
   const where = [
     eq(P.published, true),
-    f.slug ? eq(P.slug, f.slug) : undefined,
+    f.slug ? eq(P.slug, f.slug) : listed(), // la fiche reste ouvrable par son lien ; la recherche ne montre que les profils complets
     f.q ? or(contains(P.displayName, f.q), contains(P.bio, f.q), contains(P.city, f.q)) : undefined,
     f.city ? or(contains(P.city, f.city), contains(sql`${P.zones}::text`, f.city)) : undefined,
     f.specialty ? sql`${P.specialties} @> ${JSON.stringify([f.specialty])}::jsonb` : undefined,
@@ -211,7 +218,7 @@ export type DirectorySummary = { total: number; works: number; completed: number
 export async function getDirectorySummary(): Promise<DirectorySummary> {
   const db = await getDb();
   const P = schema.menuisierProfiles;
-  const published = eq(P.published, true);
+  const published = and(eq(P.published, true), listed())!;
   const bySpecialty = Object.fromEntries(SPECIALTIES.map((s) => [s, sql<number>`count(*) filter (where ${P.specialties} @> ${JSON.stringify([s])}::jsonb)::int`]));
   const [[head], cities, [w], [d]] = await Promise.all([
     db.select({ total: sql<number>`count(*)::int`, ...bySpecialty }).from(P).where(published),

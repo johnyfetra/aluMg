@@ -23,6 +23,8 @@ const upd = async (userId: string, id: string, q: Quote) => {
   return r;
 };
 
+const LOGO = "data:image/png;base64,iVBORw0KGgo=";
+const BIO = "Menuiserie aluminium : fenêtres, portes et volets sur mesure, pose comprise, devis détaillé sous 48 heures.";
 let m1: string, m2: string, c1: string, c2: string; // menuisiers 1 et 2, clients 1 et 2
 let slug1: string;
 
@@ -34,7 +36,7 @@ beforeAll(async () => {
   // m1 a un profil publié ; m2 un profil non publié
   const p1 = await pf.getOwnProfile(m1, "Rabe Alu");
   slug1 = p1.slug;
-  await pf.saveOwnProfile(m1, "Rabe Alu", { displayName: "Rabe Alu", city: "Antananarivo", bio: "Menuiserie alu", specialties: ["fenetres", "volets"], logo: "", zones: [], sinceYear: null, published: true });
+  await pf.saveOwnProfile(m1, "Rabe Alu", { displayName: "Rabe Alu", city: "Antananarivo", bio: BIO, specialties: ["fenetres", "volets"], logo: LOGO, zones: [], sinceYear: null, published: true });
   await pf.getOwnProfile(m2, "Autre Menuisier");
 });
 
@@ -222,7 +224,12 @@ describe("annuaire public et profils", () => {
     expect(await pf.saveOwnProfile(m2, "x", { displayName: "Autre", city: "", bio: "", specialties: [], logo: "", zones: [], sinceYear: null, published: true })).toBe("incomplete");
   });
   it("filtres : ville (sans accent), spécialité, recherche, note minimale", async () => {
-    await pf.saveOwnProfile(m2, "x", { displayName: "Fenêtres du Sud", city: "Toliara", bio: "Spécialiste vitrerie", specialties: ["vitrerie"], logo: "", zones: [], sinceYear: null, published: true });
+    // incomplet (ni logo ni vraie présentation) : absent de la recherche, mais sa fiche s'ouvre par son lien
+    const sud = { displayName: "Fenêtres du Sud", city: "Toliara", bio: "Spécialiste vitrerie", specialties: ["vitrerie" as const], logo: "", zones: [], sinceYear: null, published: true };
+    const saved = await pf.saveOwnProfile(m2, "x", sud);
+    expect((await pf.listPublicMenuisiers({ city: "TOLIARA" })).map((e) => e.name)).toEqual([]);
+    expect((await pf.listPublicMenuisiers({ slug: (saved as { slug: string }).slug })).map((e) => e.name)).toEqual(["Fenêtres du Sud"]);
+    await pf.saveOwnProfile(m2, "x", { ...sud, bio: `Spécialiste vitrerie. ${BIO}`, logo: LOGO });
     expect((await pf.listPublicMenuisiers({ city: "antananarivo" })).map((e) => e.name)).toEqual(["Rabe Alu"]);
     expect((await pf.listPublicMenuisiers({ city: "TOLIARA" })).map((e) => e.name)).toEqual(["Fenêtres du Sud"]);
     expect((await pf.listPublicMenuisiers({ specialty: "volets" })).map((e) => e.name)).toEqual(["Rabe Alu"]);
