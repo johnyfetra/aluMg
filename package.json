@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p appli",
     "test": "vitest run",
     "admin:create": "tsx scripts/create-admin.ts",
+    "feed:seed": "tsx scripts/seed-feed.ts",
     "test:e2e": "E2E=1 vitest run",
     "test:e2e:fresh": "bash scripts/e2e.sh",
     "seed:demo": "node scripts/seed-demo.mjs",
