@@ -179,7 +179,7 @@ export async function createPost(viewer: Viewer, input: PostInput): Promise<Post
   if (files.some((f) => !f.ok)) return { ok: false, error: "bad_file" };
   const db = await getDb();
   const items = input.items.filter((i) => Object.keys(i).length > 0);
-  const [post] = await db.insert(schema.posts).values({ authorId: viewer.id, body: input.body, items: viewer.role === "admin" ? [] : items, city: input.city, audience: viewer.role === "admin" ? (input.audience ?? "all") : "all" }).returning({ id: schema.posts.id });
+  const [post] = await db.insert(schema.posts).values({ authorId: viewer.id, body: input.body, items, city: input.city, audience: viewer.role === "admin" ? (input.audience ?? "all") : "all" }).returning({ id: schema.posts.id });
   if (files.length) await db.insert(schema.postAttachments).values(files.map(({ name, mime, size, data }) => ({ postId: post.id, name, mime, size, data })));
   return { ok: true, id: post.id };
 }

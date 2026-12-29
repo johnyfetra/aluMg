@@ -32,7 +32,7 @@ export default function Composer({ onPosted, admin = false }: { onPosted: () => 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pick = useRef<HTMLInputElement>(null);
-  const understood = useMemo(() => (admin || items.length || body.trim().length < 8 ? [] : analyze(body).items.map((i) => itemChips({ work: workType({ category: i.spec.category, opening: i.spec.opening ?? "coulissant", shutter: i.spec.shutter ?? "roulant" }), opening: i.spec.opening, width: i.spec.width, height: i.spec.height, qty: i.spec.qty, finish: i.spec.finish }, t))), [admin, items.length, body, t]);
+  const understood = useMemo(() => (items.length || body.trim().length < 8 ? [] : analyze(body).items.map((i) => itemChips({ work: workType({ category: i.spec.category, opening: i.spec.opening ?? "coulissant", shutter: i.spec.shutter ?? "roulant" }), opening: i.spec.opening, width: i.spec.width, height: i.spec.height, qty: i.spec.qty, finish: i.spec.finish }, t))), [items.length, body, t]);
   const filled = body.trim().length > 0 || files.length > 0 || items.some((i) => Object.keys(i).length > 0);
 
   const add = async (list: FileList | null) => {
@@ -111,27 +111,27 @@ export default function Composer({ onPosted, admin = false }: { onPosted: () => 
         </ul>
       )}
 
+      {/* administration : mêmes champs qu'une demande (ouvrages, ville), plus le public visé */}
+      {admin && (
+        <fieldset className="min-w-0 space-y-1.5">
+          <legend className="text-sm font-semibold">{t("feed.audience")}</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {AUDIENCES.map((a) => (
+              <button key={a} type="button" aria-pressed={audience === a} onClick={() => setAudience(a)} className="min-h-9 rounded-full border border-line px-3 text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary">{t(`feed.audience.${a}`)}</button>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-        {admin ? (
-          <fieldset className="min-w-0 space-y-1.5">
-            <legend className="text-sm font-semibold">{t("feed.audience")}</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {AUDIENCES.map((a) => (
-                <button key={a} type="button" aria-pressed={audience === a} onClick={() => setAudience(a)} className="min-h-9 rounded-full border border-line px-3 text-sm font-medium aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary">{t(`feed.audience.${a}`)}</button>
-              ))}
-            </div>
-          </fieldset>
-        ) : (
-          <label className="block min-w-0 space-y-1">
-            <span className="text-sm font-semibold">{t("feed.city")}</span>
-            <input className="input" maxLength={80} placeholder={t("feed.cityPh")} value={city} onChange={(e) => setCity(e.target.value)} />
-          </label>
-        )}
+        <label className="block min-w-0 space-y-1">
+          <span className="text-sm font-semibold">{t("feed.city")}</span>
+          <input className="input" maxLength={80} placeholder={t("feed.cityPh")} value={city} onChange={(e) => setCity(e.target.value)} />
+        </label>
         <div className="flex flex-wrap gap-2">
-          {!admin && <button type="button" className="btn-secondary" onClick={() => setItems((cur) => [...cur, {}])}>
+          <button type="button" className="btn-secondary" onClick={() => setItems((cur) => [...cur, {}])}>
             {items.length ? <Plus size={16} aria-hidden /> : <ListChecks size={16} aria-hidden />}
             {items.length ? t("feed.addWork") : t("feed.guide")}
-          </button>}
+          </button>
           <button type="button" className="btn-secondary" disabled={files.length >= POST_FILES.maxFiles} onClick={() => pick.current?.click()}><ImagePlus size={16} aria-hidden />{t(admin ? "feed.attachAdmin" : "feed.attach")}</button>
           <input ref={pick} type="file" hidden multiple accept={Object.keys(mimes).join(",")} onChange={(e) => void add(e.target.files)} />
         </div>
