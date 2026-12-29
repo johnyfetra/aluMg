@@ -3,8 +3,8 @@ import { useSyncExternalStore } from "react";
 
 // Navigation par l'ancre (#/devis?id=…) : une seule page HTML, ce que sert sans surprise le serveur local de Capacitor.
 // Chaque écran ajoute une entrée d'historique : le bouton retour d'Android revient à l'écran précédent.
-export type Screen = "list" | "nouveau" | "devis" | "atelier" | "apercu" | "reglages" | "profil" | "fournisseurs" | "connexion";
-const SCREENS: Screen[] = ["list", "nouveau", "devis", "atelier", "apercu", "reglages", "profil", "fournisseurs", "connexion"];
+export type Screen = "fil" | "list" | "nouveau" | "devis" | "atelier" | "apercu" | "reglages" | "profil" | "fournisseurs" | "connexion";
+const SCREENS: Screen[] = ["fil", "list", "nouveau", "devis", "atelier", "apercu", "reglages", "profil", "fournisseurs", "connexion"];
 
 const subscribe = (cb: () => void) => {
   window.addEventListener("hashchange", cb);
@@ -14,7 +14,7 @@ const subscribe = (cb: () => void) => {
 export function useRoute() {
   const hash = useSyncExternalStore(subscribe, () => location.hash, () => "");
   const [path, query = ""] = hash.replace(/^#\/?/, "").split("?");
-  const screen = SCREENS.includes(path as Screen) ? (path as Screen) : "list";
+  const screen = SCREENS.includes(path as Screen) ? (path as Screen) : "fil"; // accueil : le fil, comme un réseau social
   return { screen, params: new URLSearchParams(query) };
 }
 

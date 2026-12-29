@@ -1,5 +1,5 @@
 "use client";
-import { Building2, LifeBuoy, LogIn, LogOut, Menu, MessageCircle, Settings2, UserRound, X } from "lucide-react";
+import { Building2, LifeBuoy, LogIn, LogOut, Menu, MessageCircle, Settings2, Truck, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -42,6 +42,7 @@ export default function AppMenu() {
               <button type="button" onClick={() => setOpen(false)} aria-label={t("viewer.close")} className="grid size-8 place-items-center rounded-full text-muted"><X size={18} aria-hidden /></button>
             </div>
             <a href={href("profil")} className={item}><Building2 size={19} aria-hidden className="text-muted" />{t("app.menu.profile")}</a>
+            <a href={href("fournisseurs")} className={item}><Truck size={19} aria-hidden className="text-muted" />{t("app.tab.suppliers")}</a>
             <a href={href("reglages")} className={item}><Settings2 size={19} aria-hidden className="text-muted" />{t("app.menu.config")}</a>
             <div className="my-1 h-px bg-line" />
             {/* support à un toucher : WhatsApp direct ; message à l'équipe et Messenger dans Configuration › Application */}

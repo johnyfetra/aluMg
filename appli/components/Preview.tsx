@@ -33,10 +33,15 @@ export default function Preview({ quote, settings }: { quote: Quote; settings: S
   };
   // lien du devis pour le client : synchronisé avec le compte (internet requis), puis envoyé par WhatsApp au numéro du client s'il est connu
   const ask = useConfirm();
+  const answer = !!quote.request?.postId; // réponse à une demande du fil : le site l'envoie au client dans sa demande
   const link = async () => {
     setBusy(true);
     try {
-      const { url } = await syncQuote(quote, settings);
+      const { url, sent } = await syncQuote(quote, settings);
+      if (sent || (answer && !q.client.phone)) {
+        toast.success(t(sent ? "app.sync.sent" : "app.sync.done"), sent ? t("app.sync.sentText") : url);
+        return;
+      }
       const text = `${t("msg.clientHello")} ${q.client.name.trim()}, ${t("share.msg")} ${url}`.replace(/\s+/g, " ");
       const phone = (normalizePhone(q.client.phone) ?? "").replace(/\D/g, "");
       const a = Object.assign(document.createElement("a"), { href: `https://wa.me/${phone}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" });
@@ -75,9 +80,9 @@ export default function Preview({ quote, settings }: { quote: Quote; settings: S
       <div className="card space-y-2">
         <button type="button" className="btn-primary !min-h-12 w-full" disabled={busy} onClick={link}>
           <Link2 size={18} aria-hidden />
-          {t("app.sync.share")}
+          {t(answer ? "app.sync.answer" : "app.sync.share")}
         </button>
-        <p className="text-xs text-muted">{t("app.sync.hint")}</p>
+        <p className="text-xs text-muted">{t(answer ? "app.sync.answerHint" : "app.sync.hint")}</p>
       </div>
       <a href={href("profil")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
         <PenLine size={15} aria-hidden />

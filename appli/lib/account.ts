@@ -7,7 +7,8 @@ import type { Settings } from "@/lib/model";
 // Compte AluMg de l'application : connexion une seule fois (il faut internet), puis tout marche hors ligne.
 // Le jeton et le compte sont gardés dans le téléphone ; dès qu'il y a du réseau, le compte est relu (abonnement, suspension).
 // La connexion est facultative : elle sert à l'abonnement (paidUntil), demandé seulement quand la licence est activée et l'essai fini (lib/licence.ts).
-export const WEB_HOME = "https://alumg.vercel.app";
+// NEXT_PUBLIC_ALUMG_WEB="" en développement : API servie par le serveur local à travers appli/next.config.ts (ALUMG_DEV_API)
+export const WEB_HOME = process.env.NEXT_PUBLIC_ALUMG_WEB ?? "https://alumg.vercel.app";
 export const WEB_UPGRADE = `${WEB_HOME}/abonnement`;
 const KEY = "alumg.app.account";
 const VERIFIER = "alumg.app.verifier"; // secret du retour depuis le site (PKCE, voir lib/app-handoff.ts du site), gardé jusqu'à son usage
@@ -43,6 +44,7 @@ export const useAccount = () => useSyncExternalStore(subscribe, getSaved, () => 
 // Espace des données du téléphone (lib/store.ts) : un par compte ; "" sans compte, ou compte enregistré avant que le serveur ne donne son identifiant.
 export const accountScope = () => getSaved()?.account.id ?? "";
 export { subscribe as subscribeAccount };
+export const appToken = () => getSaved()?.token ?? "";
 const getGuest = () => (cache.guest === undefined ? (cache.guest = read<boolean>(GUEST) === true) : cache.guest);
 export const useGuest = () => useSyncExternalStore(subscribe, getGuest, () => false);
 // Essayer sans compte : ni internet, ni inscription ; le compte n'est demandé que pour activer l'abonnement.
@@ -59,7 +61,7 @@ export function fillCompany(s: Settings, a: AppAccount): Settings {
 
 // ---------- réseau ----------
 // Requête native sur le téléphone (pas de CORS : l'app est servie depuis https://localhost), fetch dans un navigateur (développement).
-export async function call(method: "GET" | "POST", path: string, body?: unknown, token?: string): Promise<{ status: number; data: unknown }> {
+export async function call(method: "GET" | "POST" | "PUT", path: string, body?: unknown, token?: string): Promise<{ status: number; data: unknown }> {
   const url = `${WEB_HOME}${path}`;
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
   if (Capacitor.isNativePlatform()) {
@@ -136,7 +138,8 @@ export async function loginWithLink(url: string): Promise<Saved | null> {
 
 // Partage au client : le devis (et l'entête des réglages) est synchronisé avec le compte, puis son lien /d/<code> est rendu.
 // Le client qui l'ouvre crée son compte client et retrouve le devis dans son espace. Erreurs : no_account, offline, locked, incomplete, error.
-export async function syncQuote(quote: unknown, settings: Settings): Promise<{ url: string; number: string }> {
+// Réponse à une demande du fil (request.postId) : le site l'envoie aussi au client dans son espace (sent).
+export async function syncQuote(quote: unknown, settings: Settings): Promise<{ url: string; number: string; sent: boolean }> {
   const saved = getSaved();
   if (!saved) throw new Error("no_account");
   let r: { status: number; data: unknown };
@@ -145,8 +148,8 @@ export async function syncQuote(quote: unknown, settings: Settings): Promise<{ u
   } catch {
     throw new Error("offline");
   }
-  const d = r.data as { token?: string; number?: string; error?: string } | null;
-  if (r.status === 200 && d?.token) return { url: `${WEB_HOME}/d/${d.token}`, number: d.number ?? "" };
+  const d = r.data as { token?: string; number?: string; sent?: boolean; error?: string } | null;
+  if (r.status === 200 && d?.token) return { url: `${WEB_HOME}/d/${d.token}`, number: d.number ?? "", sent: !!d.sent };
   if (r.status === 401) {
     write(KEY, null); // jeton révoqué : se reconnecter
     throw new Error("no_account");

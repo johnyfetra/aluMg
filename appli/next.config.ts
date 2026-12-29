@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
   images: { unoptimized: true },
+  // développement dans un navigateur seulement : /api/* renvoyé au site lancé en local (ALUMG_DEV_API=http://localhost:3000), sans CORS
+  ...(process.env.ALUMG_DEV_API && process.env.NODE_ENV !== "production" ? { rewrites: async () => [{ source: "/api/:path*", destination: `${process.env.ALUMG_DEV_API}/api/:path*` }] } : {}),
   turbopack: {
     root: path.join(__dirname, ".."),
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },

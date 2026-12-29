@@ -34,7 +34,7 @@ export default function Login() {
       try {
         fillFromAccount(account); // entête des devis du compte préremplie (chaque compte a ses propres réglages, lib/store.ts)
       } catch {} // stockage plein : la connexion reste valable, l'entête se remplit à la main
-      go("list");
+      go("fil");
     } catch (err) {
       const code = err instanceof Error ? err.message : "";
       setError(t(`app.login.err.${ERRORS.find((x) => x === code) ?? "offline"}`));

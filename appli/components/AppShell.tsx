@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Building2, Moon, Sun, FileText, Plus, RotateCw, Settings2, Truck } from "lucide-react";
+import { ArrowLeft, Building2, Moon, Newspaper, Sun, FileText, Plus, RotateCw, Settings2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -13,6 +13,7 @@ import { loginWithLink, refreshAccount, useAccount, useGuest } from "../lib/acco
 import { refreshLicence, seeNow } from "../lib/licence";
 import { appReady, checkUpdate, installNow } from "../lib/update";
 import Editor from "./Editor";
+import FeedScreen from "./FeedScreen";
 import Preview from "./Preview";
 import QuoteList, { blankQuote } from "./QuoteList";
 import SettingsScreen from "./SettingsScreen";
@@ -22,7 +23,7 @@ import Login from "./Login";
 import AppMenu from "./AppMenu";
 import { PlanChip, useQuoteGate, useTrialNotice } from "./Plan";
 
-// Cadre de l'application : barre du haut, écran courant, barre d'onglets en bas (pouce).
+// Cadre de l'application, organisé comme un réseau social : le fil en accueil, barre d'onglets en bas (pouce) avec la création au centre.
 export default function AppShell() {
   const { t } = useI18n();
   const { screen, params } = useRoute();
@@ -67,7 +68,7 @@ export default function AppShell() {
           try {
             fillFromAccount(s.account);
           } catch {} // stockage plein : la connexion reste valable, l'entête se remplit à la main
-          go("list");
+          go("fil");
         })
         .catch((e: Error) => go("connexion", { err: e.message }));
     // coques 1.12 (sans le plugin App) mises à jour par le contenu : pas de lien de retour, la connexion par mot de passe reste
@@ -92,11 +93,13 @@ export default function AppShell() {
   };
   const quote = quotes.find((q) => q.id === id);
   const needsQuote = screen === "devis" || screen === "atelier" || screen === "apercu";
+  // fournisseurs : dans le menu du haut et dans Configuration
   const tabs = [
-    { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen !== "reglages" && screen !== "profil" && screen !== "fournisseurs" },
+    { to: "fil", label: t("app.tab.feed"), Icon: Newspaper, on: screen === "fil" || screen === "connexion" },
+    { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen === "list" },
+    { to: "nouveau", label: t("app.tab.create"), Icon: Plus, on: screen === "nouveau" },
     { to: "profil", label: t("app.menu.profileShort"), Icon: Building2, on: screen === "profil" },
-    { to: "fournisseurs", label: t("app.tab.suppliers"), Icon: Truck, on: screen === "fournisseurs" },
-    { to: "reglages", label: t("app.menu.config"), Icon: Settings2, on: screen === "reglages" },
+    { to: "reglages", label: t("app.menu.config"), Icon: Settings2, on: screen === "reglages" || screen === "fournisseurs" },
   ] as const;
 
   return (
@@ -106,8 +109,8 @@ export default function AppShell() {
     <div className="flex min-h-dvh flex-col" style={{ "--head": "3.5rem" } as React.CSSProperties}>
       <header className="sticky top-0 z-30 px-2 pb-1.5 pt-[calc(env(safe-area-inset-top)+0.375rem)] print:hidden">
         <div className="liquid flex h-11 items-center gap-2 rounded-full pl-3 pr-1.5">
-        {/* logo : retour à l'accueil de l'app (liste des devis) */}
-        <a href={href("list")} className="flex min-w-0 items-center gap-2">
+        {/* logo : retour à l'accueil de l'app (le fil) */}
+        <a href={href("fil")} className="flex min-w-0 items-center gap-2">
           <LogoMark size={19} />
           <span className="truncate text-sm font-bold">AluMg <span className="font-medium text-muted">Devis</span></span>
         </a>
@@ -119,7 +122,7 @@ export default function AppShell() {
         </div>
       </header>
       {/* écrans d'un devis (édition, atelier, aperçu) : pas de barre d'onglets, l'éditeur a sa propre barre d'actions en bas */}
-      <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${screen === "list" ? "pb-40" : needsQuote && screen !== "devis" ? "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+5rem)]"}`}>
+      <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${needsQuote && screen !== "devis" ? "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+5rem)]"}`}>
         {needsQuote && !quote ? (
           <p className="card">
             {t("editor.notFound")}{" "}
@@ -149,18 +152,16 @@ export default function AppShell() {
           <SettingsScreen key="profil" settings={settings} profile />
         ) : screen === "fournisseurs" ? (
           <SettingsScreen key="fournisseurs" settings={settings} suppliers />
-        ) : (
+        ) : screen === "list" ? (
           <QuoteList quotes={quotes} canCreate={gate} />
+        ) : (
+          <FeedScreen settings={settings} canCreate={gate} />
         )}
       </main>
-      {/* nouveau devis depuis la liste (ailleurs il cacherait des champs) : au-dessus de la barre d'onglets, à droite (pouce), la page garde une marge en bas pour ne rien cacher */}
-      {screen === "list" && <button type="button" onClick={() => go("nouveau")} aria-label={t("nav.new")} title={t("nav.new")} className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-3 z-40 grid size-14 place-items-center rounded-full bg-primary text-on-primary shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_24px_-6px_rgb(0_0_0/0.45)] transition-transform active:scale-95 print:hidden">
-        <Plus size={28} strokeWidth={2.5} aria-hidden />
-      </button>}
       {/* nouvelle version prête : redémarrer maintenant ou au prochain lancement ; jamais sur un devis ouvert, pour ne pas couper une saisie */}
       {update && !needsQuote && (
         // fond plein couleur de l'application : en verre translucide, la bannière disparaissait sur la liste des devis
-        <div role="status" className="fixed inset-x-0 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(24rem,calc(100%-1.5rem))] items-center gap-2 rounded-2xl bg-primary p-2 pl-3 text-on-primary shadow-[0_18px_40px_-12px_rgba(0,0,0,.6)] ring-1 ring-black/10 print:hidden">
+        <div role="status" className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(24rem,calc(100%-1.5rem))] items-center gap-2 rounded-2xl bg-primary p-2 pl-3 text-on-primary shadow-[0_18px_40px_-12px_rgba(0,0,0,.6)] ring-1 ring-black/10 print:hidden">
           <RotateCw size={18} aria-hidden className="shrink-0" />
           <p className="min-w-0 flex-1 text-xs font-medium">{t("app.upd.ready")}</p>
           <button type="button" className="min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold hover:bg-white/15" onClick={() => setUpdate(null)}>{t("app.update.later")}</button>
@@ -171,14 +172,22 @@ export default function AppShell() {
         </div>
       )}
       {/* barre d'onglets collée au bas de l'écran, sur toute la largeur, comme une application mobile */}
-      {!needsQuote && <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] print:hidden">
-        {tabs.map(({ to, label, Icon, on }) => (
-          <a key={to} href={href(to)} aria-current={on ? "page" : undefined} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${on ? "text-primary" : "text-muted"}`}>
-            {on && <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-primary" />}
-            <Icon size={21} aria-hidden />
-            {label}
-          </a>
-        ))}
+      {!needsQuote && <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] print:hidden">
+        {tabs.map(({ to, label, Icon, on }) =>
+          to === "nouveau" ? (
+            // création d'un devis au centre, en relief, comme la publication sur un réseau social
+            <a key={to} href={href(to)} aria-current={on ? "page" : undefined} aria-label={t("nav.new")} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted">
+              <span className="grid h-9 w-12 place-items-center rounded-2xl bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(0_0_0/0.45)] transition-transform active:scale-95"><Icon size={22} strokeWidth={2.5} aria-hidden /></span>
+              {label}
+            </a>
+          ) : (
+            <a key={to} href={href(to)} aria-current={on ? "page" : undefined} className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${on ? "text-primary" : "text-muted"}`}>
+              {on && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-primary" />}
+              <Icon size={21} aria-hidden />
+              {label}
+            </a>
+          ),
+        )}
       </nav>}
     </div>
   );
