@@ -328,7 +328,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
         <section className="card space-y-2 border-c3" aria-labelledby="h-req" role="note">
           <h2 id="h-req" className="flex items-center gap-2 text-lg font-semibold">
             <Inbox size={20} aria-hidden className="text-c3" />
-            {t("editor.requestTitle")}
+            {t(q.request.fromFeed ? "feed.requestTitle" : "editor.requestTitle")}
           </h2>
           <p className="text-sm text-muted">{t("editor.requestHint")}</p>
           <dl className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">

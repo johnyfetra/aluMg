@@ -40,6 +40,7 @@ type Props = {
 // Elle reste visible pendant la saisie sur grand écran.
 export default function SummaryAside({ t, q, setQ, totals, margin, plan, persisted, canAct, locked, revisable, mode, note, setNote, msg, settings, onNeeds, onAct, onSubmit, onNewVersion }: Props) {
   const num = (v: string) => Number(v) || 0;
+  const feed = !!q.request?.fromFeed; // réponse à une demande du fil : libellés de réponse
   return (
     <aside className="space-y-3 xl:sticky xl:top-32" aria-label="Total">
           <section className="card space-y-2 !p-3.5">
@@ -104,16 +105,16 @@ export default function SummaryAside({ t, q, setQ, totals, margin, plan, persist
 
           {canAct && (
             <section className="card space-y-2 border-primary/50 !p-3.5" aria-labelledby="h-act">
-              <h3 id="h-act" className="text-sm font-semibold">{t("editor.sendClient")}</h3>
+              <h3 id="h-act" className="text-sm font-semibold">{t(feed ? "feed.sendTitle" : "editor.sendClient")}</h3>
               <label className="sr-only" htmlFor="q-note">{t("editor.noteToClient")}</label>
               <textarea id="q-note" rows={2} className="input min-h-14 text-[13px]" placeholder={t("editor.noteToClient")} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
               <div className="flex gap-2">
                 <button type="button" data-tour="send" className="btn-primary flex-1" onClick={() => onAct("send")}>
                   <Send size={15} aria-hidden />
-                  {q.status === "rejected" ? t("editor.resend") : t("editor.sendShort")}
+                  {q.status === "rejected" ? t("editor.resend") : t(feed ? "feed.sendShort" : "editor.sendShort")}
                 </button>
                 {q.clientId && q.status !== "negotiation" && q.status !== "rejected" && (
-                  <button type="button" className="btn-danger !px-3" onClick={() => onAct("decline")} aria-label={t("editor.decline")} data-tooltip={t("editor.decline")}>
+                  <button type="button" className="btn-danger !px-3" onClick={() => onAct("decline")} aria-label={t(feed ? "feed.decline" : "editor.decline")} data-tooltip={t(feed ? "feed.decline" : "editor.decline")}>
                     <XCircle size={15} aria-hidden />
                   </button>
                 )}
