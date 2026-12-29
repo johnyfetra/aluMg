@@ -40,6 +40,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
   const { data: detail, mutate: refresh } = usePost(panel === "none" ? null : post.id);
   const open = post.status === "open";
   const joiner = viewer.role === "menuisier" && !post.own;
+  const admin = viewer.role === "admin"; // lecture seule : ni réaction, ni connaissance, ni commentaire
   const changed = () => { void refresh(); onChange(); };
   const toggle = () => setPanel((cur) => (cur === "talk" ? "none" : "talk"));
   const answer = async () => {
@@ -76,7 +77,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
             {post.city && <><span aria-hidden>·</span><MapPin size={12} aria-hidden />{post.city}</>}
           </p>
         </div>
-        {!post.own && <AcquaintButton userId={post.author.id} t={t} />}
+        {!post.own && !admin && <AcquaintButton userId={post.author.id} t={t} />}
         {post.own && open && <button type="button" onClick={() => void withdraw()} aria-label={t("feed.withdraw")} title={t("feed.withdraw")} className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-danger"><Trash2 size={16} aria-hidden /></button>}
       </header>
 
@@ -107,7 +108,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-1 border-t border-line pt-2">
-        <ReactionPicker counts={post.reactions} mine={post.mine} disabled={post.status === "closed"} onReact={(k) => void react(k)} t={t} />
+        <ReactionPicker counts={post.reactions} mine={post.mine} disabled={post.status === "closed" || admin} onReact={(k) => void react(k)} t={t} />
         <button type="button" aria-expanded={panel === "talk"} onClick={toggle} aria-label={t("feed.comments")} title={t("feed.comments")} className="flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums text-muted hover:bg-surface-2 hover:text-ink">
           <MessageSquare size={20} aria-hidden />
           {post.comments > 0 && post.comments}
@@ -128,7 +129,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
       {panel === "talk" && detail && (
         <div className="space-y-4 border-t border-line pt-4">
           <PostQuotes quotes={detail.quoteList} own={post.own} t={t} />
-          <Comments postId={post.id} comments={detail.commentList} canWrite={post.status !== "closed" && viewer.role !== "admin"} t={t} onSent={changed} />
+          <Comments postId={post.id} comments={detail.commentList} canWrite={post.status !== "closed" && !admin} t={t} onSent={changed} />
         </div>
       )}
     </article>

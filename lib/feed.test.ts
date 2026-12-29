@@ -102,6 +102,14 @@ describe("fil des demandes", () => {
     expect(forM2.indexOf(far.id)).toBeLessThan(forM2.indexOf(near.id));
   });
 
+  it("l'administration lit le fil, sans voir les montants", async () => {
+    const admin = (await repo.createUser("fadm@ex.mg", "Admin", "h", "admin", "034 59 999 99"))!;
+    const viewer = { id: admin, role: "admin" as const };
+    expect((await feed.listFeed(viewer)).items.some((p) => p.id === id)).toBe(true);
+    expect((await feed.getPost(viewer, id))?.quoteList.every((q) => q.ttc === null && q.perks === null)).toBe(true);
+    expect(await feed.createPost(viewer, { body: "x", items: [], city: "", files: [] })).toEqual({ ok: false, error: "forbidden" });
+  });
+
   it("une demande retirée disparaît du fil des autres", async () => {
     const r = (await post(c2, "Porte vitrée 0,9 x 2,1")) as { id: string };
     expect(await feed.closePost(client(c1), r.id)).toBe(false); // pas la mienne

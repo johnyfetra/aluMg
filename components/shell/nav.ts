@@ -71,6 +71,7 @@ const ADMIN: Nav = {
       label: "nav.group.admin",
       items: [
         { href: "/admin", key: "admin.dashboard", Icon: Gauge, match: (p) => p === "/admin" },
+        { href: "/fil", key: "nav.feed", Icon: Newspaper, match: starts("/fil") },
         { href: "/admin/comptes", key: "admin.accounts", Icon: Users, match: starts("/admin/comptes") },
         { href: "/admin/devis", key: "admin.allQuotes", Icon: FileText, match: starts("/admin/devis") },
         { href: "/admin/reseaux", key: "admin.social", Icon: Share2, match: starts("/admin/reseaux") },
