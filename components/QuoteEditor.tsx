@@ -26,6 +26,7 @@ import { activeLines, totals } from "@/lib/totals";
 import { useConfirm } from "@/components/ConfirmDialog";
 import WorkPicker, { lineOf, patchLine } from "./quote/WorkPicker";
 import { useDraft } from "./quote/useDraft";
+import { useLeaveGuard } from "./quote/useLeaveGuard";
 import WhatsAppButton from "./quote/WhatsAppButton";
 import { LineCard } from "./quote/LineCard";
 import TwinsNotice from "./quote/TwinsNotice";
@@ -68,7 +69,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
   // Ce que devient une modification selon l'état du devis (voir `editMode` dans lib/model.ts) : seul un chantier terminé est figé.
   // ouvrages créés pendant cette session : saisie guidée (les ouvrages d'un devis existant s'ouvrent en récapitulatif)
   const [focusId, setFocusId] = useState<string | null>(null);
-  const { q, setQ, commit, restored } = useDraft(existing, () => ({
+  const { q, setQ, commit, discard, dirty, restored } = useDraft(existing, () => ({
     id: crypto.randomUUID(),
     number: "",
     date: new Date().toISOString(),
@@ -209,15 +210,29 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
     }
   };
 
-  const submit = async (withPdf: boolean) => {
+  // Enregistrement voulu par l'utilisateur (bouton, ou en quittant la page), avec son message.
+  const saveByUser = async (): Promise<Quote | null> => {
     // modifier un devis accepté annule l'acceptation : on demande confirmation avant
-    if (mode === "reconfirm" && JSON.stringify(q) !== JSON.stringify(existing) && !(await ask({ message: t("editor.confirmReconfirm"), tone: "danger", confirmLabel: t("editor.saveReconfirm") }))) return;
+    if (mode === "reconfirm" && JSON.stringify(q) !== JSON.stringify(existing) && !(await ask({ message: t("editor.confirmReconfirm"), tone: "danger", confirmLabel: t("editor.saveReconfirm") }))) return null;
     const saved = await persist();
-    if (!saved) return;
+    if (!saved) return null;
     setMsg(null);
     if (mode === "reconfirm") toast.warning(t("toast.reconfirm"), t("toast.reconfirmText"));
     else if (revisable) toast.success(t("toast.revSaved"), t("toast.revSavedText"));
     else toast.success(t("toast.quoteSaved"), [saved.number, saved.client.name].filter(Boolean).join(" · "));
+    return saved;
+  };
+
+  useLeaveGuard(dirty && !locked, async (href) => {
+    const answer = await ask({ title: t("editor.leaveTitle"), message: t("editor.leaveText"), confirmLabel: t("editor.leaveSave"), altLabel: t("editor.leaveDiscard") });
+    if (answer === "alt") discard();
+    else if (!answer || !(await saveByUser())) return;
+    router.push(href);
+  });
+
+  const submit = async (withPdf: boolean) => {
+    const saved = await saveByUser();
+    if (!saved) return;
     try {
       if (withPdf) {
         const { quotePdf } = await import("@/lib/pdf");

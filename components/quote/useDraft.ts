@@ -15,6 +15,8 @@ export function useDraft(existing: Quote | undefined, fresh: () => Quote) {
   });
   const [q, setQ] = useState<Quote>(initial.quote);
   const clean = useRef<Quote | undefined>(existing);
+  // un brouillon repris n'est pas encore enregistré sur le serveur
+  const [base, setBase] = useState<Quote | undefined>(initial.restored ? undefined : initial.quote);
   useEffect(() => {
     if (q !== clean.current) saveDraft(key, q);
   }, [q, key]);
@@ -23,7 +25,10 @@ export function useDraft(existing: Quote | undefined, fresh: () => Quote) {
     clean.current = saved;
     clearDraft(key);
     clearDraft(saved.id);
+    setBase(saved);
     setQ(saved);
   };
-  return { q, setQ, commit, restored: initial.restored };
+  // quitter sans enregistrer : le brouillon gardé sur l'appareil part aussi
+  const discard = () => clearDraft(key);
+  return { q, setQ, commit, discard, dirty: q !== base, restored: initial.restored };
 }
