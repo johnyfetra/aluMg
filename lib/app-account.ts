@@ -5,6 +5,7 @@ import { fail, requireRole } from "./api";
 import type { SessionUser } from "./auth";
 import { getDb, schema } from "./db";
 import { getSettings } from "./repo";
+import { isVerified } from "./verify";
 
 // Compte de l'application Android locale : le menuisier se connecte une fois dans l'app, qui garde un jeton et marche ensuite hors ligne.
 // Le jeton est une session ordinaire (table sessions, haché en SHA-256) : réinitialiser le mot de passe ou suspendre le compte le révoque.
@@ -28,13 +29,13 @@ export async function appUser(req: Request) {
   const db = await getDb();
   const u = schema.users;
   const [row] = await db
-    .select({ id: u.id, role: u.role })
+    .select({ id: u.id, role: u.role, phoneVerifiedAt: u.phoneVerifiedAt, emailVerifiedAt: u.emailVerifiedAt })
     .from(schema.sessions)
     .innerJoin(u, eq(u.id, schema.sessions.userId))
     .where(and(eq(schema.sessions.id, sha(token)), gt(schema.sessions.expiresAt, new Date()), isNull(u.suspendedAt)));
   if (!row || row.role !== "menuisier") return null;
   await db.update(schema.sessions).set({ lastSeenAt: new Date() }).where(eq(schema.sessions.id, sha(token)));
-  return row;
+  return { id: row.id, role: row.role, verified: isVerified(row) };
 }
 
 // Ce que l'app garde du compte : identité, entête de devis (pour préremplir ses réglages) et formule.
@@ -55,10 +56,11 @@ export async function appAccount(userId: string, now = new Date()) {
 }
 export type AppAccount = Awaited<ReturnType<typeof appAccount>>;
 
-// Fil des demandes lu depuis l'application (jeton) ou depuis le site (cookie de session) : mêmes droits, le jeton ne vaut que pour un menuisier.
-export async function feedViewer(req: Request, ...roles: SessionUser["role"][]): Promise<{ id: string; role: SessionUser["role"] } | NextResponse> {
+// Route appelée par l'application AluMg Devis (jeton) ou par le site (cookie de session) : mêmes droits, le jeton ne vaut que pour un menuisier.
+export async function requireViewer(req: Request, ...roles: SessionUser["role"][]): Promise<{ id: string; role: SessionUser["role"] } | NextResponse> {
   if (!req.headers.has("authorization")) return requireRole(...roles);
   const app = await appUser(req);
   if (!app) return fail(401, "unauthorized");
-  return roles.includes(app.role) ? app : fail(403, "forbidden");
+  if (!app.verified) return fail(403, "unverified"); // comme le site : fil et messagerie réservés aux comptes vérifiés
+  return roles.includes(app.role) ? { id: app.id, role: app.role } : fail(403, "forbidden");
 }

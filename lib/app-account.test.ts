@@ -4,7 +4,7 @@ process.env.PGLITE_DIR = "memory://";
 const repo = await import("./repo");
 const { getDb, schema } = await import("./db");
 const { eq } = await import("drizzle-orm");
-const { appAccount, appUser, createAppSession, APP_FREE_QUOTES } = await import("./app-account");
+const { appAccount, appUser, createAppSession, requireViewer, APP_FREE_QUOTES } = await import("./app-account");
 
 const req = (token?: string) => new Request("https://alumg.test/api/app/me", { headers: token ? { authorization: `Bearer ${token}` } : {} });
 
@@ -17,6 +17,14 @@ describe("compte de l'application locale", () => {
     expect(await appUser(req("x".repeat(43)))).toBeNull();
     await (await getDb()).update(schema.users).set({ suspendedAt: new Date() }).where(eq(schema.users.id, u));
     expect(await appUser(req(token))).toBeNull();
+  });
+  it("routes du fil et de la messagerie : le jeton d'un compte non vérifié est refusé, comme sur le site", async () => {
+    const ok = (await repo.createUser("v@ex.mg", "Vérifié", "h", "menuisier", "034 44 444 41", { verified: true }))!;
+    const ko = (await repo.createUser("nv@ex.mg", "Non vérifié", "h", "menuisier", "034 44 444 42"))!;
+    expect(await requireViewer(req(await createAppSession(ok)), "menuisier")).toEqual({ id: ok, role: "menuisier" });
+    expect(((await requireViewer(req(await createAppSession(ko)), "menuisier")) as Response).status).toBe(403);
+    expect(((await requireViewer(req(await createAppSession(ok)), "client")) as Response).status).toBe(403);
+    expect(((await requireViewer(req("y".repeat(43)), "menuisier")) as Response).status).toBe(401);
   });
   it("le jeton d'un client n'ouvre pas l'application", async () => {
     const c = (await repo.createUser("cl@ex.mg", "Client", "h", "client", "034 22 222 22", { verified: true }))!;

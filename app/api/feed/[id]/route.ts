@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { feedViewer } from "@/lib/app-account";
+import { requireViewer } from "@/lib/app-account";
 import { fail, isResponse, json, requireRole } from "@/lib/api";
 import { closePost, getPost } from "@/lib/feed";
 
 type Ctx = RouteContext<"/api/feed/[id]">;
 
 export async function GET(req: Request, { params }: Ctx) {
-  const user = await feedViewer(req, "client", "menuisier", "admin");
+  const user = await requireViewer(req, "client", "menuisier", "admin");
   if (isResponse(user)) return user;
   const { id } = await params;
   const post = z.uuid().safeParse(id).success ? await getPost(user, id) : null;
