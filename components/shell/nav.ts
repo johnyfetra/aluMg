@@ -1,4 +1,4 @@
-import { Banknote, Boxes, Briefcase, Building2, CalendarCheck, ClipboardList, FilePlus2, FileText, Gauge, LayoutDashboard, MessageCircle, MessageSquareText, MessagesSquare, ScrollText, Search, Settings, Share2, Store, UserCircle, Users } from "lucide-react";
+import { Banknote, Newspaper, Boxes, Briefcase, Building2, CalendarCheck, ClipboardList, FilePlus2, FileText, Gauge, LayoutDashboard, MessageCircle, MessageSquareText, MessagesSquare, ScrollText, Search, Settings, Share2, Store, UserCircle, Users } from "lucide-react";
 import type { Messages } from "@/lib/messages/fr";
 import { HIDDEN, HIDDEN_CLIENT, MVP } from "@/lib/mvp";
 
@@ -18,6 +18,7 @@ const FULL_MENUISIER: Nav = {
       label: "nav.group.main",
       items: [
         { href: "/tableau-de-bord", key: "nav.dashboard", Icon: LayoutDashboard, match: starts("/tableau-de-bord") },
+        { href: "/fil", key: "nav.feed", Icon: Newspaper, match: starts("/fil") },
         { href: "/devis", key: "nav.quotes", Icon: FileText, match: (p) => (p === "/devis" || p.startsWith("/devis/")) && p !== "/devis/nouveau" },
         { href: "/chantiers", key: "nav.sites", Icon: Briefcase, match: starts("/chantiers") },
         { href: "/clients", key: "nav.clients", Icon: Users, match: starts("/clients") },
@@ -48,6 +49,7 @@ const FULL_CLIENT: Nav = {
     {
       label: "nav.group.main",
       items: [
+        { href: "/fil", key: "nav.feed", Icon: Newspaper, match: starts("/fil") },
         { href: "/espace-client", key: "cl.myRequests", Icon: ClipboardList, match: (p) => p === "/espace-client" || p.startsWith("/espace-client/devis") },
         { href: "/messages", key: "nav.messages", Icon: MessageCircle, match: starts("/messages") },
         { href: "/menuisiers", key: "cl.findJoiner", Icon: Search, match: starts("/menuisiers") },

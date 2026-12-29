@@ -1,5 +1,6 @@
 "use client";
 import useSWR, { mutate } from "swr";
+import useSWRInfinite from "swr/infinite";
 import type { SessionUser } from "./auth";
 import { type Market, type Quote, type Receipt, type Settings } from "./model";
 import type { DirectoryEntry, DirectorySummary, PortfolioInput, PortfolioItem, Profile, ProfileInput, PublicMenuisier, PublicWork } from "./profiles";
@@ -7,6 +8,8 @@ import type { ClientQuote, EventView, LineComment } from "./workflow";
 import type { NotificationView } from "./notifications";
 import type { ContactView } from "./contacts";
 import type { ConversationView, MessageView } from "./chat";
+import type { Acquaintance, Author, PostDetail } from "./feed-model";
+import type { FeedPage } from "./feed";
 import type { ConversationInfo, Person } from "./chat-info";
 import type { FeedbackRow } from "./feedback";
 import type { PaymentRow, Subscription } from "./billing";
@@ -231,3 +234,17 @@ export const usePublicWorks = (params: Record<string, string>) => {
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
   return useSWR<PublicWork[]>(`/api/public/works${qs ? `?${qs}` : ""}`, fetcher, { revalidateOnFocus: false, keepPreviousData: true });
 };
+
+// ---------- Fil des demandes ----------
+export type FeedFilter = "forYou" | "all" | "mine";
+// Pages successives du fil : curseur = date de la dernière demande, ou rang dans « Pour vous ».
+export const useFeed = (filter: FeedFilter) =>
+  useSWRInfinite<FeedPage>((_i, prev: FeedPage | null) => {
+    if (prev && !prev.next) return null;
+    const cursor = prev?.next ? { [filter === "forYou" ? "offset" : "before"]: prev.next } : {};
+    const q = new URLSearchParams({ ...(filter !== "all" ? { [filter]: "1" } : {}), ...cursor }).toString();
+    return `/api/feed${q ? `?${q}` : ""}`;
+  }, fetcher, { refreshInterval: 30000 });
+export const usePost = (id: string | null) => useSWR<PostDetail>(id ? `/api/feed/${id}` : null, fetcher);
+export const useAcquaintances = () => useSWR<{ known: Author[]; received: Author[]; sent: Author[] }>("/api/acquaintances", fetcher);
+export const useAcquaintance = (userId: string | null) => useSWR<{ state: Acquaintance }>(userId ? `/api/acquaintances/${userId}` : null, fetcher);

@@ -1,0 +1,130 @@
+"use client";
+import { FileText, ImagePlus, ListChecks, Plus, Send, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { useToast } from "@/components/Toast";
+import { Avatar } from "@/components/ui";
+import { request, useMe } from "@/lib/client";
+import { POST_FILES, POST_MIME, type PostItem } from "@/lib/feed-model";
+import { useI18n } from "@/lib/i18n";
+import { analyze } from "@/lib/intake";
+import { compressImage } from "@/lib/image";
+import { sizeLabel } from "@/lib/attach";
+import { workType } from "@/lib/model";
+import { itemChips } from "./describe";
+import { feedError } from "./feedError";
+import GuidedItem from "./GuidedItem";
+
+type Pending = { key: string; name: string; mime: string; size: number; data: string; preview: string };
+const b64 = (dataUrl: string) => dataUrl.split(",")[1] ?? "";
+const readAsDataUrl = (file: Blob) => new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(r.error); r.readAsDataURL(file); });
+
+export default function Composer({ onPosted }: { onPosted: () => void }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const { data: me } = useMe();
+  const [body, setBody] = useState("");
+  const [items, setItems] = useState<PostItem[]>([]);
+  const [city, setCity] = useState("");
+  const [files, setFiles] = useState<Pending[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const pick = useRef<HTMLInputElement>(null);
+  const understood = useMemo(() => (items.length || body.trim().length < 8 ? [] : analyze(body).items.map((i) => itemChips({ work: workType({ category: i.spec.category, opening: i.spec.opening ?? "coulissant", shutter: i.spec.shutter ?? "roulant" }), opening: i.spec.opening, width: i.spec.width, height: i.spec.height, qty: i.spec.qty, finish: i.spec.finish }, t))), [items.length, body, t]);
+  const filled = body.trim().length > 0 || files.length > 0 || items.some((i) => Object.keys(i).length > 0);
+
+  const add = async (list: FileList | null) => {
+    setError("");
+    for (const f of Array.from(list ?? []).slice(0, POST_FILES.maxFiles - files.length)) {
+      const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
+      const mime = Object.keys(POST_MIME).find((m) => POST_MIME[m].includes(ext)) ?? "";
+      if (!mime) { setError(t("feed.err.bad_file")); continue; }
+      const url = mime === "application/pdf" ? await readAsDataUrl(f) : await compressImage(f);
+      const data = b64(url);
+      const size = Math.floor((data.length * 3) / 4);
+      if (size > POST_FILES.maxFile) { setError(t("feed.err.too_big")); continue; }
+      const name = mime === "application/pdf" ? f.name : f.name.replace(/\.[^.]+$/, "") + ".jpg";
+      setFiles((cur) => [...cur, { key: crypto.randomUUID(), name, mime: mime === "application/pdf" ? mime : "image/jpeg", size, data, preview: mime === "application/pdf" ? "" : url }]);
+    }
+    if (pick.current) pick.current.value = "";
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!filled) return setError(t("feed.empty"));
+    setBusy(true);
+    setError("");
+    try {
+      await request("POST", "/api/feed", { body, items, city, files: files.map(({ name, mime, data }) => ({ name, mime, data })) });
+      setBody(""); setItems([]); setFiles([]);
+      toast.success(t("feed.published"), t("feed.publishedText"));
+      onPosted();
+    } catch (err) {
+      setError(feedError(err, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="card space-y-4" aria-labelledby="h-compose">
+      <div className="flex items-start gap-3">
+        <Avatar name={me?.name ?? ""} src={me?.avatar} size={44} round />
+        <div className="min-w-0 flex-1 space-y-2">
+          <h2 id="h-compose" className="text-base font-semibold">{t("feed.composeTitle")}</h2>
+          <textarea aria-labelledby="h-compose" className="input min-h-28 resize-y" maxLength={3000} placeholder={t("feed.placeholder")} value={body} onChange={(e) => setBody(e.target.value)} />
+          {understood.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs" aria-live="polite">
+              <span className="text-muted">{t("feed.understood")}</span>
+              {understood.map((chips, i) => <span key={i} className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{chips.join(" · ")}</span>)}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {items.length > 0 && (
+        <div className="space-y-3">
+          <p className="text-xs text-muted">{t("feed.guideHint")}</p>
+          {items.map((it, i) => (
+            <GuidedItem key={i} n={i + 1} item={it} t={t} onChange={(next) => setItems((cur) => cur.map((x, j) => (j === i ? next : x)))} onRemove={() => setItems((cur) => cur.filter((_, j) => j !== i))} />
+          ))}
+        </div>
+      )}
+
+      {files.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {files.map((f) => (
+            <li key={f.key} className="relative">
+              {f.preview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={f.preview} alt={f.name} className="size-20 rounded-lg border border-line object-cover" />
+              ) : (
+                <span className="flex h-20 w-36 flex-col justify-center gap-1 rounded-lg border border-line bg-surface-2 px-2 text-xs"><FileText size={18} aria-hidden className="text-danger" /><span className="truncate font-medium">{f.name}</span><span className="text-muted">{sizeLabel(f.size)}</span></span>
+              )}
+              <button type="button" onClick={() => setFiles((cur) => cur.filter((x) => x.key !== f.key))} aria-label={`${t("common.delete")} ${f.name}`} className="absolute -right-2 -top-2 grid size-7 place-items-center rounded-full border border-line bg-surface shadow"><X size={14} aria-hidden /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <label className="block min-w-0 space-y-1">
+          <span className="text-sm font-semibold">{t("feed.city")}</span>
+          <input className="input" maxLength={80} placeholder={t("feed.cityPh")} value={city} onChange={(e) => setCity(e.target.value)} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary" onClick={() => setItems((cur) => [...cur, {}])}>
+            {items.length ? <Plus size={16} aria-hidden /> : <ListChecks size={16} aria-hidden />}
+            {items.length ? t("feed.addWork") : t("feed.guide")}
+          </button>
+          <button type="button" className="btn-secondary" disabled={files.length >= POST_FILES.maxFiles} onClick={() => pick.current?.click()}><ImagePlus size={16} aria-hidden />{t("feed.attach")}</button>
+          <input ref={pick} type="file" hidden multiple accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => void add(e.target.files)} />
+        </div>
+      </div>
+
+      {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
+      <div className="flex justify-end">
+        <button type="submit" className="btn-primary" disabled={busy}><Send size={16} aria-hidden />{t("feed.publish")}</button>
+      </div>
+    </form>
+  );
+}
