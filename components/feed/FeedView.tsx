@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import Acquaintances from "./Acquaintances";
 import Composer from "./Composer";
 import PostCard from "./PostCard";
+import RequestsChip from "./RequestsChip";
 
 export default function FeedView() {
   const { t } = useI18n();
@@ -12,7 +13,8 @@ export default function FeedView() {
   const joiner = me?.role === "menuisier";
   const [picked, setFilter] = useState<FeedFilter | null>(null);
   const filter: FeedFilter = picked ?? (joiner ? "forYou" : "all");
-  const { data, size, setSize, mutate, isLoading } = useFeed(filter);
+  const [requests, setRequests] = useState(false);
+  const { data, size, setSize, mutate, isLoading } = useFeed(filter, requests);
   const posts = data?.flatMap((p) => p.items) ?? [];
   const more = !!data?.[data.length - 1]?.next;
   const tabs: FeedFilter[] = joiner ? ["forYou", "all"] : me?.role === "client" ? ["all", "mine"] : ["all"];
@@ -33,6 +35,7 @@ export default function FeedView() {
             </button>
           ))}
         </div>}
+        <RequestsChip on={requests} onToggle={() => setRequests((v) => !v)} label={t("feed.onlyRequests")} />
         {me && posts.map((p) => <PostCard key={p.id} post={p} viewer={me} onChange={refresh} />)}
         {!isLoading && posts.length === 0 && <p className="card text-center text-sm text-muted">{t("feed.noPosts")}</p>}
         {more && <button type="button" className="btn-secondary w-full justify-center" onClick={() => void setSize(size + 1)}>{t("feed.more")}</button>}
@@ -51,3 +54,4 @@ export default function FeedView() {
     </div>
   );
 }
+

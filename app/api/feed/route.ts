@@ -3,12 +3,12 @@ import { BODY_LIMIT_FILES, fail, isResponse, json, limited, parseBody, requireRo
 import { createPost, FEED_STATUS, listFeed } from "@/lib/feed";
 import { postInputSchema } from "@/lib/feed-model";
 
-// ?before=<date ISO>, ?mine=1, ?forYou=1&offset=<rang> (menuisier, par pertinence).
+// ?before=<date ISO>, ?mine=1, ?forYou=1&offset=<rang> (menuisier, par pertinence), ?requests=1 (demandes de clients seulement).
 export async function GET(req: Request) {
   const user = await requireViewer(req, "client", "menuisier", "admin");
   if (isResponse(user)) return user;
   const q = new URL(req.url).searchParams;
-  return json(await listFeed(user, { before: q.get("before") ?? undefined, mine: q.has("mine"), forYou: q.has("forYou"), offset: Number(q.get("offset")) || 0 }));
+  return json(await listFeed(user, { before: q.get("before") ?? undefined, mine: q.has("mine"), forYou: q.has("forYou"), offset: Number(q.get("offset")) || 0, requests: q.has("requests") }));
 }
 
 export async function POST(req: Request) {

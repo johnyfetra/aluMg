@@ -913,6 +913,7 @@ export const fr = {
   "feed.roleClient": "Client",
   "feed.roleJoiner": "Menuisier",
   "feed.roleTeam": "Équipe AluMg",
+  "feed.onlyRequests": "Demandes de devis",
   "feed.proTitle": "Restez pro",
   "feed.proMsg": "Avant de répondre, complétez votre profil : il manque {list}. Un profil complet inspire confiance au client et vous fait apparaître dans la recherche des menuisiers.",
   "feed.proFix": "Compléter mon profil",

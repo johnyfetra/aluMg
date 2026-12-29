@@ -92,14 +92,16 @@ function candidate(v: PostView, me: string): Candidate & { view: PostView } {
   return { view: v, at: new Date(v.at), place: `${v.city} ${v.body}`, works, sized, photos: v.attachments.filter((a) => a.mime.startsWith("image/")).length, answers: v.quotes, engagement: v.comments + Object.values(v.reactions).reduce((a, b) => a + b, 0), answered: !!v.myQuote || v.author.id === me };
 }
 
-type FeedQuery = { before?: string; mine?: boolean; forYou?: boolean; offset?: number };
+// requests : seulement les demandes de devis des clients (sans les publications de l'équipe)
+type FeedQuery = { before?: string; mine?: boolean; forYou?: boolean; offset?: number; requests?: boolean };
 export type FeedPage = { items: PostView[]; next: string | null };
 
 export async function listFeed(viewer: Viewer, q: FeedQuery = {}): Promise<FeedPage> {
   const db = await getDb();
+  const requests = q.requests ? inArray(schema.posts.authorId, db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.role, "client"))) : undefined;
   if (q.forYou && viewer.role === "menuisier") {
     const since = new Date(Date.now() - RANK_WINDOW_DAYS * 864e5);
-    const rows = await db.select().from(schema.posts).where(and(eq(schema.posts.status, "open"), gt(schema.posts.createdAt, since), ne(schema.posts.authorId, viewer.id), visible(viewer))).orderBy(desc(schema.posts.createdAt)).limit(RANK_POOL);
+    const rows = await db.select().from(schema.posts).where(and(eq(schema.posts.status, "open"), gt(schema.posts.createdAt, since), ne(schema.posts.authorId, viewer.id), visible(viewer), requests)).orderBy(desc(schema.posts.createdAt)).limit(RANK_POOL);
     const profile = await getOwnProfile(viewer.id, "");
     const open = (await views(viewer, rows)).filter((v) => v.status === "open");
     const ranked = rank(open.map((v) => candidate(v, viewer.id)), { city: profile.city, zones: profile.zones, specialties: profile.specialties });
@@ -110,6 +112,7 @@ export async function listFeed(viewer: Viewer, q: FeedQuery = {}): Promise<FeedP
   const where = and(
     before && !Number.isNaN(before.getTime()) ? lt(schema.posts.createdAt, before) : undefined,
     q.mine ? eq(schema.posts.authorId, viewer.id) : and(eq(schema.posts.status, "open"), or(visible(viewer), eq(schema.posts.authorId, viewer.id))),
+    requests,
   );
   const rows = await db.select().from(schema.posts).where(where).orderBy(desc(schema.posts.createdAt)).limit(PAGE + 1);
   const page = rows.slice(0, PAGE);

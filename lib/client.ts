@@ -238,11 +238,11 @@ export const usePublicWorks = (params: Record<string, string>) => {
 // ---------- Fil des demandes ----------
 export type FeedFilter = "forYou" | "all" | "mine";
 // Pages successives du fil : curseur = date de la dernière demande, ou rang dans « Pour vous ».
-export const useFeed = (filter: FeedFilter) =>
+export const useFeed = (filter: FeedFilter, requests = false) =>
   useSWRInfinite<FeedPage>((_i, prev: FeedPage | null) => {
     if (prev && !prev.next) return null;
     const cursor = prev?.next ? { [filter === "forYou" ? "offset" : "before"]: prev.next } : {};
-    const q = new URLSearchParams({ ...(filter !== "all" ? { [filter]: "1" } : {}), ...cursor }).toString();
+    const q = new URLSearchParams({ ...(filter !== "all" ? { [filter]: "1" } : {}), ...(requests ? { requests: "1" } : {}), ...cursor }).toString();
     return `/api/feed${q ? `?${q}` : ""}`;
   }, fetcher, { refreshInterval: 30000 });
 export const usePost = (id: string | null) => useSWR<PostDetail>(id ? `/api/feed/${id}` : null, fetcher);

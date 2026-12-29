@@ -148,5 +148,11 @@ describe("faire connaissance", () => {
     expect(await feed.getPost(client(c1), pro.id)).toBeNull();
     expect(await feed.react(client(c1), pro.id, "useful")).toBe(false);
     expect((await feed.getPost(joiner(m1), pro.id))?.audience).toBe("menuisier");
+    // filtre rapide « demandes de devis » : sans les publications de l'équipe, dans les deux fils
+    for (const forYou of [false, true]) {
+      const only = (await feed.listFeed(joiner(m1), { requests: true, forYou })).items;
+      expect(only.length).toBeGreaterThan(0);
+      expect(only.every((p) => p.author.role === "client")).toBe(true);
+    }
   });
 });
