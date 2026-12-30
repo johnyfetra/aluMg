@@ -24,7 +24,7 @@ describe("lecteur de demandes et de relevés", () => {
     expect(readLines("2 varavarankely coulissant 120 x 100\nporte ouvrante 90x210 cm\nnaco SDB 60 x 80 qté 3")).toEqual([
       { work: "fenetre", opening: "coulissant", width: 1200, height: 1000, qty: 2, note: "varavarankely coulissant" },
       { work: "porte", opening: "ouvrant", width: 900, height: 2100, note: "porte ouvrante" },
-      { work: "naco", width: 600, height: 800, qty: 3, note: "naco SDB qté" },
+      { work: "naco", width: 600, height: 800, qty: 3, note: "naco SDB" },
     ]);
     expect(readLines("Prix total 450 000 Ar\nTél 034 12 345 67")).toEqual([]);
   });
@@ -38,5 +38,11 @@ describe("lecteur de demandes et de relevés", () => {
     expect(toMm(120, 100, "")).toEqual({ width: 1200, height: 1000 });
     expect(toMm(600, 600, "")).toEqual({ width: 600, height: 600 });
     expect(toMm(120, 100, "mm")).toEqual({ width: 1200, height: 1000 });
+  });
+});
+
+describe("quantité d'un relevé", () => {
+  it("lit « Qté 2 » sans le garder dans la désignation", () => {
+    expect(readLines("F1;Fenêtre coulissante cuisine;120;100;Qté 2".replace(/;/g, " | "))).toEqual([{ work: "fenetre", opening: "coulissant", width: 1200, height: 1000, qty: 2, note: "F1 Fenêtre coulissante cuisine" }]);
   });
 });

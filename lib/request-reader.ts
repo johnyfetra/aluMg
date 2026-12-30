@@ -40,6 +40,7 @@ const CODE_WORK: Record<string, WorkType> = { pf: "porte", po: "porte", p: "port
 
 const DIM = String.raw`(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?(?![²2a-wyz])`; // « x » reste permis : « 90x210 »
 const PAIR = new RegExp(String.raw`${DIM}\s*[x×*]\s*${DIM}`, "i");
+const QTY = /(?<![a-z])(?:qt[ée]?|quantit[ée]|nombre|nb)(?![a-z])\.?\s*:?\s*(\d{1,3})?/i;
 const LONE = new RegExp(String.raw`(?<![a-z\d])${DIM}`, "gi");
 
 // Clé d'alias d'une ligne : son code de repérage (lettres seules : « f », « pf ») ou son premier mot de plus de 2 lettres.
@@ -74,9 +75,9 @@ function scan(text: string, aliases: Aliases): { item: PostItem; line: string }[
     const code = CODE.exec(t)?.[1]?.toLowerCase();
     const work = (key && aliases[key]) ?? WORDS.find(([re]) => re.test(t))?.[1] ?? (code ? CODE_WORK[code] : undefined);
     const opening = OPENS.find(([re]) => re.test(t))?.[1];
-    const qty = Number(/(?:qt[ée]?|quantit[ée]|nombre|nb)\s*:?\s*(\d{1,3})/i.exec(line)?.[1] ?? /^\s*(\d{1,2})\s+[a-zà-ü]/i.exec(line)?.[1] ?? 1);
+    const qty = Number(QTY.exec(line)?.[1] ?? /^\s*(\d{1,2})\s+[a-zà-ü]/i.exec(line)?.[1] ?? 1);
     // désignation : la ligne sans ses nombres, pour garder la pièce et le repère (« F1 Fenêtre cuisine »)
-    const note = line.replace(PAIR, " ").replace(LONE, " ").replace(/[|;–-]+\s/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+    const note = line.replace(QTY, " ").replace(PAIR, " ").replace(LONE, " ").replace(/[|;–-]+\s/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
     out.push({ line: raw, item: { ...(work ? { work } : {}), ...(opening ? { opening } : {}), width, height, ...(qty > 1 && qty < 1000 ? { qty } : {}), ...(note ? { note } : {}) } });
   }
   return out.slice(0, 40);

@@ -3,6 +3,8 @@ import { FileText, Film, ImagePlus, ListChecks, Plus, Send, X } from "lucide-rea
 import { useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/Toast";
 import { Avatar } from "@/components/ui";
+import { readLines } from "@/lib/request-reader";
+import { IMPORT_ENABLED } from "@/lib/features";
 import { request, useMe } from "@/lib/client";
 import { ADMIN_POST_MIME, AUDIENCES, type Audience, POST_FILES, POST_MIME, type PostItem } from "@/lib/feed-model";
 import { useI18n } from "@/lib/i18n";
@@ -31,6 +33,8 @@ export default function Composer({ onPosted, admin = false }: { onPosted: () => 
   const mimes = admin ? ADMIN_POST_MIME : POST_MIME;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [reading, setReading] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const understood = useMemo(() => (items.length || body.trim().length < 8 ? [] : analyze(body).items.map((i) => itemChips({ work: workType({ category: i.spec.category, opening: i.spec.opening ?? "coulissant", shutter: i.spec.shutter ?? "roulant" }), opening: i.spec.opening, width: i.spec.width, height: i.spec.height, qty: i.spec.qty, finish: i.spec.finish }, t))), [items.length, body, t]);
   const filled = body.trim().length > 0 || files.length > 0 || items.some((i) => Object.keys(i).length > 0);
@@ -42,15 +46,33 @@ export default function Composer({ onPosted, admin = false }: { onPosted: () => 
       const mime = Object.keys(mimes).find((m) => mimes[m].includes(ext)) ?? "";
       if (!mime) { setError(t(admin ? "feed.err.bad_file_admin" : "feed.err.bad_file")); continue; }
       const video = mime.startsWith("video/");
-      const raw = mime === "application/pdf" || video; // photo réduite ; PDF et vidéo envoyés tels quels
+      const raw = !mime.startsWith("image/"); // photo réduite ; document et vidéo envoyés tels quels
       const url = raw ? await readAsDataUrl(f) : await compressImage(f);
       const data = b64(url);
       const size = Math.floor((data.length * 3) / 4);
       if (size > POST_FILES.maxFile) { setError(t(video ? "feed.err.bad_file_admin" : "feed.err.too_big")); continue; }
       const name = raw ? f.name : f.name.replace(/\.[^.]+$/, "") + ".jpg";
       setFiles((cur) => [...cur, { key: crypto.randomUUID(), name, mime: raw ? mime : "image/jpeg", size, data, preview: raw ? "" : url }]);
+      if (raw && !video && !admin && IMPORT_ENABLED) await readMeasures(f);
     }
     if (pick.current) pick.current.value = "";
+  };
+
+  // document de mesures : ses ouvrages (type, cotes, quantité) remplissent les champs guidés, que le client relit avant de publier ;
+  // le fichier reste joint, le menuisier le voit tel quel. Lecture dans le navigateur (components/quote/importFile.ts).
+  const readMeasures = async (f: File) => {
+    setReading(true);
+    try {
+      const { fileText } = await import("@/components/quote/importFile");
+      const found = readLines(await fileText(f));
+      if (!found.length) return setNotice(t("feed.readNone"));
+      setItems((cur) => [...cur.filter((i) => Object.keys(i).length > 0), ...found].slice(0, 20));
+      setNotice(t("feed.readFound").replace("{n}", String(found.length)));
+    } catch {
+      setNotice(t("feed.readNone"));
+    } finally {
+      setReading(false);
+    }
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -60,7 +82,7 @@ export default function Composer({ onPosted, admin = false }: { onPosted: () => 
     setError("");
     try {
       await request("POST", "/api/feed", { body, items, city, files: files.map(({ name, mime, data }) => ({ name, mime, data })), ...(admin ? { audience } : {}) });
-      setBody(""); setItems([]); setFiles([]);
+      setBody(""); setItems([]); setFiles([]); setNotice("");
       toast.success(t(admin ? "feed.adminPublished" : "feed.published"), t(admin ? "feed.adminPublishedText" : "feed.publishedText"));
       onPosted();
     } catch (err) {
@@ -137,9 +159,10 @@ export default function Composer({ onPosted, admin = false }: { onPosted: () => 
         </div>
       </div>
 
+      {(reading || notice) && <p role="status" className="text-sm text-muted">{reading ? t("feed.reading") : notice}</p>}
       {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
       <div className="flex justify-end">
-        <button type="submit" className="btn-primary" disabled={busy}><Send size={16} aria-hidden />{t(admin ? "feed.adminTitle" : "feed.publish")}</button>
+        <button type="submit" className="btn-primary" disabled={busy || reading}><Send size={16} aria-hidden />{t(admin ? "feed.adminTitle" : "feed.publish")}</button>
       </div>
     </form>
   );

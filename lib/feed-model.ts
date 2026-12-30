@@ -18,7 +18,11 @@ const postItemSchema = z.object({
 export type PostItem = z.infer<typeof postItemSchema>;
 
 const fileSchema = z.object({ name: z.string().min(1).max(200), mime: z.string().max(120), data: z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/) });
-export const POST_MIME: Record<string, string[]> = { "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "image/webp": ["webp"], "application/pdf": ["pdf"] };
+// Demande d'un client : photos, et le document de ses mesures (PDF, Excel, Word, CSV), contrôlé par sa signature (lib/sniff.ts).
+export const POST_MIME: Record<string, string[]> = {
+  "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"], "image/webp": ["webp"], "application/pdf": ["pdf"],
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ["xlsx"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"], "text/csv": ["csv"],
+};
 // Publication de l'administration : vidéos courtes en plus (une longue vidéo passe par un lien YouTube dans le texte).
 export const ADMIN_POST_MIME: Record<string, string[]> = { ...POST_MIME, "video/mp4": ["mp4"], "video/webm": ["webm"] };
 export const POST_FILES = { maxFiles: 6, maxFile: ATTACH.maxFile, maxTotal: ATTACH.maxTotal } as const;
