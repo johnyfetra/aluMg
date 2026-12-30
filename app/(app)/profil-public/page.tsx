@@ -9,6 +9,7 @@ import { ApiError, usePortfolio, useProfile } from "@/lib/client";
 import { fileToDataUrl } from "@/lib/image";
 import { useI18n } from "@/lib/i18n";
 import ProfileChecklist from "@/components/profile/ProfileChecklist";
+import { MG_REGIONS } from "@/lib/mg-regions";
 import { BIO_MIN, GAP_LABEL, profileGaps } from "@/lib/profile-check";
 import { SPECIALTIES } from "@/lib/model";
 import type { Profile } from "@/lib/profiles";
@@ -27,6 +28,7 @@ function Form({ initial }: { initial: Profile }) {
   const [zonesText, setZonesText] = useState(initial.zones.join(", "));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const set = (patch: Partial<Profile>) => setP((cur) => ({ ...cur, ...patch }));
+  const setZones = (text: string) => { setZonesText(text); set({ zones: text.split(",").map((z) => z.trim()).filter(Boolean).slice(0, 10) }); };
 
   const hidden = profileGaps(p); // ce qui manque pour paraître dans la recherche des clients
 
@@ -89,9 +91,16 @@ function Form({ initial }: { initial: Profile }) {
           <Field required={p.published} htmlFor="pp-city" label={t("dir.city")} hint={t("pp.cityHint")}>
             <input id="pp-city" className="input" required={p.published} maxLength={80} value={p.city} onChange={(e) => set({ city: e.target.value })} />
           </Field>
-          <div className="grid grid-cols-[1fr_9rem] gap-4">
+          <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
             <Field htmlFor="pp-zones" label={t("pp.zones")} hint={t("pp.zonesHint")}>
-              <input id="pp-zones" className="input" maxLength={400} value={zonesText} onChange={(e) => { setZonesText(e.target.value); set({ zones: e.target.value.split(",").map((z) => z.trim()).filter(Boolean).slice(0, 10) }); }} />
+              <div className="space-y-2">
+                <input id="pp-zones" className="input" autoComplete="off" maxLength={400} value={zonesText} onChange={(e) => setZones(e.target.value)} />
+                {/* région choisie dans la liste : ajoutée à la suite, sans doublon (10 zones au plus) */}
+                <select aria-label={t("pp.addRegion")} className="input" value="" disabled={p.zones.length >= 10} onChange={(e) => e.target.value && setZones([...p.zones.filter((z) => z !== e.target.value), e.target.value].join(", "))}>
+                  <option value="">{t("pp.addRegion")}</option>
+                  {MG_REGIONS.filter((r) => !p.zones.includes(r)).map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </div>
             </Field>
             <Field htmlFor="pp-since" label={t("pp.sinceYear")}>
               <input id="pp-since" type="number" className="input" min={1950} max={new Date().getFullYear()} value={p.sinceYear ?? ""} onChange={(e) => set({ sinceYear: e.target.value ? Number(e.target.value) : null })} />
