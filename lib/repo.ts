@@ -57,7 +57,8 @@ export async function createQuote(userId: string, q: Quote, opts: { clientId?: s
     number: await nextNumber(userId),
     date: new Date().toISOString(),
     clientId,
-    request: opts.request ?? null,
+    // devis depuis une photo : seuls le texte lu et les points à vérifier sont gardés (jamais un rattachement à une demande)
+    request: opts.request ?? (q.request?.fromPhoto ? { message: q.request.message, siteAddress: q.request.siteAddress, wantedDate: "", fromPhoto: true, intake: q.request.intake } : null),
     progress: 0,
     lostReason: undefined, // posés par le serveur seulement
     changeTopic: undefined,

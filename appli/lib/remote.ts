@@ -2,7 +2,7 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { appToken, call, logout, WEB_HOME } from "./account";
 
-// Appels au site avec le jeton du compte (fil, messagerie). Erreurs : offline, no_account (jeton absent ou révoqué), unverified, closed, not_found, blocked, too_big, error.
+// Appels au site avec le jeton du compte (fil, messagerie). Erreurs : offline, no_account (jeton absent ou révoqué), unverified, unreadable, closed, not_found, blocked, too_big, error.
 export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<T> {
   const t = appToken();
   if (!t) throw new Error("no_account");
@@ -18,7 +18,7 @@ export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?
   }
   if (r.status >= 400) {
     const code = (r.data as { error?: string } | null)?.error;
-    throw new Error(code === "closed" || code === "blocked" || code === "too_big" || code === "unverified" ? code : r.status === 404 ? "not_found" : "error");
+    throw new Error(code === "closed" || code === "blocked" || code === "too_big" || code === "unverified" || code === "unreadable" ? code : r.status === 404 ? "not_found" : "error");
   }
   return r.data as T;
 }

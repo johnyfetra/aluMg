@@ -1,5 +1,6 @@
 "use client";
-import { ChevronRight } from "lucide-react";
+import { Camera, ChevronRight, Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { cap, DEFAULT_SIZE, newLine, price } from "./line";
 import { normalize } from "@/lib/calc";
 import { type T, useI18n } from "@/lib/i18n";
@@ -24,10 +25,35 @@ export function lineOf(w: WorkType, s: Settings): Line {
 export const workLabel = (w: WorkType, t: T) => cap(w === "naco" ? t("opening.jalousie") : w === "roulant" || w === "rideau" ? t(`shutter.${w}`) : t(`cat.${w}`));
 
 // Premier pas d'un devis ou d'un ouvrage ajouté : on choisit d'abord ce qu'on fabrique, les réglages viennent ensuite.
-export default function WorkPicker({ onPick }: { onPick: (w: WorkType) => void }) {
+// onPhoto : préparer le devis depuis une photo (croquis, note, liste de cotes) ; absent, la carte photo n'apparaît pas.
+export default function WorkPicker({ onPick, onPhoto }: { onPick: (w: WorkType) => void; onPhoto?: (file: File) => Promise<void> }) {
   const { t } = useI18n();
+  const pick = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const read = async (f?: File) => {
+    if (!f || !onPhoto) return;
+    setReading(true);
+    try {
+      await onPhoto(f);
+    } finally {
+      setReading(false);
+      if (pick.current) pick.current.value = "";
+    }
+  };
   return (
     <section className="space-y-3" aria-labelledby="h-pick">
+      {onPhoto && (
+        <>
+          <button type="button" disabled={reading} onClick={() => pick.current?.click()} className="card flex min-h-16 w-full items-center gap-3 border-primary/40 !p-4 text-left active:scale-[0.99] disabled:opacity-70">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">{reading ? <Loader2 size={22} className="animate-spin" aria-hidden /> : <Camera size={22} aria-hidden />}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{t(reading ? "photo.reading" : "photo.title")}</span>
+              <span className="block text-xs text-muted">{t("photo.hint")}</span>
+            </span>
+          </button>
+          <input ref={pick} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void read(e.target.files?.[0])} />
+        </>
+      )}
       <h2 id="h-pick" className="text-lg font-semibold">{t("app.pickWork")}</h2>
       <ul className="grid gap-2 sm:grid-cols-2">
         {WORK_TYPES.map((w) => (

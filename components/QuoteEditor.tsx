@@ -8,6 +8,8 @@ import ProfileNeeds from "./ProfileNeeds";
 import QuoteDiscussion from "./QuoteDiscussion";
 import QuoteStatusBar from "./QuoteStatusBar";
 import { useToast } from "./Toast";
+import { compressImage } from "@/lib/image";
+import { type PhotoReading, photoDraft } from "@/lib/photo-draft";
 import { openTariffs } from "./TariffsPanel";
 import ClientDirectory from "./ClientDirectory";
 import ClientMessage from "./quote/ClientMessage";
@@ -101,6 +103,20 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
     setOpenIds((o) => new Set(o).add(nl.id));
     setLayout("cards");
     setPicking(false);
+  };
+  // ouvrages lus sur une photo : ajoutés au devis, avec leurs points à vérifier (sauf pour une demande de client, qui garde la sienne)
+  const fromPhoto = async (file: File) => {
+    try {
+      const reading = await request<PhotoReading>("POST", "/api/photo-quote", { image: await compressImage(file, 1600, 0.85) });
+      const d = photoDraft(reading, eff);
+      setQ((c) => ({ ...c, lines: [...c.lines, ...d.lines], request: c.request ?? d.request }));
+      setOpenIds((o) => new Set([...o, ...d.lines.map((l) => l.id)]));
+      setLayout("cards");
+      setPicking(false);
+      toast.success(t("photo.title"), t("photo.added").replace("{n}", String(d.lines.length)));
+    } catch (e) {
+      toast.error(t("photo.title"), t(e instanceof ApiError && e.code === "unreadable" ? "photo.none" : "photo.unavailable"));
+    }
   };
   const marks = lineMarks(q.lines);
   const allOpen = q.lines.every((l) => openIds.has(l.id));
@@ -343,9 +359,9 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
         <section className="card space-y-2 border-c3" aria-labelledby="h-req" role="note">
           <h2 id="h-req" className="flex items-center gap-2 text-lg font-semibold">
             <Inbox size={20} aria-hidden className="text-c3" />
-            {t(q.request.fromFeed ? "feed.requestTitle" : "editor.requestTitle")}
+            {t(q.request.fromPhoto ? "photo.requestTitle" : q.request.fromFeed ? "feed.requestTitle" : "editor.requestTitle")}
           </h2>
-          <p className="text-sm text-muted">{t("editor.requestHint")}</p>
+          <p className="text-sm text-muted">{t(q.request.fromPhoto ? "photo.requestHint" : "editor.requestHint")}</p>
           <dl className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
             <div><dt className="inline text-muted">{t("editor.clientName")} : </dt><dd className="inline font-medium">{q.client.name}</dd></div>
             <div><dt className="inline text-muted">{t("editor.clientPhone")} : </dt><dd className="inline font-medium">{q.client.phone}</dd></div>
@@ -571,7 +587,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
             {!locked &&
               (picking || q.lines.length === 0 ? (
                 <div data-tour="add-line" className="card space-y-3">
-                  <WorkPicker onPick={addLine} />
+                  <WorkPicker onPick={addLine} onPhoto={fromPhoto} />
                   {q.lines.length > 0 && <button type="button" className="btn-secondary w-full" onClick={() => setPicking(false)}>{t("dlg.cancel")}</button>}
                 </div>
               ) : (
