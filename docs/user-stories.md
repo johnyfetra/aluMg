@@ -85,8 +85,9 @@ En tant que menuisier, je veux fixer le pourcentage de chaque option (gamme, fau
 ### ✅ US-1.16 Voir mon activité d'un coup d'œil
 En tant que menuisier, je veux un tableau de bord (montant accepté, en attente, taux d'acceptation, montants par mois, répartition par statut, derniers devis).
 
-### 🔜 US-1.10 Calibrer les formules par série de profilés
+### ✅ US-1.10 Calibrer les formules par série de profilés
 En tant que menuisier, je veux choisir ma série de profilés (et régler ses déductions) afin que le débit corresponde à mon atelier.
+- Fait : « Prix fournisseurs › Séries et débit » (`lib/systems.ts`, `lib/formula.ts`, `components/systems/`). Une série a ses profilés et leurs barres, ses variables (largeur de vantail…), ses formules de débit par élément (« L - 45 ») avec l'angle de coupe, ses vitrages et panneaux, sa quincaillerie ; essai des formules sur des cotes réelles. L'ouvrage qui choisit une série en garde une copie ; débit au demi-millimètre, plan de coupe sur les barres de la série, prix de revient par châssis.
 - À valider avec des menuisiers : les listes d'options, les gammes « européenne » et « asiatique », les épaisseurs courantes, le sens du mot « naco ».
 
 ### 🔜 US-1.11 Prix par matière

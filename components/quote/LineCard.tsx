@@ -17,6 +17,7 @@ import { drawingSvg } from "@/lib/drawing";
 import { type T } from "@/lib/i18n";
 import { type LineReview, CW_ROWS_SPEC, HIDDEN_OPENINGS, BOXES, CONTROLS, SLATS_RIDEAU, SLATS_ROULANT, type Slat, EXTRAS, FINISHES, glassChoices, GUARDS, HIDDEN_THICKNESSES, INFILLS, type Line, OPENINGS_BY_CATEGORY, PATTERNS, PATTERN_GLASSES, DIRECTIONS, type LeafMode, hasLeafConfig, rangeOn, leafMarks, leafModes, presetModes, RANGES, THICKNESSES, type Settings, leavesSpec, WORK_TYPES, workType, workPatch, standardSizes, SERIES_HINTS, splitOf } from "@/lib/model";
 import CurtainWallFields from "./CurtainWallFields";
+import SystemPicker from "./SystemPicker";
 import Select from "../Select";
 import { cap, price } from "./line";
 
@@ -172,7 +173,8 @@ export function LineCard({
           {cat === "garde-corps" && <Choice dense name={p("gd")} legend={t("editor.guard")} help="guard" value={l.guard} options={GUARDS.map((g) => ({ value: g, label: cap(t(`guard.${g}`)) }))} onChange={(guard) => onChange({ guard })} />}
           {openable && l.opening !== "jalousie" && <Choice dense name={p("op")} legend={t("editor.opening")} help="opening" value={l.opening} options={OPENINGS_BY_CATEGORY[cat].filter((o) => o !== "jalousie" && (!HIDDEN_OPENINGS.includes(o) || o === l.opening)).map((o) => ({ value: o, label: cap(t(`opening.${o}`)) }))} onChange={(opening) => onChange({ opening })} />}
 
-          {openable && l.opening !== "jalousie" && (
+          <SystemPicker l={l} settings={settings} t={t} onChange={onChange} id={p("sys")} />
+          {openable && l.opening !== "jalousie" && !l.sys && (
             <Field htmlFor={p("series")} label={t("editor.series")}>
               <input id={p("series")} className="input" list={p("series-list")} maxLength={24} placeholder={t("editor.seriesPh")} value={l.series ?? ""} onChange={(e) => onChange({ series: e.target.value || undefined })} />
               {/* séries courantes et celles dont le menuisier a réglé le prix pour ce type d'ouvrage */}

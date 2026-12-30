@@ -1,9 +1,10 @@
 "use client";
 import { FinishSwatch } from "./Swatch";
-import { Droplet, Hammer, Layers, Palette, Plus } from "lucide-react";
+import { Droplet, Hammer, Layers, Palette, Plus, Ruler } from "lucide-react";
 import { useState } from "react";
 import { AccessoriesEditor, CustomItems, GlassEditor, ItemDialog, NumField, ProfilesEditor, newItem } from "./Catalog";
 import PriceRevision from "./PriceRevision";
+import SystemsEditor from "./systems/SystemsEditor";
 import { Switch } from "./ui";
 import type { T } from "@/lib/i18n";
 import { type CatalogItem, saveItem, FINISHES, FINISH_GROUPS, type FinishId, type Market, RANGES, finishMarkup, finishOn, groupMarkup, rangeOn, reviseMarket } from "@/lib/model";
@@ -11,6 +12,7 @@ import { type CatalogItem, saveItem, FINISHES, FINISH_GROUPS, type FinishId, typ
 const toggle = <V,>(list: V[] | undefined, v: V, on: boolean) => (on ? (list ?? []).filter((x) => x !== v) : [...(list ?? []).filter((x) => x !== v), v]); // on = devient disponible
 
 const TABS = [
+  ["systems", "cat.tab.systems", Ruler],
   ["profiles", "cat.tab.profiles", Layers],
   ["accessories", "cat.tab.accessories", Hammer],
   ["glass", "cat.tab.glass", Droplet],
@@ -21,7 +23,7 @@ const TABS = [
 // Catalogue des fournisseurs en quatre onglets (profilés, accessoires, vitrage, couleurs et gammes). Sert au catalogue général et au catalogue propre à un devis.
 // onItemSaved : appelé après l'enregistrement d'un article dans sa fenêtre (la page des fournisseurs enregistre alors le catalogue sans attendre).
 export default function CatalogEditor({ market: m, onChange, onItemSaved, t }: { market: Market; onChange: (m: Market) => void; onItemSaved?: (m: Market) => void; t: T }) {
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>("profiles");
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>("systems");
   const setM = (next: Market | ((cur: Market) => Market)) => onChange(typeof next === "function" ? next(m) : next);
   const setOff = (patch: NonNullable<Market["off"]>) => setM((cur) => ({ ...cur, off: { ...cur.off, ...patch } }));
   const [draft, setDraft] = useState<CatalogItem | null>(null); // article ouvert dans la fenêtre (nouveau ou à modifier)
@@ -70,6 +72,7 @@ export default function CatalogEditor({ market: m, onChange, onItemSaved, t }: {
 
       <ItemDialog item={draft} market={m} t={t} onCancel={() => setDraft(null)} onSave={(x, asRef) => { const next = saveItem(m, x, asRef); onChange(next); setDraft(null); onItemSaved?.(next); }} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-4">
+        {tab === "systems" && <SystemsEditor market={m} onChange={setM} t={t} />}
         {tab === "profiles" && (
           <>
             {intro("profiles", t("cat.profiles.intro"))}
