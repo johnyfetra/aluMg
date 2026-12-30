@@ -1287,6 +1287,8 @@ export const mg: Messages = {
   "sys.pick": "Débit araka ny série",
   "sys.generic": "Formule ankapoben'i AluMg",
   "sys.otherType": "Tsy natao ho an'ity karazana asa ity io andian-javatra io : hamarino ny débit na misafidiana hafa.",
+  "cat.bar.noPrice": "Ampidiro ny vidiny : raha tsy misy, tsy ao anaty kajy ity barre ity.",
+  "cat.bar.dup": "Halavana mitovy indroa : iray isaky ny halavana ihany (ny mora indrindra no raisina).",
   "cat.tab.profiles": "Profilé",
   "cat.tab.accessories": "Kojakoja",
   "cat.tab.glass": "Fitaratra",

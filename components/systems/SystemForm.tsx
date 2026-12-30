@@ -26,7 +26,7 @@ function Cell({ value, onChange, label, error, mono, width = "min-w-24" }: { val
 }
 
 // Tableau de lignes modifiables (variables, profilés, coupes…) : une ligne par élément, un bouton pour en ajouter ou en retirer.
-function Rows<R>({ title, hint, rows, head, render, onChange, blank, max, t }: { title: string; hint: string; rows: R[]; head: string[]; render: (r: R, i: number, set: (p: Partial<R>) => void) => React.ReactNode; onChange: (rows: R[]) => void; blank: () => R; max: number; t: T }) {
+function Rows<R>({ title, hint, rows, head, render, onChange, onTouch, blank, max, t }: { title: string; hint: string; rows: R[]; head: string[]; render: (r: R, i: number, set: (p: Partial<R>) => void) => React.ReactNode; onChange: (rows: R[]) => void; onTouch: (i: number) => void; blank: () => R; max: number; t: T }) {
   return (
     <section className="space-y-2">
       <div>
@@ -40,8 +40,8 @@ function Rows<R>({ title, hint, rows, head, render, onChange, blank, max, t }: {
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={i} className="border-t border-line align-top">
-                {render(r, i, (p) => onChange(rows.map((x, j) => (j === i ? { ...x, ...p } : x))))}
+              <tr key={i} className="border-t border-line [&>td]:align-top">
+                {render(r, i, (p) => { onTouch(i); onChange(rows.map((x, j) => (j === i ? { ...x, ...p } : x))); })}
                 <td className="px-1 py-1"><button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} aria-label={t("common.delete")} className="grid size-9 place-items-center rounded-full text-danger hover:bg-danger/10"><Trash2 size={15} aria-hidden /></button></td>
               </tr>
             ))}
@@ -59,8 +59,12 @@ export default function SystemForm({ initial, onSave, onCancel, t }: { initial: 
   const set = (p: Partial<ProfileSystem>) => setS((cur) => ({ ...cur, ...p }));
   const issues = useMemo(() => issuesOf(s), [s]);
   const valid = Object.keys(issues).length === 0;
+  // une erreur s'affiche une fois la ligne modifiée, ou toutes au clic sur Enregistrer : une ligne neuve n'est pas rouge d'emblée
+  const [touched, setTouched] = useState<Set<string>>(() => new Set());
+  const [showAll, setShowAll] = useState(false);
+  const touch = (row: string) => setTouched((cur) => (cur.has(row) ? cur : new Set(cur).add(row)));
   const test = useMemo(() => (valid ? systemParts(rulesOf(s), dims) : null), [valid, s, dims]);
-  const err = (path: string) => issues[path];
+  const err = (path: string) => (showAll || touched.has(path.split(".").slice(0, 2).join(".")) ? issues[path] : undefined);
   const refs = s.profiles.map((p) => p.ref);
   const names = [...BASE_VARS, ...s.vars.map((v) => v.name)].join(", ");
 
@@ -80,7 +84,7 @@ export default function SystemForm({ initial, onSave, onCancel, t }: { initial: 
         </div>
       </fieldset>
 
-      <Rows title={t("sys.profiles")} hint={t("sys.profilesHint")} rows={s.profiles} max={40} t={t} head={[t("sys.ref"), t("sys.barLen"), t("sys.barPrice")]} blank={() => ({ ref: "", offers: [{ length: 6000, price: 0 }] })} onChange={(profiles) => set({ profiles })}
+      <Rows title={t("sys.profiles")} hint={t("sys.profilesHint")} rows={s.profiles} max={40} t={t} head={[t("sys.ref"), t("sys.barLen"), t("sys.barPrice")]} blank={() => ({ ref: "", offers: [{ length: 6000, price: 0 }] })} onChange={(profiles) => set({ profiles })} onTouch={(i) => touch(`profiles.${i}`)}
         render={(p, i, up) => (
           <>
             <td className="px-1 py-1"><Cell label={t("sys.ref")} value={p.ref} onChange={(ref) => up({ ref })} error={err(`profiles.${i}.ref`)} width="min-w-40" /></td>
@@ -89,7 +93,7 @@ export default function SystemForm({ initial, onSave, onCancel, t }: { initial: 
           </>
         )} />
 
-      <Rows title={t("sys.vars")} hint={t("sys.varsHint")} rows={s.vars} max={20} t={t} head={[t("sys.varName"), t("sys.formula"), t("sys.value")]} blank={() => ({ name: "", f: "" })} onChange={(vars) => set({ vars })}
+      <Rows title={t("sys.vars")} hint={t("sys.varsHint")} rows={s.vars} max={20} t={t} head={[t("sys.varName"), t("sys.formula"), t("sys.value")]} blank={() => ({ name: "", f: "" })} onChange={(vars) => set({ vars })} onTouch={(i) => touch(`vars.${i}`)}
         render={(v, i, up) => (
           <>
             <td className="px-1 py-1"><Cell label={t("sys.varName")} mono value={v.name} onChange={(name) => up({ name })} error={err(`vars.${i}.name`)} width="min-w-20" /></td>
@@ -98,7 +102,7 @@ export default function SystemForm({ initial, onSave, onCancel, t }: { initial: 
           </>
         )} />
 
-      <Rows title={t("sys.cuts")} hint={t("sys.cutsHint").replace("{vars}", names)} rows={s.cuts} max={60} t={t} head={[t("sys.ref"), t("sys.element"), t("sys.len"), t("sys.qty"), t("sys.angle")]} blank={() => ({ ref: refs[0] ?? "", element: "", len: "", qty: "1", angle: "90" as const })} onChange={(cuts) => set({ cuts })}
+      <Rows title={t("sys.cuts")} hint={t("sys.cutsHint").replace("{vars}", names)} rows={s.cuts} max={60} t={t} head={[t("sys.ref"), t("sys.element"), t("sys.len"), t("sys.qty"), t("sys.angle")]} blank={() => ({ ref: refs[0] ?? "", element: "", len: "", qty: "1", angle: "90" as const })} onChange={(cuts) => set({ cuts })} onTouch={(i) => touch(`cuts.${i}`)}
         render={(c, i, up) => (
           <>
             <td className="px-1 py-1">
@@ -115,7 +119,7 @@ export default function SystemForm({ initial, onSave, onCancel, t }: { initial: 
           </>
         )} />
 
-      <Rows title={t("sys.fills")} hint={t("sys.fillsHint")} rows={s.fills} max={20} t={t} head={[t("sys.kind"), t("sys.element"), t("sys.fillW"), t("sys.fillH"), t("sys.qty")]} blank={() => ({ kind: "glass" as const, label: t("sys.glass"), w: "", h: "", qty: "N" })} onChange={(fills) => set({ fills })}
+      <Rows title={t("sys.fills")} hint={t("sys.fillsHint")} rows={s.fills} max={20} t={t} head={[t("sys.kind"), t("sys.element"), t("sys.fillW"), t("sys.fillH"), t("sys.qty")]} blank={() => ({ kind: "glass" as const, label: t("sys.glass"), w: "", h: "", qty: "N" })} onChange={(fills) => set({ fills })} onTouch={(i) => touch(`fills.${i}`)}
         render={(f, i, up) => (
           <>
             <td className="px-1 py-1">
@@ -128,7 +132,7 @@ export default function SystemForm({ initial, onSave, onCancel, t }: { initial: 
           </>
         )} />
 
-      <Rows title={t("sys.acc")} hint={t("sys.accHint")} rows={s.acc} max={40} t={t} head={[t("sys.element"), t("sys.unit"), t("sys.qty"), t("sys.unitPrice")]} blank={() => ({ name: "", unit: "piece" as const, qty: "1", price: 0 })} onChange={(acc) => set({ acc })}
+      <Rows title={t("sys.acc")} hint={t("sys.accHint")} rows={s.acc} max={40} t={t} head={[t("sys.element"), t("sys.unit"), t("sys.qty"), t("sys.unitPrice")]} blank={() => ({ name: "", unit: "piece" as const, qty: "1", price: 0 })} onChange={(acc) => set({ acc })} onTouch={(i) => touch(`acc.${i}`)}
         render={(a, i, up) => (
           <>
             <td className="px-1 py-1"><Cell label={t("sys.element")} value={a.name} onChange={(name) => up({ name })} error={err(`acc.${i}.name`)} width="min-w-40" /></td>
@@ -148,7 +152,7 @@ export default function SystemForm({ initial, onSave, onCancel, t }: { initial: 
             <label key={k} className="space-y-1 text-sm font-medium">{lab}<input type="number" inputMode="numeric" className="input !w-28" value={dims[k]} onChange={(e) => setDims((d) => ({ ...d, [k]: Math.max(k === "leaves" ? 1 : 100, Number(e.target.value) || 0) }))} /></label>
           ))}
         </div>
-        {!valid && <p role="alert" className="text-sm font-medium text-danger">{t("sys.fix")}</p>}
+        {!valid && (showAll || touched.size > 0) && <p role="alert" className="text-sm font-medium text-danger">{t("sys.fix")}</p>}
         {test && (
           <div className="space-y-2 text-sm">
             {test.errors.map((e) => <p key={e} className="font-medium text-danger">{e}</p>)}
@@ -166,7 +170,7 @@ export default function SystemForm({ initial, onSave, onCancel, t }: { initial: 
 
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="btn-secondary" onClick={onCancel}>{t("dlg.cancel")}</button>
-        <button type="button" className="btn-primary" disabled={!valid} onClick={() => onSave(s)}>{t("common.save")}</button>
+        <button type="button" className="btn-primary" onClick={() => (valid ? onSave(s) : setShowAll(true))}>{t("common.save")}</button>
       </div>
     </div>
   );

@@ -1285,6 +1285,8 @@ export const en: Messages = {
   "sys.pick": "Cutting by series",
   "sys.generic": "AluMg generic formulas",
   "sys.otherType": "This system is not meant for this item type: check the cutting list or pick another system.",
+  "cat.bar.noPrice": "Enter a price: without one, this bar is left out of the calculation.",
+  "cat.bar.dup": "Same length twice: keep one bar per length (the calculation takes the cheapest).",
   "cat.tab.profiles": "Profiles",
   "cat.tab.accessories": "Accessories",
   "cat.tab.glass": "Glass",

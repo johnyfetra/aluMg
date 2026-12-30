@@ -1285,6 +1285,8 @@ export const fr = {
   "sys.pick": "Débit selon la série",
   "sys.generic": "Formules génériques AluMg",
   "sys.otherType": "Cette série n'est pas prévue pour ce type d'ouvrage : vérifiez le débit ou choisissez une autre série.",
+  "cat.bar.noPrice": "Prix à saisir : sans prix, cette barre n'entre pas dans le calcul.",
+  "cat.bar.dup": "Même longueur deux fois : gardez une seule barre par longueur (le calcul prend la moins chère).",
   "cat.tab.profiles": "Profilés",
   "cat.tab.accessories": "Accessoires",
   "cat.tab.glass": "Vitrage",

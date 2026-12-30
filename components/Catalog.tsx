@@ -17,6 +17,10 @@ export function NumField({ value, onChange, unit, label, width = "w-full" }: { v
   );
 }
 
+// Longueurs vendues à Madagascar, proposées dans l'ordre pour une nouvelle barre : jamais deux fois la même.
+const BAR_LENGTHS = [6000, 5800, 6500, 4000, 3000];
+const MAX_BARS = 5;
+const nextLength = (l: Offer[]) => BAR_LENGTHS.find((n) => !l.some((o) => o.length === n)) ?? 6000;
 const perM = (o: Offer) => (o.length ? Math.round((o.price / o.length) * 1000) : 0);
 
 // Liste des profilés, tout visible : pour chaque profilé, les barres vendues sur le marché (longueur en mètres, prix de la barre).
@@ -35,7 +39,7 @@ export function ProfilesEditor({ market, onChange, t }: { market: Market; onChan
       {PROFILE_KEYS.map((k) => {
         const offers = market.offers[k] ?? [];
         const sold = profileOn(market, k);
-        const usable = offers.filter((o) => !o.off && o.length > 0);
+        const usable = offers.filter((o) => !o.off && o.length > 0 && o.price > 0); // même règle que le calcul (lib/procure.ts, priced)
         const best = usable.length ? Math.min(...usable.map(perM)) : 0;
         return (
           <li key={k} className={`grid gap-3 px-4 py-3 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-center ${sold ? "" : "bg-surface-2/40"}`}>
@@ -49,7 +53,7 @@ export function ProfilesEditor({ market, onChange, t }: { market: Market; onChan
             {sold && (
               <div className="flex flex-wrap items-center gap-2">
                 {offers.map((o, i) => (
-                  <span key={i} className={`flex w-full min-w-0 items-center gap-1 rounded-xl border border-line bg-surface-2/40 p-1 sm:w-auto ${o.off ? "opacity-60" : ""}`}>
+                  <span key={i} title={!o.price ? t("cat.bar.noPrice") : offers.findIndex((x) => x.length === o.length) !== i ? t("cat.bar.dup") : undefined} className={`flex w-full min-w-0 items-center gap-1 rounded-xl border bg-surface-2/40 p-1 sm:w-auto ${!o.price || offers.findIndex((x) => x.length === o.length) !== i ? "border-warn" : "border-line"} ${o.off ? "opacity-60" : ""}`}>
                     <NumField label={`${t(k)}, ${t("cat.bar.length")}`} unit="m" width="w-20 shrink-0 sm:w-24" value={o.length / 1000} onChange={(v) => edit(k, i, { length: Math.round(v * 1000) })} />
                     <NumField label={`${t(k)}, ${t("cat.bar.price")}`} unit="Ar" width="min-w-0 flex-1 sm:w-36 sm:flex-none" value={o.price} onChange={(v) => edit(k, i, { price: v })} />
                     <button type="button" className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface hover:text-danger" aria-label={`${t("cat.bar.remove")} ${o.length / 1000} m`} data-tooltip={t("cat.bar.remove")} onClick={() => setOffers(k, (l) => l.filter((_, j) => j !== i))}>
@@ -57,7 +61,7 @@ export function ProfilesEditor({ market, onChange, t }: { market: Market; onChan
                     </button>
                   </span>
                 ))}
-                <button type="button" className="btn-secondary !min-h-10 !px-3" disabled={offers.length >= 8} aria-label={`${t("cat.bar.add")}, ${t(k)}`} data-tooltip={t("cat.bar.add")} onClick={() => setOffers(k, (l) => [...l, { length: 6000, price: 0 }])}>
+                <button type="button" className="btn-secondary !min-h-10 !px-3" disabled={offers.length >= MAX_BARS} aria-label={`${t("cat.bar.add")}, ${t(k)}`} data-tooltip={t("cat.bar.add")} onClick={() => setOffers(k, (l) => [...l, { length: nextLength(l), price: 0 }])}>
                   <Plus size={15} aria-hidden />
                 </button>
               </div>
