@@ -1,5 +1,5 @@
 "use client";
-import { MapPin, X } from "lucide-react";
+import { MapPin, Plus, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 
@@ -7,8 +7,9 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 
 // Champ à badges : chaque valeur est un badge dans le champ, la saisie filtre les suggestions et Entrée (ou la virgule) ajoute
 // la suggestion en surbrillance, ou le texte tapé s'il n'y en a pas (valeur libre : un quartier, une ville). Retour arrière retire le dernier badge.
-export default function TagInput({ id, value, onChange, suggestions, max = 10, placeholder, "aria-describedby": describedBy }: {
-  id: string; value: string[]; onChange: (v: string[]) => void; suggestions: readonly string[]; max?: number; placeholder?: string; "aria-describedby"?: string;
+// `quick` : choix fréquents affichés en badges sous le champ, ajoutés d'un clic.
+export default function TagInput({ id, value, onChange, suggestions, quick = [], quickLabel, max = 10, placeholder, "aria-describedby": describedBy }: {
+  id: string; value: string[]; onChange: (v: string[]) => void; suggestions: readonly string[]; quick?: readonly { value: string; label: string }[]; quickLabel?: string; max?: number; placeholder?: string; "aria-describedby"?: string;
 }) {
   const { t } = useI18n();
   const uid = useId();
@@ -77,6 +78,14 @@ export default function TagInput({ id, value, onChange, suggestions, max = 10, p
             </li>
           ))}
         </ul>
+      )}
+      {quick.some((q) => !value.some((v) => fold(v) === fold(q.value))) && !full && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={quickLabel}>
+          {quickLabel && <span className="text-xs text-muted">{quickLabel}</span>}
+          {quick.filter((q) => !value.some((v) => fold(v) === fold(q.value))).map((q) => (
+            <button key={q.value} type="button" onClick={() => add(q.value)} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-xs font-medium hover:border-primary hover:text-primary"><Plus size={12} aria-hidden />{q.label}</button>
+          ))}
+        </div>
       )}
       <p className="sr-only" aria-live="polite">{value.length} / {max}</p>
     </div>

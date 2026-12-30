@@ -945,6 +945,8 @@ export const fr = {
   "pp.neededSearch": "Requis pour la recherche",
   "pp.optional": "Facultatif",
   "pp.zonesPh": "Région, ville ou quartier…",
+  "pp.zonesQuick": "Rapide :",
+  "pp.wholeCountry": "Tout Madagascar",
   "tags.more": "Ajouter…",
   "pp.bioCount": "{n} / {min} caractères au minimum",
   "pp.step.logo": "Ajoutez votre logo",

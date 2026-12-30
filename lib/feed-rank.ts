@@ -1,4 +1,5 @@
 import type { PostQuote, QuoteSort } from "./feed-model";
+import { coversCountry } from "./mg-regions";
 import type { Specialty, WorkType } from "./model";
 
 // « Pour vous » : fraîcheur (demi-vie 3 jours) × (zone, spécialités, peu de concurrents, précision, photos, réactions).
@@ -26,6 +27,7 @@ const WORK_SPECIALTY: Record<WorkType, Specialty> = {
 const words = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
 
 export function isLocal(place: string, j: Joiner) {
+  if (coversCountry(j.zones)) return true;
   const mine = new Set([j.city, ...j.zones].flatMap(words));
   return mine.size > 0 && words(place).some((w) => mine.has(w));
 }

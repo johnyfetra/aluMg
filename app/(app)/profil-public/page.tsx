@@ -10,7 +10,7 @@ import { fileToDataUrl } from "@/lib/image";
 import { useI18n } from "@/lib/i18n";
 import ProfileChecklist from "@/components/profile/ProfileChecklist";
 import TagInput from "@/components/TagInput";
-import { MG_REGIONS } from "@/lib/mg-regions";
+import { MG_CITIES, MG_REGIONS, WHOLE_COUNTRY } from "@/lib/mg-regions";
 import { BIO_MIN, GAP_LABEL, profileGaps } from "@/lib/profile-check";
 import { SPECIALTIES } from "@/lib/model";
 import type { Profile } from "@/lib/profiles";
@@ -92,7 +92,8 @@ function Form({ initial }: { initial: Profile }) {
           </Field>
           <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
             <Field htmlFor="pp-zones" label={t("pp.zones")} hint={t("pp.zonesHint")}>
-              <TagInput id="pp-zones" value={p.zones} onChange={(zones) => set({ zones })} suggestions={MG_REGIONS} placeholder={t("pp.zonesPh")} />
+              <TagInput id="pp-zones" value={p.zones} onChange={(zones) => set({ zones })} suggestions={[WHOLE_COUNTRY, ...MG_CITIES, ...MG_REGIONS]} placeholder={t("pp.zonesPh")}
+                quickLabel={t("pp.zonesQuick")} quick={[{ value: WHOLE_COUNTRY, label: t("pp.wholeCountry") }, ...MG_CITIES.slice(0, 6).map((c) => ({ value: c, label: c }))]} />
             </Field>
             <Field htmlFor="pp-since" label={t("pp.sinceYear")}>
               <input id="pp-since" type="number" className="input" min={1950} max={new Date().getFullYear()} value={p.sinceYear ?? ""} onChange={(e) => set({ sinceYear: e.target.value ? Number(e.target.value) : null })} />

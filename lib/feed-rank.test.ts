@@ -70,3 +70,10 @@ describe("devis reçus par le client", () => {
     expect(ratingScore({ avg: 5, count: 2 })).toBeLessThan(ratingScore({ avg: 4.8, count: 40 }));
   });
 });
+
+describe("zone « Madagascar »", () => {
+  it("rend toute demande locale pour un menuisier qui couvre tout le pays", () => {
+    expect(isLocal("Toliara centre", { city: "Antananarivo", zones: ["Madagascar"], specialties: [] })).toBe(true);
+    expect(isLocal("Toliara centre", { city: "Antananarivo", zones: ["Itasy"], specialties: [] })).toBe(false);
+  });
+});

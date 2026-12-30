@@ -947,6 +947,8 @@ export const mg: Messages = {
   "pp.neededSearch": "Ilaina amin'ny fikarohana",
   "pp.optional": "Tsy voatery",
   "pp.zonesPh": "Faritra, tanàna na fokontany…",
+  "pp.zonesQuick": "Haingana:",
+  "pp.wholeCountry": "Madagasikara manontolo",
   "tags.more": "Hanampy…",
   "pp.bioCount": "Litera {n} / {min} farafahakeliny",
   "pp.step.logo": "Ampidiro ny logo-nao",

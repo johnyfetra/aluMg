@@ -945,6 +945,8 @@ export const en: Messages = {
   "pp.neededSearch": "Required for search",
   "pp.optional": "Optional",
   "pp.zonesPh": "Region, town or neighbourhood…",
+  "pp.zonesQuick": "Quick:",
+  "pp.wholeCountry": "All of Madagascar",
   "tags.more": "Add…",
   "pp.bioCount": "{n} / {min} characters minimum",
   "pp.step.logo": "Add your logo",

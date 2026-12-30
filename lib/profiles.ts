@@ -2,6 +2,7 @@ import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "./db";
 import { dataImage } from "./image-schema";
+import { WHOLE_COUNTRY } from "./mg-regions";
 import { SPECIALTIES } from "./model";
 import { BIO_MIN } from "./profile-check";
 import { getSettings } from "./repo";
@@ -175,7 +176,7 @@ export async function listPublicMenuisiers(f: DirectoryFilter = {}): Promise<Dir
     eq(P.published, true),
     f.slug ? eq(P.slug, f.slug) : listed(), // la fiche reste ouvrable par son lien ; la recherche ne montre que les profils complets
     f.q ? or(contains(P.displayName, f.q), contains(P.bio, f.q), contains(P.city, f.q)) : undefined,
-    f.city ? or(contains(P.city, f.city), contains(sql`${P.zones}::text`, f.city)) : undefined,
+    f.city ? or(contains(P.city, f.city), contains(sql`${P.zones}::text`, f.city), sql`${P.zones} @> ${JSON.stringify([WHOLE_COUNTRY])}::jsonb`) : undefined, // « Madagascar » : partout
     f.specialty ? sql`${P.specialties} @> ${JSON.stringify([f.specialty])}::jsonb` : undefined,
     f.minRating ? sql`${reviews} > 0 and ${rating} >= ${f.minRating}` : undefined,
     f.verified ? eq(P.verified, true) : undefined,
