@@ -1,6 +1,7 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { type FeedFilter, useFeed, useMe } from "@/lib/client";
+import { type FeedFilter, useFeed, useMe, usePost } from "@/lib/client";
 import { useI18n } from "@/lib/i18n";
 import Acquaintances from "./Acquaintances";
 import Composer from "./Composer";
@@ -18,7 +19,10 @@ export default function FeedView() {
   const posts = data?.flatMap((p) => p.items) ?? [];
   const more = !!data?.[data.length - 1]?.next;
   const tabs: FeedFilter[] = joiner ? ["forYou", "all"] : me?.role === "client" ? ["all", "mine"] : ["all"];
-  const refresh = () => void mutate();
+  // ouverte depuis une notification (/fil?post=…) : la demande visée en tête, même si le classement la place plus bas
+  const target = useSearchParams().get("post");
+  const { data: pinned, mutate: repin } = usePost(target);
+  const refresh = () => { void mutate(); void repin(); };
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -36,7 +40,8 @@ export default function FeedView() {
           ))}
         </div>}
         <RequestsChip on={requests} onToggle={() => setRequests((v) => !v)} label={t("feed.onlyRequests")} />
-        {me && posts.map((p) => <PostCard key={p.id} post={p} viewer={me} onChange={refresh} />)}
+        {me && pinned && <div className="rounded-(--radius-card) ring-2 ring-primary/60"><PostCard post={pinned} viewer={me} onChange={refresh} /></div>}
+        {me && posts.filter((p) => p.id !== pinned?.id).map((p) => <PostCard key={p.id} post={p} viewer={me} onChange={refresh} />)}
         {!isLoading && posts.length === 0 && <p className="card text-center text-sm text-muted">{t("feed.noPosts")}</p>}
         {more && <button type="button" className="btn-secondary w-full justify-center" onClick={() => void setSize(size + 1)}>{t("feed.more")}</button>}
       </div>

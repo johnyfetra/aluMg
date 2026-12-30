@@ -1,5 +1,5 @@
 "use client";
-import { Bell, CheckCircle2, FileText, Handshake, Hammer, MessageCircle, PencilLine, Star, XCircle } from "lucide-react";
+import { Bell, BellRing, CheckCircle2, FileText, Handshake, Hammer, Megaphone, MessageCircle, PencilLine, Star, XCircle } from "lucide-react";
 import IconButton from "./IconButton";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +26,7 @@ const KIND: Record<string, [typeof Bell, string]> = {
   send: [FileText, "var(--c1)"], request: [FileText, "var(--c1)"], revised: [PencilLine, "var(--c3)"],
   accept: [CheckCircle2, "var(--c4)"], reject: [XCircle, "var(--critical)"], decline: [XCircle, "var(--critical)"],
   request_change: [PencilLine, "var(--c2)"], review_line: [PencilLine, "var(--c2)"], approve_all: [CheckCircle2, "var(--c4)"],
+  feed_request: [Megaphone, "var(--c1)"], feed_reminder: [BellRing, "var(--c2)"],
   line_comment: [MessageCircle, "var(--info)"], progress: [Hammer, "var(--c2)"], review: [Star, "var(--c2)"], message: [MessageCircle, "var(--info)"], taken: [Handshake, "var(--c3)"],
 };
 
@@ -51,7 +52,7 @@ export default function NotificationBell() {
     seen.current = new Set(data.items.map((n) => n.id));
     if (!known) return;
     for (const n of data.items.filter((x) => !x.read && !known.has(x.id)).slice(0, 2)) {
-      toast.info(t(`notif.${n.kind}` as keyof Messages), [n.number, n.project].filter(Boolean).join(" · "), { label: t("toast.view"), href: notificationHref(me.role, n) });
+      toast.info(t(`notif.${n.kind}` as keyof Messages), [n.number, n.project].filter(Boolean).join(" · ") || n.message.slice(0, 90), { label: t("toast.view"), href: notificationHref(me.role, n) });
     }
   }, [data, me]); // eslint-disable-line react-hooks/exhaustive-deps
 

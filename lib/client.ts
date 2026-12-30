@@ -188,8 +188,8 @@ export function useNotifications() {
   return useSWR<{ items: NotificationView[]; unread: number }>(on ? "/api/notifications" : null, fetcher, { refreshInterval: 10000 });
 }
 // Page où mène une notification : le devis, et l'ouvrage visé s'il y en a un (?ligne=).
-export const notificationHref = (role: SessionInfo["role"] | undefined, n: Pick<NotificationView, "quoteId" | "lineId">) =>
-  `${role === "client" ? "/espace-client/devis/" : "/devis/"}${n.quoteId}${n.lineId ? `?ligne=${n.lineId}` : ""}`;
+export const notificationHref = (role: SessionInfo["role"] | undefined, n: Pick<NotificationView, "quoteId" | "postId" | "lineId">) =>
+  n.postId ? `/fil?post=${n.postId}` : `${role === "client" ? "/espace-client/devis/" : "/devis/"}${n.quoteId}${n.lineId ? `?ligne=${n.lineId}` : ""}`;
 // ---------- Administration (pagination côté serveur, 25 par page) ----------
 export const useAdminStats = () => useSWR<AdminStats>("/api/admin/stats", fetcher, { refreshInterval: 60000 });
 export const useAdminUsers = (params: Record<string, string>) => {

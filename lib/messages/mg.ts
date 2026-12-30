@@ -1630,6 +1630,8 @@ export const mg: Messages = {
   "ct.noAccount": "Tsy misy kaonty",
   "ct.noAccountHint": "Tsy maintsy mamorona kaonty mpanjifa amin'ity mailaka ity izy mba hahazo ny tombana ao amin'ny application.",
   "ct.quotes": "tombana",
+  "notif.feed_request": "Fangatahana tombana vaovao ao amin'ny fil",
+  "notif.feed_reminder": "Mbola tsy misy tombana: aleo ianao no voalohany",
   "ct.empty": "Mbola tsy misy mpanjifa. Ampio, na zarao ny rohy fangatahana.",
   "ct.copyLink": "Adikao ny rohiko fangatahana",
   "ct.copyInvite": "Adikao ny fanasana",

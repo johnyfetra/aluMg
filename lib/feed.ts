@@ -6,6 +6,7 @@ import { ADMIN_POST_MIME, type Acquaintance, type Audience, type Author, type Co
 import { type Candidate, isLocal, rank } from "./feed-rank";
 import { analyze } from "./intake";
 import { imageSrc } from "./logo";
+import { notifyJoiners } from "./notifications";
 import { normalize } from "./calc";
 import { salePrice } from "./costing";
 import { workType, type Quote } from "./model";
@@ -187,6 +188,7 @@ export async function createPost(viewer: Viewer, input: PostInput): Promise<Post
   const items = input.items.filter((i) => Object.keys(i).length > 0);
   const [post] = await db.insert(schema.posts).values({ authorId: viewer.id, body: input.body, items, city: input.city, audience: viewer.role === "admin" ? (input.audience ?? "all") : "all" }).returning({ id: schema.posts.id });
   if (files.length) await db.insert(schema.postAttachments).values(files.map(({ name, mime, size, data }) => ({ postId: post.id, name, mime, size, data })));
+  if (viewer.role === "client") await notifyJoiners(db, post.id, "feed_request", input.body);
   return { ok: true, id: post.id };
 }
 

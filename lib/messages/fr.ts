@@ -1628,6 +1628,8 @@ export const fr = {
   "ct.noAccount": "Sans compte",
   "ct.noAccountHint": "Il doit créer son compte client avec cette adresse e-mail pour recevoir le devis dans l'application.",
   "ct.quotes": "devis",
+  "notif.feed_request": "Nouvelle demande de devis sur le fil",
+  "notif.feed_reminder": "Demande toujours sans devis : soyez le premier à répondre",
   "ct.empty": "Aucun client pour le moment. Ajoutez-en un, ou partagez votre lien de demande.",
   "ct.copyLink": "Copier mon lien de demande",
   "ct.copyInvite": "Copier l'invitation",

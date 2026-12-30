@@ -405,8 +405,8 @@ export const quoteCatalogs = pgTable("quote_catalogs", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// Notifications : un événement du devis qui concerne l'autre partie (commentaire sur un ouvrage, décision, devis modifié…).
-// Un clic mène au devis, et à l'ouvrage précis quand `lineId` est renseigné.
+// Notifications : un événement du devis qui concerne l'autre partie (commentaire sur un ouvrage, décision, devis modifié…),
+// ou une demande de devis du fil (postId) pour les menuisiers. Un clic mène au devis (et à l'ouvrage précis, `lineId`) ou à la demande.
 export const notifications = pgTable(
   "notifications",
   {
@@ -414,9 +414,8 @@ export const notifications = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    quoteId: uuid("quote_id")
-      .notNull()
-      .references(() => quotes.id, { onDelete: "cascade" }),
+    quoteId: uuid("quote_id").references(() => quotes.id, { onDelete: "cascade" }),
+    postId: uuid("post_id").references(() => posts.id, { onDelete: "cascade" }), // demande du fil (sans devis encore) : nouvelle demande, relance
     lineId: text("line_id"),
     kind: text("kind").notNull(),
     message: text("message").notNull().default(""),
@@ -609,6 +608,7 @@ export const posts = pgTable(
     city: text("city").notNull().default(""),
     status: text("status", { enum: ["open", "closed"] }).notNull().default("open"), // « pourvue » se déduit d'un devis accepté (lib/feed.ts)
     audience: text("audience", { enum: ["all", "client", "menuisier"] }).notNull().default("all"), // qui voit la publication : choisi par l'administration, « all » pour une demande de client
+    remindedAt: timestamp("reminded_at", { withTimezone: true }), // relance des menuisiers faite (demande restée sans devis envoyé, lib/notifications.ts)
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("posts_created_idx").on(t.createdAt), index("posts_author_idx").on(t.authorId, t.createdAt)],

@@ -1628,6 +1628,8 @@ export const en: Messages = {
   "ct.noAccount": "No account",
   "ct.noAccountHint": "They must create a client account with this e-mail to receive the quote in the app.",
   "ct.quotes": "quotes",
+  "notif.feed_request": "New quote request on the feed",
+  "notif.feed_reminder": "Request still without a quote: be the first to answer",
   "ct.empty": "No clients yet. Add one, or share your request link.",
   "ct.copyLink": "Copy my request link",
   "ct.copyInvite": "Copy the invitation",
