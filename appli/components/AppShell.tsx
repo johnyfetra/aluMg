@@ -19,6 +19,7 @@ import { IMPORT_ENABLED } from "@/lib/features";
 import { importDraft } from "@/lib/import-draft";
 import { learnedAliases } from "../lib/remote";
 import FeedScreen from "./FeedScreen";
+import { useHideOnScroll } from "@/components/useHideOnScroll";
 import MessagesScreen from "./MessagesScreen";
 import { startInbox, useUnread } from "../lib/chat";
 import Preview from "./Preview";
@@ -43,6 +44,7 @@ export default function AppShell() {
   useTrialNotice();
   const theme = useTheme();
   const unread = useUnread();
+  const tabsHidden = useHideOnScroll(`${screen}|${params.get("id") ?? ""}`);
   const [update, setUpdate] = useState<string | null>(null); // paquet téléchargé : proposer de redémarrer
   const id = params.get("id") ?? "";
   // nouvel écran : on repart du haut (la navigation par ancre garderait la position de l'écran précédent)
@@ -202,7 +204,7 @@ export default function AppShell() {
         </div>
       )}
       {/* barre d'onglets collée au bas de l'écran, sur toute la largeur, comme une application mobile */}
-      {!needsQuote && !thread && <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] print:hidden">
+      {!needsQuote && !thread && <nav aria-label={t("nav.main")} className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out will-change-transform motion-reduce:transition-none print:hidden ${tabsHidden ? "translate-y-full" : ""}`}>
         {tabs.map(({ to, label, Icon, on, badge }) =>
           to === "nouveau" ? (
             // création d'un devis au centre, en relief, comme la publication sur un réseau social

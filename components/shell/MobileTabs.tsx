@@ -3,6 +3,7 @@ import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { RefObject } from "react";
+import { useHideOnScroll } from "@/components/useHideOnScroll";
 import { useI18n } from "@/lib/i18n";
 import type { Item, Nav } from "./nav";
 
@@ -18,8 +19,12 @@ export default function MobileTabs({ nav, onMenu, menuOpen, menuRef }: { nav: Na
   const tabs = mobileTabs(nav);
   const tab = "relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium leading-tight";
   const bar = "absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-primary";
+  const hidden = useHideOnScroll(path);
   return (
-    <nav aria-label={t("nav.group.main")} className="mt-2 flex liquid rounded-2xl px-1 lg:hidden">
+    // repliée en descendant, rouverte en remontant : plus de place pour le contenu sur un téléphone
+    <div aria-hidden={hidden || undefined} inert={hidden || undefined} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none lg:hidden ${hidden ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]"}`}>
+    <div className="overflow-hidden">
+    <nav aria-label={t("nav.group.main")} className="mt-2 flex liquid rounded-2xl px-1">
       {tabs.map((i) => {
         const on = i.match(path);
         return (
@@ -35,5 +40,7 @@ export default function MobileTabs({ nav, onMenu, menuOpen, menuRef }: { nav: Na
         <span>{t("nav.menu")}</span>
       </button>
     </nav>
+    </div>
+    </div>
   );
 }
