@@ -95,3 +95,18 @@ describe("barres sans prix", () => {
     expect(g.bars.every((b) => b.price === 85000)).toBe(true);
   });
 });
+
+describe("réglages propres à chaque compte", () => {
+  it("les séries, barres et formules d'un menuisier ne se voient jamais chez un autre", async () => {
+    process.env.PGLITE_DIR ??= "memory://";
+    const repo = await import("./repo");
+    const a = (await repo.createUser("sysa@ex.mg", "Alu A", "h", "menuisier", "034 71 717 11", { verified: true }))!;
+    const b = (await repo.createUser("sysb@ex.mg", "Alu B", "h", "menuisier", "034 71 717 12", { verified: true }))!;
+    const mine = await repo.getSettings(a);
+    await repo.saveSettings(a, { ...mine, market: { ...mine.market, supplier: "FDC", systems: [SYSTEM_TEMPLATES.coulissant("sa", "K56 de A")] } });
+    expect((await repo.getSettings(a)).market.systems?.map((s) => s.name)).toEqual(["K56 de A"]);
+    const other = await repo.getSettings(b);
+    expect(other.market.systems).toBeUndefined();
+    expect(other.market.supplier).toBeUndefined();
+  });
+});
