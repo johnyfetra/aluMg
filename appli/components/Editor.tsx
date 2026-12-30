@@ -16,6 +16,7 @@ import { totals } from "@/lib/totals";
 import { go, href } from "../lib/route";
 import { useQuotes } from "../lib/store";
 import WorkPicker, { lineOf, patchLine } from "@/components/quote/WorkPicker";
+import RequestCard from "./RequestCard";
 
 const valid = (l: Line) => lineSchema.safeParse(l).success;
 
@@ -140,6 +141,8 @@ export default function Editor({ quote, settings }: { quote: Quote; settings: Se
           </div>
         )}
       </section>
+
+      {q.request && <RequestCard request={q.request} />}
 
       <section className="space-y-3" aria-labelledby="h-lines">
         <h2 id="h-lines" className="text-lg font-semibold">

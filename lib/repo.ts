@@ -23,14 +23,17 @@ export async function saveSettings(userId: string, data: Settings) {
 
 export async function listQuotes(userId: string): Promise<Quote[]> {
   const db = await getDb();
-  const rows = await db.select({ data: schema.quotes.data }).from(schema.quotes).where(eq(schema.quotes.userId, userId)).orderBy(desc(schema.quotes.createdAt));
-  return rows.map((r) => r.data);
+  const rows = await db.select({ data: schema.quotes.data, postId: schema.quotes.postId }).from(schema.quotes).where(eq(schema.quotes.userId, userId)).orderBy(desc(schema.quotes.createdAt));
+  return rows.map(withPost);
 }
+
+// devis répondant à une demande du fil, créé avant que la demande soit gardée dans le devis : relié par la colonne
+const withPost = (r: { data: Quote; postId: string | null }): Quote => (r.postId && r.data.request && !r.data.request.postId ? { ...r.data, request: { ...r.data.request, postId: r.postId } } : r.data);
 
 export async function getQuote(userId: string, id: string) {
   const db = await getDb();
-  const [row] = await db.select({ data: schema.quotes.data }).from(schema.quotes).where(and(eq(schema.quotes.id, id), eq(schema.quotes.userId, userId)));
-  return row?.data ?? null;
+  const [row] = await db.select({ data: schema.quotes.data, postId: schema.quotes.postId }).from(schema.quotes).where(and(eq(schema.quotes.id, id), eq(schema.quotes.userId, userId)));
+  return row ? withPost(row) : null;
 }
 
 // Numéro DV-AAAA-NNNN attribué de façon atomique (compteur en base) : jamais choisi par le client.

@@ -13,6 +13,7 @@ import { type PostDetail, type PostView, type Reaction, youtubeIds } from "@/lib
 import { type T, useI18n } from "@/lib/i18n";
 import type { Quote, Settings } from "@/lib/model";
 import { WEB_HOME, useAccount } from "../lib/account";
+import { useFeedAlerts } from "../lib/alerts";
 import { comment, type Filter, loadFeed, loadPost, postFile, quoteFromPost, react } from "../lib/feed";
 import { avatarSrc } from "../lib/remote";
 import { go, href } from "../lib/route";
@@ -46,6 +47,9 @@ export default function FeedScreen({ settings, canCreate }: { settings: Settings
     window.addEventListener("online", again); // retour du réseau : le fil se met à jour tout seul
     return () => window.removeEventListener("online", again);
   }, [saved, filter, load]);
+  // nouvelle demande de devis ou relance arrivée (lib/alerts.ts) : elle apparaît dans le fil sans toucher « Actualiser »
+  const alerts = useFeedAlerts();
+  useEffect(() => { if (saved && alerts) void load(filter); }, [alerts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const more = async () => {
     if (!next) return;
@@ -135,7 +139,7 @@ function YouTube({ id }: { id: string }) {
   );
 }
 
-function Photo({ id, mime, name, single }: { id: string; mime: string; name: string; single: boolean }) {
+export function Photo({ id, mime, name, single }: { id: string; mime: string; name: string; single: boolean }) {
   const src = useFile(id, mime);
   // eslint-disable-next-line @next/next/no-img-element
   return src ? <img src={src} alt={name} className={`w-full bg-surface-2 object-cover ${single ? "" : "aspect-square"}`} /> : <span aria-hidden className={`block w-full animate-pulse bg-surface-2 ${single ? "aspect-[3/2]" : "aspect-square"}`} />;

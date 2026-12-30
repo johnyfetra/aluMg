@@ -22,6 +22,7 @@ import { isPhone } from "@/lib/phone";
 import { marginBasis, productionDays, quoteMargin } from "@/lib/costing";
 import { initSim, simulate } from "@/lib/procure";
 import { useContacts } from "@/lib/client";
+import RequestOrigin from "./quote/RequestOrigin";
 import { ApiError, request, trackDownload, useQuoteCatalog, useQuotes, useSettings } from "@/lib/client";
 import { useI18n } from "@/lib/i18n";
 import { type EditMode, editMode, type Line, lineMarks, type Quote, type Settings, lineSchema, type WorkType } from "@/lib/model";
@@ -373,6 +374,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
             {q.request.wantedDate && <div><dt className="inline text-muted">{t("req.wantedDate")} : </dt><dd className="inline font-medium">{q.request.wantedDate}</dd></div>}
           </dl>
           {q.request.message && <p className="max-h-48 overflow-y-auto whitespace-pre-line rounded-lg bg-surface-2 px-3 py-2 text-sm">{q.request.message}</p>}
+          {q.request.postId && <RequestOrigin postId={q.request.postId} t={t} />}
           {q.request.intake?.auto && (
             <div className="space-y-1.5 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5 text-sm" role="note">
               <p className="font-semibold">{t("intake.checks")}</p>

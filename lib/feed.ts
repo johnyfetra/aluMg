@@ -228,7 +228,7 @@ export async function quoteForPost(viewer: Viewer & { name: string }, postId: st
     project: (post.body.split("\n")[0] || "Demande du fil AluMg").slice(0, 200), delay: "", notes: "", lines, discount: 0, progress: 0, rev: 0,
     terms: { tva: settings.tva, deposit: settings.deposit, validityDays: settings.validityDays },
   };
-  const saved = await createQuote(viewer.id, quote, { request: { message: post.body.slice(0, 1500), siteAddress: draft.address, wantedDate: "", fromFeed: true, intake: draft.intake }, postId });
+  const saved = await createQuote(viewer.id, quote, { request: { message: post.body.slice(0, 1500), siteAddress: draft.address, wantedDate: "", fromFeed: true, intake: draft.intake, postId }, postId });
   return { ok: true, id: saved.id };
 }
 
