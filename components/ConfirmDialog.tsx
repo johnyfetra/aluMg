@@ -57,7 +57,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                 <p id="cf-msg" className="mt-1 text-sm leading-relaxed text-muted">{opts.message}</p>
               </div>
             </div>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            {/* trois choix : empilés (en ligne, ils dépassent de la fenêtre) */}
+            <div className={`flex flex-col-reverse gap-2 ${opts.altLabel ? "" : "sm:flex-row sm:justify-end"}`}>
               <button type="button" autoFocus={danger} className="btn-secondary" onClick={() => done(false)}>{t("dlg.cancel")}</button>
               {opts.altLabel && <button type="button" className="btn-secondary text-danger" onClick={() => done("alt")}>{opts.altLabel}</button>}
               <button type="button" autoFocus={!danger} className={danger ? "btn-primary !bg-danger !text-white hover:!brightness-110" : "btn-primary"} onClick={() => done(true)}>
