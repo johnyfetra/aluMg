@@ -7,7 +7,8 @@ import { BIO_MIN, type ProfileGap, profileGaps } from "@/lib/profile-check";
 type Item = { key: ProfileGap | "zones" | "year" | "works"; done: boolean; target: string; detail?: string };
 
 // Ce qui manque au profil, une étape à la fois : pourquoi c'est utile, comment le remplir, et un bouton qui mène au champ.
-// Les étapes exigées pour paraître dans la recherche des clients (lib/profile-check.ts) passent en premier et sont signalées.
+// Les étapes exigées pour paraître dans la recherche des clients (lib/profile-check.ts) passent en premier et sont signalées ;
+// les autres (zones, année, réalisations) sont facultatives : elles ne bloquent ni la recherche ni la réponse à une demande.
 export default function ProfileChecklist({ p, works, t }: { p: { logo: string; bio: string; city: string; specialties: readonly string[]; zones: readonly string[]; sinceYear: number | null }; works: number; t: T }) {
   const bio = p.bio.trim().length;
   const required = new Set<string>(profileGaps({ logo: "", bio: "", city: "", specialties: [] }));
@@ -50,7 +51,7 @@ export default function ProfileChecklist({ p, works, t }: { p: { logo: string; b
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                     {t(`pp.step.${i.key}`)}
-                    {required.has(i.key) && <span className="rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-semibold">{t("pp.neededSearch")}</span>}
+                    {required.has(i.key) ? <span className="rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-semibold">{t("pp.neededSearch")}</span> : <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted">{t("pp.optional")}</span>}
                   </span>
                   <span className="block text-sm text-muted">{t(`pp.tip.${i.key}`)}</span>
                   {i.detail && <span className="block text-xs font-medium text-warn">{i.detail}</span>}
