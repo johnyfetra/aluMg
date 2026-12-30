@@ -90,7 +90,8 @@ const MEASURE = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="80
 </svg>`;
 
 // Du plus ancien au plus récent : le message d'accueil arrive en tête du fil.
-const POSTS: { body: string; images: Img[]; audience?: "client" | "menuisier" }[] = [
+type Post = { body: string; images: Img[]; audience?: "client" | "menuisier" };
+const POSTS: Post[] = [
   {
     body: `🛡️ Vos coordonnées restent privées
 
@@ -201,6 +202,112 @@ Suivez nos tutos juste en dessous, et à vous la première demande ! 💪`,
   },
 ];
 
+
+// Illustrations des fonctions (déc. 2026) : un dessin simple par idée, lisible sans savoir lire le français.
+const frame = (title: string, body: string, bg = "#0F2540") => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <rect width="1200" height="800" fill="${bg}"/>
+  <path d="M60 60h22v52h52v22H60z" fill="#fff"/><path d="M98 60h36v36H98z" fill="${ORANGE}"/>
+  <text x="160" y="112" font-size="52" font-weight="700" fill="#fff" font-family="${FONT}">${title}</text>
+  ${body}
+</svg>`;
+const bar = (y: number, parts: number[], left: number, scale = 0.17) => {
+  let x = 90;
+  const segs = parts.map((p) => {
+    const w = p * scale, g = `<rect x="${x}" y="${y}" width="${w - 6}" height="70" rx="10" fill="${BLUE}"/><text x="${x + w / 2 - 3}" y="${y + 46}" font-size="28" font-weight="700" fill="#fff" text-anchor="middle" font-family="${FONT}">${p}</text>`;
+    x += w;
+    return g;
+  }).join("");
+  return `${segs}<rect x="${x}" y="${y}" width="${left * scale}" height="70" rx="10" fill="#2FB57A"/>${left * scale > 60 ? `<text x="${x + (left * scale) / 2}" y="${y + 46}" font-size="24" font-weight="700" fill="#fff" text-anchor="middle" font-family="${FONT}">${left}</text>` : ""}`;
+};
+const SERIES = frame("Débit marina · Débit exact", `
+  <rect x="90" y="220" width="460" height="150" rx="24" fill="#fff"/>
+  <text x="120" y="275" font-size="30" fill="#4A607A" font-family="${FONT}">Bâti (K56)</text>
+  <text x="120" y="340" font-size="56" font-weight="700" fill="${INK}" font-family="monospace">L − 45</text>
+  <path d="M590 295h120m-26-26 26 26-26 26" stroke="${ORANGE}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="750" y="220" width="360" height="150" rx="24" fill="${ORANGE}"/>
+  <text x="930" y="300" font-size="60" font-weight="700" fill="#fff" text-anchor="middle" font-family="${FONT}">1 455 mm</text>
+  <text x="930" y="345" font-size="30" fill="#fff" text-anchor="middle" font-family="${FONT}">× 2 · 45°</text>
+  <path d="M150 520h900l-60 80H210z" fill="#C9D3DE"/><path d="M150 520l60 80M1050 520l-60 80" stroke="#8A9BB0" stroke-width="4"/>
+  <text x="600" y="690" font-size="34" fill="#D6E8FA" text-anchor="middle" font-family="${FONT}">L = 1 500 · H = 1 200 · 0,5 mm</text>`);
+const CUTS = frame("Plan de coupe · Barre 5,80 m", `
+  ${bar(240, [1500, 1500, 1500, 1200], 80)}
+  ${bar(360, [1500, 1500, 1500, 1200], 80)}
+  ${bar(480, [1200, 1200, 1200, 1200], 980)}
+  <rect x="90" y="620" width="40" height="40" rx="8" fill="${BLUE}"/><text x="145" y="652" font-size="30" fill="#fff" font-family="${FONT}">Tapahina · coupe</text>
+  <rect x="520" y="620" width="40" height="40" rx="8" fill="#2FB57A"/><text x="575" y="652" font-size="30" fill="#fff" font-family="${FONT}">Tehirizina · chute à garder</text>
+  <text x="90" y="740" font-size="34" font-weight="700" fill="${ORANGE}" font-family="${FONT}">3 barres · 246 000 Ar · ny mora indrindra</text>`);
+const phone = (inner: string) => `<rect x="420" y="170" width="360" height="600" rx="48" fill="#fff"/><rect x="440" y="200" width="320" height="540" rx="28" fill="#EEF4FB"/>${inner}`;
+const OFFLINE = frame("Tsy mila internet · Hors ligne", phone(`
+  <rect x="470" y="240" width="260" height="60" rx="14" fill="${BLUE}"/><text x="600" y="282" font-size="28" font-weight="700" fill="#fff" text-anchor="middle" font-family="${FONT}">DEVIS</text>
+  <rect x="470" y="330" width="260" height="22" rx="11" fill="#C9D3DE"/><rect x="470" y="370" width="200" height="22" rx="11" fill="#C9D3DE"/><rect x="470" y="410" width="230" height="22" rx="11" fill="#C9D3DE"/>
+  <text x="600" y="520" font-size="44" font-weight="700" fill="${INK}" text-anchor="middle" font-family="${FONT}">356 400 Ar</text>`) + `
+  <g transform="translate(890 300)"><circle r="90" fill="#FF3B30"/><path d="M-50-15a70 70 0 0 1 100 0M-32 10a45 45 0 0 1 64 0" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"/><circle cy="35" r="10" fill="#fff"/><path d="M-60-60L60 60" stroke="#fff" stroke-width="12" stroke-linecap="round"/></g>
+  <text x="890" y="460" font-size="30" fill="#fff" text-anchor="middle" font-family="${FONT}">OK ✓</text>`);
+const CHAT = frame("Hafatra · Messagerie", phone(`
+  <rect x="460" y="240" width="230" height="64" rx="22" fill="#fff" stroke="#C9D3DE" stroke-width="2"/><text x="480" y="282" font-size="26" fill="${INK}" font-family="${FONT}">Salama, devis ?</text>
+  <rect x="510" y="330" width="230" height="64" rx="22" fill="${BLUE}"/><text x="530" y="372" font-size="26" fill="#fff" font-family="${FONT}">Eny, alefako 👍</text>
+  <rect x="460" y="420" width="190" height="64" rx="22" fill="#fff" stroke="#C9D3DE" stroke-width="2"/><text x="480" y="462" font-size="26" fill="${INK}" font-family="${FONT}">Misaotra !</text>`) + `
+  <g transform="translate(900 280)"><path d="M-55 40h110l-18-22V-15a37 37 0 0 0-74 0v33z" fill="#FFD60A"/><circle cy="58" r="14" fill="#FFD60A"/><circle cx="48" cy="-48" r="30" fill="#FF3B30"/><text x="48" y="-37" font-size="32" font-weight="700" fill="#fff" text-anchor="middle" font-family="${FONT}">1</text></g>`);
+
+// Fonctions de l'application, en mots simples : malgache d'abord, une ligne en français.
+const FEATURES: Post[] = [
+  { audience: "client", images: [], body: `🏠 Mila varavarankely na varavarana ?
+
+1️⃣ Soraty izay ilainao + sary
+2️⃣ Mahazo devis maromaro avy amin'ny mpandrafitra
+3️⃣ Ianao no misafidy
+
+Maimaim-poana ✅
+🇫🇷 Une demande, plusieurs devis, vous choisissez. Gratuit.` },
+  { audience: "menuisier", images: [], body: `⭐ Fenoy ny profil-nao
+
+Logo + filazana + tanàna + sehatra = hitan'ny mpanjifa amin'ny fikarohana.
+Profil tsy feno = tsy hita ❌
+
+👉 Menu › Vitrine
+🇫🇷 Profil complet = visible dans la recherche des clients.` },
+  { audience: "menuisier", images: [], body: `🔎 Asa vaovao ho anao
+
+Ao amin'ny fil : tsindrio « Demandes de devis » 👉 ny fangatahan'ny mpanjifa ihany no miseho.
+Valio amin'ny « Répondre par un devis ».
+
+🇫🇷 Filtre « Demandes de devis » : seulement les demandes des clients.` },
+  { audience: "menuisier", images: [drawing(CHAT, "hafatra.png")], body: `💬 Hafatra ao anaty app
+
+Miresaka mivantana amin'ny mpanjifa sy ny ekipa AluMg.
+🔔 Misy notification raha misy hafatra vaovao.
+
+🇫🇷 Messagerie et notifications dans l'app.` },
+  { audience: "menuisier", images: [drawing(OFFLINE, "tsy-mila-internet.png")], body: `📱 Devis na tsy misy internet
+
+Apk AluMg Devis : manaova devis na aiza na aiza, eny an-tokotany aza.
+Hizara amin'ny mpanjifa ? Tsindrio « Synchroniser » (mila internet kely).
+
+🇫🇷 Devis hors ligne ; synchronisez pour l'envoyer au client.` },
+  { audience: "menuisier", images: [], body: `💰 Fantaro ny tombony
+
+Isaky ny châssis : profilé + kojakoja + vera + asa.
+Hitanao avy hatrany raha very na mahazo ianao.
+
+🇫🇷 Prix de revient et marge de chaque châssis.` },
+  { audience: "menuisier", images: [drawing(CUTS, "plan-de-coupe.png")], body: `✂️ Plan de coupe mitsitsy
+
+Ampidiro ny barre amidin'ny mpamatsy (6 m, 5,80 m, 4 m) sy ny vidiny.
+Ny app no misafidy ny mora indrindra 💸
+Chute ≥ 50 cm 👉 tehirizina 🟩
+
+🇫🇷 L'app choisit les barres les moins chères et garde les chutes utiles.` },
+  { audience: "menuisier", images: [drawing(SERIES, "debit-marina.png")], body: `📐 Ny formule-nao manokana
+
+Prix fournisseurs › Séries et débit :
+soraty ny série (K56, T55…) sy ny déduction-nao, oh : Bâti = L − 45
+✅ Débit marina hatramin'ny 0,5 mm
+✅ Zoro 45° na 90°
+✅ Andramo avy hatrany
+
+🇫🇷 Vos formules de débit par série, exactes au demi-millimètre.` },
+];
+
 async function asJpeg(img: Img) {
   const raw = await img.load();
   const png = img.name.endsWith(".png");
@@ -221,15 +328,18 @@ async function main() {
       .returning({ id: schema.users.id });
     console.log("Compte « AluMg » créé");
   }
-  const start = Date.now() - POSTS.length * 3 * 3_600_000; // un message toutes les 3 heures, le dernier il y a 3 heures
-  for (const [i, p] of POSTS.entries()) {
-    const title = p.body.split("\n")[0];
-    const [done] = await db.select({ id: schema.posts.id }).from(schema.posts).where(and(eq(schema.posts.authorId, author.id), eq(schema.posts.body, p.body)));
-    if (done) { console.log("déjà publié :", title); continue; }
-    const files = await Promise.all(p.images.map(asJpeg));
-    const [post] = await db.insert(schema.posts).values({ authorId: author.id, body: p.body, city: "Madagascar", audience: p.audience ?? "all", createdAt: new Date(start + i * 3 * 3_600_000) }).returning({ id: schema.posts.id });
-    if (files.length) await db.insert(schema.postAttachments).values(files.map((f) => ({ postId: post.id, ...f })));
-    console.log("publié :", title, files.length ? `(${files.map((f) => `${f.name} ${Math.round(f.size / 1024)} ko`).join(", ")})` : "");
+  // chaque vague publiée à son heure : la première toutes les 3 heures, les fonctions toutes les 20 minutes jusqu'à maintenant
+  for (const [list, every] of [[POSTS, 3 * 3_600_000], [FEATURES, 20 * 60_000]] as const) {
+    const start = Date.now() - list.length * every;
+    for (const [i, p] of list.entries()) {
+      const title = p.body.split("\n")[0];
+      const [done] = await db.select({ id: schema.posts.id }).from(schema.posts).where(and(eq(schema.posts.authorId, author.id), eq(schema.posts.body, p.body)));
+      if (done) { console.log("déjà publié :", title); continue; }
+      const files = await Promise.all(p.images.map(asJpeg));
+      const [post] = await db.insert(schema.posts).values({ authorId: author.id, body: p.body, city: "Madagascar", audience: p.audience ?? "all", createdAt: new Date(start + (i + 1) * every - 60_000) }).returning({ id: schema.posts.id });
+      if (files.length) await db.insert(schema.postAttachments).values(files.map((f) => ({ postId: post.id, ...f })));
+      console.log("publié :", title, files.length ? `(${files.map((f) => `${f.name} ${Math.round(f.size / 1024)} ko`).join(", ")})` : "");
+    }
   }
 }
 
