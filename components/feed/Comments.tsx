@@ -1,8 +1,8 @@
 "use client";
-import { Send } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/ui";
-import { request } from "@/lib/client";
+import { request, useMe } from "@/lib/client";
+import CommentBox from "./CommentBox";
 import type { CommentView } from "@/lib/feed-model";
 import { type T, useI18n } from "@/lib/i18n";
 import { ago } from "./describe";
@@ -10,11 +10,11 @@ import { feedError } from "./feedError";
 
 export default function Comments({ postId, comments, canWrite, onSent, t }: { postId: string; comments: CommentView[]; canWrite: boolean; onSent: () => void; t: T }) {
   const { locale } = useI18n();
+  const { data: me } = useMe();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const send = async () => {
     if (!body.trim()) return;
     setBusy(true);
     setError("");
@@ -43,12 +43,7 @@ export default function Comments({ postId, comments, canWrite, onSent, t }: { po
           ))}
         </ul>
       )}
-      {canWrite && (
-        <form onSubmit={send} className="flex items-end gap-2">
-          <textarea aria-label={t("feed.commentPh")} rows={1} maxLength={1000} className="input min-h-10 flex-1 resize-y" placeholder={t("feed.commentPh")} value={body} onChange={(e) => setBody(e.target.value)} />
-          <button type="submit" className="btn-primary !min-h-10 !px-3" disabled={busy || !body.trim()} aria-label={t("feed.send")}><Send size={16} aria-hidden /></button>
-        </form>
-      )}
+      {canWrite && <CommentBox name={me?.name ?? ""} avatar={me?.avatar} value={body} onChange={setBody} onSubmit={() => void send()} busy={busy} t={t} />}
       {error && <p role="alert" className="text-sm font-medium text-danger">{error}</p>}
     </section>
   );

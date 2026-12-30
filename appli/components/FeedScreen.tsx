@@ -1,11 +1,12 @@
 "use client";
-import { Ban, FilePen, FilePlus2, FileSearch, FileText, Handshake, LogIn, MapPin, MessageSquare, Play, RefreshCw, Send, WifiOff } from "lucide-react";
+import { Ban, FilePen, FilePlus2, FileSearch, FileText, Handshake, LogIn, MapPin, MessageSquare, Play, RefreshCw, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/Toast";
 import { Avatar } from "@/components/ui";
 import { ago, itemChips, roleLabel } from "@/components/feed/describe";
 import RequestsChip from "@/components/feed/RequestsChip";
+import CommentBox from "@/components/feed/CommentBox";
 import ReactionPicker from "@/components/feed/ReactionPicker";
 import { RichText } from "@/components/feed/RichText";
 import { type PostDetail, type PostView, type Reaction, youtubeIds } from "@/lib/feed-model";
@@ -144,6 +145,7 @@ function Post({ post, offline, settings, canCreate, onChange }: { post: PostView
   const { t, locale } = useI18n();
   const toast = useToast();
   const ask = useConfirm();
+  const me = useAccount()?.account.name ?? "";
   const { quotes, save } = useQuotes();
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
@@ -180,8 +182,7 @@ function Post({ post, offline, settings, canCreate, onChange }: { post: PostView
       onChange({ ...post, reactions: counts, mine: kind });
     } catch (e) { fail(e); }
   };
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const send = async () => {
     if (!text.trim()) return;
     setSending(true);
     try {
@@ -292,12 +293,7 @@ function Post({ post, offline, settings, canCreate, onChange }: { post: PostView
               ))}
             </ul>
           )}
-          {post.status !== "closed" && (
-            <form onSubmit={send} className="flex items-end gap-2 pb-2">
-              <textarea aria-label={t("feed.commentPh")} rows={1} maxLength={1000} className="input min-h-10 flex-1 resize-y" placeholder={t("feed.commentPh")} value={text} onChange={(e) => setText(e.target.value)} />
-              <button type="submit" className="btn-primary !min-h-10 !px-3" disabled={sending || !text.trim()} aria-label={t("feed.send")}><Send size={16} aria-hidden /></button>
-            </form>
-          )}
+          {post.status !== "closed" && <div className="pb-2"><CommentBox name={me} value={text} onChange={setText} onSubmit={() => void send()} busy={sending} t={t} /></div>}
         </section>
       )}
     </article>

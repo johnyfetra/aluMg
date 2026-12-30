@@ -3,6 +3,7 @@ import { Plus, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { REACTIONS, reactionEmoji, type Reaction } from "@/lib/feed-model";
 import type { T } from "@/lib/i18n";
+import ReactionBadge from "./ReactionBadge";
 
 const MORE = ["🎉", "🙏", "👌", "✅", "🏠", "🪟", "🚪", "🛠️", "📐", "💰", "⏱️", "⭐", "😂", "🤔", "😢", "😡", "👀", "💯", "🙌", "🤩", "😎", "🥳", "❤️", "💙"];
 const FAVORITES = 6;
@@ -64,7 +65,7 @@ export default function ReactionPicker({ counts, mine, onReact, disabled, t }: {
         onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); show(); } }}
         className={`flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums hover:bg-surface-2 disabled:opacity-50 ${mine ? "text-primary" : "text-muted"}`}
       >
-        {shown.length ? <span aria-hidden className="flex -space-x-1 text-lg leading-none">{shown.map((k) => <span key={k}>{reactionEmoji(k)}</span>)}</span> : <ThumbsUp size={20} aria-hidden />}
+        {shown.length ? <span aria-hidden className="flex -space-x-1">{shown.map((k) => <ReactionBadge key={k} k={k} />)}</span> : <ThumbsUp size={20} aria-hidden />}
         {total > 0 && <span>{total}</span>}
       </button>
       {open && (

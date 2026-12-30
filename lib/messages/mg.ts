@@ -915,6 +915,8 @@ export const mg: Messages = {
   "feed.roleClient": "Mpanjifa",
   "feed.roleJoiner": "Mpandrafitra",
   "feed.roleTeam": "Ekipa AluMg",
+  "feed.commentAs": "Maneho hevitra amin'ny anaran'i {name}",
+  "feed.emoji": "Emoji",
   "feed.onlyRequests": "Fangatahana devis",
   "feed.proTitle": "Mijanòna ho matihanina",
   "feed.proMsg": "Alohan'ny hamaliana, fenoy ny mombamomba anao : tsy ao ny {list}. Mampatoky ny mpanjifa ny mombamomba feno ary mampiseho anao amin'ny fikarohana mpandrafitra.",

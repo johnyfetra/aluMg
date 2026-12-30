@@ -913,6 +913,8 @@ export const en: Messages = {
   "feed.roleClient": "Client",
   "feed.roleJoiner": "Joiner",
   "feed.roleTeam": "AluMg team",
+  "feed.commentAs": "Comment as {name}",
+  "feed.emoji": "Emoji",
   "feed.onlyRequests": "Quote requests",
   "feed.proTitle": "Stay professional",
   "feed.proMsg": "Before answering, complete your profile: {list} missing. A complete profile builds client trust and puts you in the joiner search.",

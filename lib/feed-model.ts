@@ -42,7 +42,7 @@ export type CommentInput = z.infer<typeof commentInputSchema>;
 // Réactions propres à AluMg (libellé dans feed.react.<clé>) ; on peut aussi réagir avec n'importe quel autre emoji (la réaction est alors l'emoji lui-même).
 export const REACTIONS = [
   { key: "useful", emoji: "👍" }, { key: "interested", emoji: "🙋" }, { key: "bravo", emoji: "👏" }, { key: "solid", emoji: "💪" }, { key: "idea", emoji: "💡" },
-  { key: "deal", emoji: "🤝" }, { key: "love", emoji: "😍" }, { key: "wow", emoji: "😮" }, { key: "top", emoji: "🔥" },
+  { key: "deal", emoji: "🤝" }, { key: "love", emoji: "❤️" }, { key: "wow", emoji: "😮" }, { key: "top", emoji: "🔥" },
 ] as const;
 type AppReaction = (typeof REACTIONS)[number]["key"];
 export type Reaction = AppReaction | (string & {});
