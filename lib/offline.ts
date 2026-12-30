@@ -31,6 +31,9 @@ export const readCached = <T,>(url: string) => read<T>(DATA + url);
 export const writeCached = (url: string, data: unknown) => isCached(url) && write(DATA + url, data);
 
 export const NEW_DRAFT = "new";
+// Brouillon repris : celui d'un nouveau devis n'a jamais de numéro (un numéro veut dire déjà enregistré) ; celui d'un devis existant part de sa version.
+export const usableDraft = (d: Quote | undefined, existing: Quote | undefined): d is Quote =>
+  !!d && (existing ? d.rev === existing.rev && d.status === existing.status : !d.number);
 export const loadDraft = (id: string) => read<Quote>(DRAFT + id);
 export const saveDraft = (id: string, q: Quote) => write(DRAFT + id, q);
 export const clearDraft = (id: string) => {
