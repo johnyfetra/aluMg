@@ -5,6 +5,7 @@ import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { LogoMark } from "@/components/Logo";
 import { useI18n } from "@/lib/i18n";
+import type { Messages } from "@/lib/messages/fr";
 import { setTheme, useTheme } from "@/lib/theme";
 import type { WorkType } from "@/lib/model";
 import { go, href, useRoute } from "../lib/route";
@@ -21,6 +22,7 @@ import { learnedAliases } from "../lib/remote";
 import FeedScreen from "./FeedScreen";
 import { useHideOnScroll } from "@/components/useHideOnScroll";
 import MessagesScreen from "./MessagesScreen";
+import { readAlerts, startAlerts, useFeedAlerts } from "../lib/alerts";
 import { startInbox, useUnread } from "../lib/chat";
 import Preview from "./Preview";
 import QuoteList, { blankQuote } from "./QuoteList";
@@ -44,6 +46,7 @@ export default function AppShell() {
   useTrialNotice();
   const theme = useTheme();
   const unread = useUnread();
+  const feedAlerts = useFeedAlerts();
   const tabsHidden = useHideOnScroll(`${screen}|${params.get("id") ?? ""}`);
   const [update, setUpdate] = useState<string | null>(null); // paquet téléchargé : proposer de redémarrer
   const id = params.get("id") ?? "";
@@ -70,6 +73,9 @@ export default function AppShell() {
   // messages relevés tant que l'application tourne, notification Android pour un nouveau message (lib/chat.ts)
   const connected = !!saved;
   useEffect(() => (connected ? startInbox((c) => go("messages", { id: c })) : undefined), [connected]);
+  // demandes de devis du fil : nouvelle demande, relance d'une demande sans devis (lib/alerts.ts) ; vues dès que le fil est à l'écran
+  useEffect(() => (connected ? startAlerts((k) => t(`notif.${k}` as keyof Messages), () => go("fil")) : undefined), [connected]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (screen === "fil" && feedAlerts) readAlerts(); }, [screen, feedAlerts]);
   // retour du site après inscription (mg.alumg.devis://connexion?code=…) : app déjà ouverte (appUrlOpen) ou lancée par le lien (getLaunchUrl)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -125,7 +131,7 @@ export default function AppShell() {
   const thread = screen === "messages" && !!id; // discussion ouverte : plein écran, sans barre d'onglets
   // configuration et fournisseurs : dans le menu du haut
   const tabs = [
-    { to: "fil", label: t("app.tab.feed"), Icon: Newspaper, on: screen === "fil" || screen === "connexion", badge: 0 },
+    { to: "fil", label: t("app.tab.feed"), Icon: Newspaper, on: screen === "fil" || screen === "connexion", badge: screen === "fil" ? 0 : feedAlerts },
     { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen === "list", badge: 0 },
     { to: "nouveau", label: t("app.tab.create"), Icon: Plus, on: screen === "nouveau", badge: 0 },
     { to: "messages", label: t("app.tab.messages"), Icon: MessageCircle, on: screen === "messages", badge: unread },
