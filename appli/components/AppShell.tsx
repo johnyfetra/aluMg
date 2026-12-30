@@ -14,9 +14,9 @@ import { refreshLicence, seeNow } from "../lib/licence";
 import { appReady, checkUpdate, installNow } from "../lib/update";
 import Editor from "./Editor";
 import { useToast } from "@/components/Toast";
-import { compressImage } from "@/lib/image";
-import { type PhotoReading, photoDraft } from "@/lib/photo-draft";
-import { api } from "../lib/remote";
+import { fileText } from "@/components/quote/importFile";
+import { importDraft } from "@/lib/import-draft";
+import { learnedAliases } from "../lib/remote";
 import FeedScreen from "./FeedScreen";
 import MessagesScreen from "./MessagesScreen";
 import { startInbox, useUnread } from "../lib/chat";
@@ -102,19 +102,19 @@ export default function AppShell() {
     save(q);
     go("devis", { id: q.id });
   };
-  // devis depuis une photo : lue sur le site (internet et compte requis), le devis est ensuite créé et modifié dans le téléphone
-  const fromPhoto = async (file: File) => {
+  // devis depuis une demande importée (photo, PDF, Word, Excel) : lue dans le téléphone, hors ligne compris ; vocabulaire appris relu quand il y a du réseau
+  const fromImport = async (file: File) => {
     if (!(await gate())) return;
     try {
-      const reading = await api<PhotoReading>("POST", "/api/photo-quote", { image: await compressImage(file, 1600, 0.85) });
-      const d = photoDraft(reading, settings);
+      const [text, learned] = await Promise.all([fileText(file), learnedAliases()]);
+      const d = importDraft(text, settings, learned);
+      if (!d) return toast.error(t("photo.title"), t("photo.none"));
       const q = { ...blankQuote(settings, quotes, d.lines[0]), lines: d.lines, request: d.request };
       save(q);
       go("devis", { id: q.id });
     } catch (e) {
       const code = (e as Error).message;
-      if (code === "no_account") go("connexion");
-      else toast.error(t("photo.title"), t(code === "unreadable" ? "photo.none" : code === "unverified" ? "app.unverified" : "photo.unavailable"));
+      toast.error(t("photo.title"), t(code === "bad_file" ? "photo.badFile" : code === "too_big" ? "photo.tooBig" : "photo.failed"));
     }
   };
   const quote = quotes.find((q) => q.id === id);
@@ -169,7 +169,7 @@ export default function AppShell() {
               </a>
               <h1 className="text-xl font-bold">{t("editor.titleNew")}</h1>
             </div>
-            <WorkPicker onPick={create} onPhoto={fromPhoto} />
+            <WorkPicker onPick={create} onImport={fromImport} />
           </div>
         ) : screen === "connexion" ? (
           <Login />

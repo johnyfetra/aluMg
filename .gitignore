@@ -61,3 +61,6 @@ next-env.d.ts
 
 # études et documents produits par les agents BMAD (stratégie, prix) : hors du dépôt public
 /_bmad-output/
+
+# fichiers de lecture locale des demandes (OCR, PDF.js), copiés depuis node_modules à l'installation
+/public/ocr/

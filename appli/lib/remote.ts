@@ -1,8 +1,9 @@
 "use client";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
+import type { WorkType } from "@/lib/model";
 import { appToken, call, logout, WEB_HOME } from "./account";
 
-// Appels au site avec le jeton du compte (fil, messagerie). Erreurs : offline, no_account (jeton absent ou révoqué), unverified, unreadable, closed, not_found, blocked, too_big, error.
+// Appels au site avec le jeton du compte (fil, messagerie). Erreurs : offline, no_account (jeton absent ou révoqué), unverified, closed, not_found, blocked, too_big, error.
 export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<T> {
   const t = appToken();
   if (!t) throw new Error("no_account");
@@ -18,7 +19,7 @@ export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?
   }
   if (r.status >= 400) {
     const code = (r.data as { error?: string } | null)?.error;
-    throw new Error(code === "closed" || code === "blocked" || code === "too_big" || code === "unverified" || code === "unreadable" ? code : r.status === 404 ? "not_found" : "error");
+    throw new Error(code === "closed" || code === "blocked" || code === "too_big" || code === "unverified" ? code : r.status === 404 ? "not_found" : "error");
   }
   return r.data as T;
 }
@@ -45,3 +46,19 @@ export function fileSrc(path: string, mime: string): Promise<string> {
 
 // Image servie par le site (logo /api/public/…, marque /brand/…) ou data URL : utilisable telle quelle dans l'app.
 export const avatarSrc = (src: string) => (src.startsWith("/") ? `${WEB_HOME}${src}` : src);
+
+// Vocabulaire appris du compte pour lire les demandes importées : relu en ligne, gardé dans le téléphone pour le hors ligne.
+const ALIASES = "alumg.app.aliases";
+export async function learnedAliases(): Promise<Record<string, WorkType>> {
+  try {
+    const { aliases } = await api<{ aliases: Record<string, WorkType> }>("GET", "/api/import-aliases");
+    localStorage.setItem(ALIASES, JSON.stringify(aliases));
+    return aliases;
+  } catch {
+    try {
+      return JSON.parse(localStorage.getItem(ALIASES) ?? "{}");
+    } catch {
+      return {};
+    }
+  }
+}

@@ -13,7 +13,7 @@ function fromItem(i: PostItem): { line: Line; keys: AssumptionKey[] } {
   const openable = category === "fenetre" || category === "porte";
   const line = toLine({
     category, ...patch,
-    ...(i.opening && openable && work !== "naco" ? { opening: i.opening } : {}),
+    ...(i.opening && openable && work !== "naco" ? { opening: i.opening } : category === "porte" ? { opening: "ouvrant" as const, leaves: 1 } : {}), // une porte sans précision : battante, un vantail
     // cotes inconnues : taille courante du type d'ouvrage (porte 90 × 210…), à vérifier
     width: i.width && i.measure !== "onsite" ? i.width : DEFAULT_SIZE[category].w,
     height: i.height && i.measure !== "onsite" ? i.height : DEFAULT_SIZE[category].h,

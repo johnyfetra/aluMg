@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 MIN_NATIVE="1.12"
 export NEXT_PUBLIC_BUNDLE="${NEXT_PUBLIC_BUNDLE:-$(date -u +%Y%m%d%H%M%S)}"
 # fichiers du site dont l'app a besoin (décor de la vue 3D, fond des discussions) : l'export ne sert que appli/public
-rm -rf public && mkdir -p public/brand && cp -R ../public/3d public/ && cp ../public/brand/chat-pattern-*.svg public/brand/
+rm -rf public && mkdir -p public/brand && cp -R ../public/3d public/ && cp ../public/brand/chat-pattern-*.svg public/brand/ && cp -R ../public/ocr public/ # OCR des demandes importées, hors ligne
 (cd .. && ./node_modules/.bin/next build appli)
 dest=../public/downloads/appli
 mkdir -p "$dest"

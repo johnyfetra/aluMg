@@ -8,8 +8,9 @@ import ProfileNeeds from "./ProfileNeeds";
 import QuoteDiscussion from "./QuoteDiscussion";
 import QuoteStatusBar from "./QuoteStatusBar";
 import { useToast } from "./Toast";
-import { compressImage } from "@/lib/image";
-import { type PhotoReading, photoDraft } from "@/lib/photo-draft";
+import { importDraft } from "@/lib/import-draft";
+import type { Aliases } from "@/lib/request-reader";
+import { fileText } from "./quote/importFile";
 import { openTariffs } from "./TariffsPanel";
 import ClientDirectory from "./ClientDirectory";
 import ClientMessage from "./quote/ClientMessage";
@@ -104,18 +105,20 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
     setLayout("cards");
     setPicking(false);
   };
-  // ouvrages lus sur une photo : ajoutés au devis, avec leurs points à vérifier (sauf pour une demande de client, qui garde la sienne)
-  const fromPhoto = async (file: File) => {
+  // demande importée (photo, PDF, Word, Excel), lue sur l'appareil : ouvrages ajoutés avec leurs points à vérifier (une demande de client garde la sienne)
+  const fromImport = async (file: File) => {
     try {
-      const reading = await request<PhotoReading>("POST", "/api/photo-quote", { image: await compressImage(file, 1600, 0.85) });
-      const d = photoDraft(reading, eff);
+      const [text, learned] = await Promise.all([fileText(file), request<{ aliases: Aliases }>("GET", "/api/import-aliases").then((r) => r.aliases, () => ({}))]);
+      const d = importDraft(text, eff, learned);
+      if (!d) return toast.error(t("photo.title"), t("photo.none"));
       setQ((c) => ({ ...c, lines: [...c.lines, ...d.lines], request: c.request ?? d.request }));
       setOpenIds((o) => new Set([...o, ...d.lines.map((l) => l.id)]));
       setLayout("cards");
       setPicking(false);
       toast.success(t("photo.title"), t("photo.added").replace("{n}", String(d.lines.length)));
     } catch (e) {
-      toast.error(t("photo.title"), t(e instanceof ApiError && e.code === "unreadable" ? "photo.none" : "photo.unavailable"));
+      const code = (e as Error).message;
+      toast.error(t("photo.title"), t(code === "bad_file" ? "photo.badFile" : code === "too_big" ? "photo.tooBig" : "photo.failed"));
     }
   };
   const marks = lineMarks(q.lines);
@@ -359,25 +362,22 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
         <section className="card space-y-2 border-c3" aria-labelledby="h-req" role="note">
           <h2 id="h-req" className="flex items-center gap-2 text-lg font-semibold">
             <Inbox size={20} aria-hidden className="text-c3" />
-            {t(q.request.fromPhoto ? "photo.requestTitle" : q.request.fromFeed ? "feed.requestTitle" : "editor.requestTitle")}
+            {t(q.request.fromImport ? "photo.requestTitle" : q.request.fromFeed ? "feed.requestTitle" : "editor.requestTitle")}
           </h2>
-          <p className="text-sm text-muted">{t(q.request.fromPhoto ? "photo.requestHint" : "editor.requestHint")}</p>
+          <p className="text-sm text-muted">{t(q.request.fromImport ? "photo.requestHint" : "editor.requestHint")}</p>
           <dl className="grid gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
             <div><dt className="inline text-muted">{t("editor.clientName")} : </dt><dd className="inline font-medium">{q.client.name}</dd></div>
             <div><dt className="inline text-muted">{t("editor.clientPhone")} : </dt><dd className="inline font-medium">{q.client.phone}</dd></div>
             {q.request.siteAddress && <div><dt className="inline text-muted">{t("editor.clientAddress")} : </dt><dd className="inline font-medium">{q.request.siteAddress}</dd></div>}
             {q.request.wantedDate && <div><dt className="inline text-muted">{t("req.wantedDate")} : </dt><dd className="inline font-medium">{q.request.wantedDate}</dd></div>}
           </dl>
-          {q.request.message && <p className="whitespace-pre-line rounded-lg bg-surface-2 px-3 py-2 text-sm">{q.request.message}</p>}
+          {q.request.message && <p className="max-h-48 overflow-y-auto whitespace-pre-line rounded-lg bg-surface-2 px-3 py-2 text-sm">{q.request.message}</p>}
           {q.request.intake?.auto && (
             <div className="space-y-1.5 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2.5 text-sm" role="note">
               <p className="font-semibold">{t("intake.checks")}</p>
               {q.request.intake.checks.length === 0 && <p className="text-muted">{t("intake.checksNone")}</p>}
               <ul className="list-disc space-y-0.5 pl-5 text-[13px]">
-                {q.request.intake.checks.map((c) => {
-                  const idx = q.lines.findIndex((l) => l.id === c.lineId);
-                  return idx < 0 ? null : <li key={c.lineId}><strong>{lineMarks(q.lines)[idx]}</strong> · {c.keys.map((k) => t(`intake.as.${k as "size"}`)).join(", ")}</li>;
-                })}
+                {groupChecks(q.request.intake.checks, q.lines).map((g) => <li key={g.keys}><strong>{g.marks.join(", ")}</strong> · {g.keys.split("|").map((k) => t(`intake.as.${k as "size"}`)).join(", ")}</li>)}
               </ul>
               {q.request.intake.unsupported.length > 0 && <p className="text-[13px]">{t("intake.unsupported")} : {q.request.intake.unsupported.join(", ")}.</p>}
               {q.request.intake.urgent && <p className="text-[13px] font-semibold text-warn">{t("intake.urgent")}</p>}
@@ -587,7 +587,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
             {!locked &&
               (picking || q.lines.length === 0 ? (
                 <div data-tour="add-line" className="card space-y-3">
-                  <WorkPicker onPick={addLine} onPhoto={fromPhoto} />
+                  <WorkPicker onPick={addLine} onImport={fromImport} />
                   {q.lines.length > 0 && <button type="button" className="btn-secondary w-full" onClick={() => setPicking(false)}>{t("dlg.cancel")}</button>}
                 </div>
               ) : (
@@ -630,4 +630,17 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
       </div>
     </div>
   );
+}
+
+// Ouvrages qui ont les mêmes points à vérifier : une seule ligne (« F-01, F-02, P-01 · Couleur à confirmer »).
+function groupChecks(checks: { lineId: string; keys: string[] }[], lines: Line[]) {
+  const marks = lineMarks(lines);
+  const groups = new Map<string, string[]>();
+  for (const c of checks) {
+    const i = lines.findIndex((l) => l.id === c.lineId);
+    if (i < 0) continue;
+    const k = c.keys.join("|");
+    groups.set(k, [...(groups.get(k) ?? []), marks[i]]);
+  }
+  return [...groups].map(([keys, m]) => ({ keys, marks: m }));
 }
