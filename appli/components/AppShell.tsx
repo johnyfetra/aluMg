@@ -15,6 +15,7 @@ import { appReady, checkUpdate, installNow } from "../lib/update";
 import Editor from "./Editor";
 import { useToast } from "@/components/Toast";
 import { fileText } from "@/components/quote/importFile";
+import { IMPORT_ENABLED } from "@/lib/features";
 import { importDraft } from "@/lib/import-draft";
 import { learnedAliases } from "../lib/remote";
 import FeedScreen from "./FeedScreen";
@@ -169,7 +170,7 @@ export default function AppShell() {
               </a>
               <h1 className="text-xl font-bold">{t("editor.titleNew")}</h1>
             </div>
-            <WorkPicker onPick={create} onImport={fromImport} />
+            <WorkPicker onPick={create} onImport={IMPORT_ENABLED ? fromImport : undefined} />
           </div>
         ) : screen === "connexion" ? (
           <Login />

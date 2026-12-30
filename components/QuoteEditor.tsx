@@ -8,6 +8,7 @@ import ProfileNeeds from "./ProfileNeeds";
 import QuoteDiscussion from "./QuoteDiscussion";
 import QuoteStatusBar from "./QuoteStatusBar";
 import { useToast } from "./Toast";
+import { IMPORT_ENABLED } from "@/lib/features";
 import { importDraft } from "@/lib/import-draft";
 import type { Aliases } from "@/lib/request-reader";
 import { fileText } from "./quote/importFile";
@@ -587,7 +588,7 @@ function Form({ existing, settings }: { existing?: Quote; settings: Settings }) 
             {!locked &&
               (picking || q.lines.length === 0 ? (
                 <div data-tour="add-line" className="card space-y-3">
-                  <WorkPicker onPick={addLine} onImport={fromImport} />
+                  <WorkPicker onPick={addLine} onImport={IMPORT_ENABLED ? fromImport : undefined} />
                   {q.lines.length > 0 && <button type="button" className="btn-secondary w-full" onClick={() => setPicking(false)}>{t("dlg.cancel")}</button>}
                 </div>
               ) : (
