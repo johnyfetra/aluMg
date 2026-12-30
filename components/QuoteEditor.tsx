@@ -26,7 +26,7 @@ import { activeLines, totals } from "@/lib/totals";
 import { useConfirm } from "@/components/ConfirmDialog";
 import WorkPicker, { lineOf, patchLine } from "./quote/WorkPicker";
 import { useDraft } from "./quote/useDraft";
-import { useLeaveGuard } from "./quote/useLeaveGuard";
+import { useLeaveGuard } from "./useLeaveGuard";
 import WhatsAppButton from "./quote/WhatsAppButton";
 import { LineCard } from "./quote/LineCard";
 import TwinsNotice from "./quote/TwinsNotice";

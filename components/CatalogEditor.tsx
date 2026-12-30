@@ -22,7 +22,8 @@ const TABS = [
 
 // Catalogue des fournisseurs en quatre onglets (profilés, accessoires, vitrage, couleurs et gammes). Sert au catalogue général et au catalogue propre à un devis.
 // onItemSaved : appelé après l'enregistrement d'un article dans sa fenêtre (la page des fournisseurs enregistre alors le catalogue sans attendre).
-export default function CatalogEditor({ market: m, onChange, onItemSaved, t }: { market: Market; onChange: (m: Market) => void; onItemSaved?: (m: Market) => void; t: T }) {
+// onDraft : une série est ouverte avec des changements pas encore ajoutés au catalogue (la page prévient avant de partir).
+export default function CatalogEditor({ market: m, onChange, onItemSaved, onDraft, t }: { market: Market; onChange: (m: Market) => void; onItemSaved?: (m: Market) => void; onDraft?: (dirty: boolean) => void; t: T }) {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("systems");
   const setM = (next: Market | ((cur: Market) => Market)) => onChange(typeof next === "function" ? next(m) : next);
   const setOff = (patch: NonNullable<Market["off"]>) => setM((cur) => ({ ...cur, off: { ...cur.off, ...patch } }));
@@ -72,7 +73,7 @@ export default function CatalogEditor({ market: m, onChange, onItemSaved, t }: {
 
       <ItemDialog item={draft} market={m} t={t} onCancel={() => setDraft(null)} onSave={(x, asRef) => { const next = saveItem(m, x, asRef); onChange(next); setDraft(null); onItemSaved?.(next); }} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-4">
-        {tab === "systems" && <SystemsEditor market={m} onChange={setM} t={t} />}
+        {tab === "systems" && <SystemsEditor market={m} onChange={setM} onDraft={onDraft} t={t} />}
         {tab === "profiles" && (
           <>
             {intro("profiles", t("cat.profiles.intro"))}

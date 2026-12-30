@@ -2409,6 +2409,8 @@ export const fr = {
   "editor.delayValue": "{n} jours ouvrés après acompte",
   "cost.times": "Temps d'atelier et seuil d'alerte",
   "cost.timesNote": "Ces temps donnent le délai de fabrication proposé dans chaque devis. Le seuil signale un bénéfice trop faible sur le matériel.",
+  "settings.leaveText": "Vos modifications ne sont pas enregistrées.",
+  "settings.leaveDraft": "Une série est en cours de modification : touchez « Enregistrer » sous la série, puis « Enregistrer les réglages ».",
   "editor.leaveTitle": "Quitter sans enregistrer ?",
   "editor.leaveText": "Ce devis n'est pas enregistré. Enregistrez-le pour ne rien perdre.",
   "editor.leaveSave": "Enregistrer et quitter",

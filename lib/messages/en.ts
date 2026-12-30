@@ -2409,6 +2409,8 @@ export const en: Messages = {
   "editor.delayValue": "{n} working days after deposit",
   "cost.times": "Workshop times and alert threshold",
   "cost.timesNote": "These times give the production lead time suggested in each quote. The threshold flags a profit too low over materials.",
+  "settings.leaveText": "Your changes are not saved.",
+  "settings.leaveDraft": "A series is being edited: tap “Save” under the series, then “Save settings”.",
   "editor.leaveTitle": "Leave without saving?",
   "editor.leaveText": "This quote is not saved. Save it so you lose nothing.",
   "editor.leaveSave": "Save and leave",

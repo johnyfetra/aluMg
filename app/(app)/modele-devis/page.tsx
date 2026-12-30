@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import DocStyleEditor from "@/components/DocStyleEditor";
 import { CompanyTabs } from "@/components/SectionTabs";
+import { useSaveGuard } from "@/components/useLeaveGuard";
 import { useSettings } from "@/lib/client";
 import { useToast } from "@/components/Toast";
 import { useI18n } from "@/lib/i18n";
@@ -24,20 +25,26 @@ function Form({ initial }: { initial: Settings }) {
   const [busy, setBusy] = useState(false);
   const dirty = JSON.stringify(s.docStyle) !== JSON.stringify(initial.docStyle);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const persist = async () => {
     setBusy(true);
     try {
       await save({ ...initial, docStyle: s.docStyle }); // seul le modèle change : le reste des réglages reste tel qu'il est
       setMsg(null);
       toast.success(t("toast.designSaved"), t("settings.saved"));
+      return true;
     } catch {
       setMsg({ ok: false, text: t("common.error") });
       toast.error(t("toast.errorTitle"), t("toast.errorText"));
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void persist();
+  };
+  useSaveGuard(dirty, persist);
 
   return (
     <form onSubmit={submit} className="space-y-6">

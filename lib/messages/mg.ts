@@ -2411,6 +2411,8 @@ export const mg: Messages = {
   "editor.delayValue": "Andro fiasana {n} aorian'ny loka",
   "cost.times": "Fotoana amin'ny atelier sy fetra fampitandremana",
   "cost.timesNote": "Ireo fotoana ireo no manome ny faharetan'ny fanamboarana atolotra isaky ny tolotra. Ny fetra dia mampitandrina raha kely loatra ny tombony amin'ny fitaovana.",
+  "settings.leaveText": "Tsy voatahiry ny fanovana nataonao.",
+  "settings.leaveDraft": "Misy série ovaina : tsindrio « Enregistrer » eo ambanin'ny série, avy eo « Enregistrer les réglages ».",
   "editor.leaveTitle": "Hiala tsy mitahiry?",
   "editor.leaveText": "Mbola tsy voatahiry ity tolotra ity. Tahirizo mba tsy hisy ho very.",
   "editor.leaveSave": "Tahirizo dia mialà",

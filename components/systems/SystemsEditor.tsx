@@ -12,20 +12,21 @@ const MAX = 30;
 
 // Gammes du menuisier dans le catalogue : liste, création depuis un modèle, modification dans un formulaire avec essai des formules.
 // Une gamme n'entre dans le catalogue que valide : le reste des réglages s'enregistre toujours.
-export default function SystemsEditor({ market, onChange, t }: { market: Market; onChange: (m: Market) => void; t: T }) {
+export default function SystemsEditor({ market, onChange, onDraft, t }: { market: Market; onChange: (m: Market) => void; onDraft?: (dirty: boolean) => void; t: T }) {
   const ask = useConfirm();
   const [open, setOpen] = useState<ProfileSystem | null>(null);
   const list = market.systems ?? [];
   const save = (s: ProfileSystem) => {
     onChange({ ...market, systems: list.some((x) => x.id === s.id) ? list.map((x) => (x.id === s.id ? s : x)) : [...list, s] });
     setOpen(null);
+    onDraft?.(false);
   };
   const remove = async (s: ProfileSystem) => {
     if (await ask({ message: t("sys.deleteConfirm").replace("{name}", s.name), tone: "danger", confirmLabel: t("common.delete") })) onChange({ ...market, systems: list.filter((x) => x.id !== s.id) });
   };
   const create = (kind: keyof typeof SYSTEM_TEMPLATES) => setOpen(SYSTEM_TEMPLATES[kind](crypto.randomUUID(), ""));
 
-  if (open) return <SystemForm key={open.id} initial={open} onSave={save} onCancel={() => setOpen(null)} t={t} />;
+  if (open) return <SystemForm key={open.id} initial={open} onSave={save} onCancel={() => { setOpen(null); onDraft?.(false); }} onDirty={onDraft} t={t} />;
   return (
     <div className="space-y-4">
       <p className="max-w-3xl text-sm text-muted">{t("sys.intro")}</p>

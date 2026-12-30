@@ -3,6 +3,7 @@ import { LoadingState, ErrorState } from "@/components/Feedback";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import CatalogEditor from "@/components/CatalogEditor";
+import { useSaveGuard } from "@/components/useLeaveGuard";
 import { useSettings } from "@/lib/client";
 import { useToast } from "@/components/Toast";
 import { useI18n } from "@/lib/i18n";
@@ -22,16 +23,20 @@ function Form({ initial }: { initial: Settings }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const dirty = JSON.stringify(m) !== JSON.stringify(initial.market);
 
+  const [draft, setDraft] = useState(false); // série ouverte avec des changements pas encore ajoutés au catalogue
   const persist = async (market: Market) => {
     try {
       await save({ ...initial, market });
       setMsg(null);
       toast.success(t("toast.catalogSaved"), t("market.saved"));
+      return true;
     } catch {
       setMsg({ ok: false, text: t("common.error") });
       toast.error(t("toast.errorTitle"), t("toast.errorText"));
+      return false;
     }
   };
+  useSaveGuard(dirty, () => persist(m), draft);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     void persist(m);
@@ -54,7 +59,7 @@ function Form({ initial }: { initial: Settings }) {
           </button>
         </div>
       </div>
-      <CatalogEditor market={m} onChange={setM} onItemSaved={persist} t={t} />
+      <CatalogEditor market={m} onChange={setM} onItemSaved={(next) => void persist(next)} onDraft={setDraft} t={t} />
     </form>
   );
 }

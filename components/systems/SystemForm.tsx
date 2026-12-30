@@ -1,6 +1,6 @@
 "use client";
 import { Calculator, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fmt } from "@/lib/calc";
 import { tariffLabel } from "@/lib/describe";
 import type { T } from "@/lib/i18n";
@@ -53,10 +53,13 @@ function Rows<R>({ title, hint, rows, head, render, onChange, onTouch, blank, ma
   );
 }
 
-export default function SystemForm({ initial, onSave, onCancel, t }: { initial: ProfileSystem; onSave: (s: ProfileSystem) => void; onCancel: () => void; t: T }) {
+export default function SystemForm({ initial, onSave, onCancel, onDirty, t }: { initial: ProfileSystem; onSave: (s: ProfileSystem) => void; onCancel: () => void; onDirty?: (dirty: boolean) => void; t: T }) {
   const [s, setS] = useState(initial);
   const [dims, setDims] = useState({ width: 1500, height: 1200, leaves: 2 });
   const set = (p: Partial<ProfileSystem>) => setS((cur) => ({ ...cur, ...p }));
+  const changed = JSON.stringify(s) !== JSON.stringify(initial);
+  useEffect(() => onDirty?.(changed), [changed, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]); // formulaire fermé (autre onglet) : plus rien en cours
   const issues = useMemo(() => issuesOf(s), [s]);
   const valid = Object.keys(issues).length === 0;
   // une erreur s'affiche une fois la ligne modifiée, ou toutes au clic sur Enregistrer : une ligne neuve n'est pas rouge d'emblée
