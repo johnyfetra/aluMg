@@ -341,7 +341,7 @@ const requestSchema = z.object({
   wantedDate: text(40),
   // quand les ouvrages ont été déduits du texte du client (assistant) : ce que le menuisier doit vérifier
   fromFeed: z.boolean().optional(), // réponse à une demande publiée sur le fil (lib/feed.ts) : libellés de l'éditeur adaptés
-  fromPhoto: z.boolean().optional(), // devis préparé depuis une photo (lib/photo-quote.ts) : le menuisier garde ses points à vérifier
+  fromImport: z.boolean().optional(), // devis préparé depuis une demande importée (photo, PDF, Word, Excel : lib/import-draft.ts) : ses points à vérifier restent
   postId: z.uuid().optional(), // devis fait dans l'application AluMg Devis en réponse à cette demande : rattaché à la synchronisation (lib/app-sync.ts)
   intake: z.object({ auto: z.boolean(), checks: z.array(z.object({ lineId: z.string().max(64), keys: z.array(z.string().max(20)).max(8) })).max(30), unsupported: z.array(z.string().max(60)).max(10), urgent: z.boolean() }).optional(),
 });

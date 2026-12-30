@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { canon } from "./twins";
 import { getDb, schema } from "./db";
+import { learnFrom } from "./import-learning";
 import { clientAccountById } from "./contacts";
 import { notify } from "./notifications";
 import { normalizePhone } from "./phone";
@@ -58,7 +59,7 @@ export async function createQuote(userId: string, q: Quote, opts: { clientId?: s
     date: new Date().toISOString(),
     clientId,
     // devis depuis une photo : seuls le texte lu et les points à vérifier sont gardés (jamais un rattachement à une demande)
-    request: opts.request ?? (q.request?.fromPhoto ? { message: q.request.message, siteAddress: q.request.siteAddress, wantedDate: "", fromPhoto: true, intake: q.request.intake } : null),
+    request: opts.request ?? (q.request?.fromImport ? { message: q.request.message, siteAddress: q.request.siteAddress, wantedDate: "", fromImport: true, intake: q.request.intake } : null),
     progress: 0,
     lostReason: undefined, // posés par le serveur seulement
     changeTopic: undefined,
@@ -68,6 +69,7 @@ export async function createQuote(userId: string, q: Quote, opts: { clientId?: s
     status: !clientId && q.status === "requested" ? "draft" : q.status,
   };
   await db.insert(schema.quotes).values({ id: saved.id, userId, number: saved.number, status: saved.status, clientId, progress: 0, data: saved, postId: opts.postId ?? null });
+  if (saved.request?.fromImport) await learnFrom(userId, saved.request.message, saved.lines).catch((e) => console.error("[alumg] exemple d'import non gardé", e));
   return saved;
 }
 

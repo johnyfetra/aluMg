@@ -676,3 +676,19 @@ export const acquaintances = pgTable(
   },
   (t) => [uniqueIndex("acquaintances_pk").on(t.fromId, t.toId), index("acquaintances_to_idx").on(t.toId, t.status)],
 );
+
+// Demandes importées (photo, PDF, Word, Excel) puis validées par le menuisier : texte lu et ouvrages enregistrés.
+// Le vocabulaire du menuisier en est tiré pour ce compte seulement (lib/import-learning.ts) : la lecture s'adapte à ses habitudes.
+export const importExamples = pgTable(
+  "import_examples",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    items: jsonb("items").$type<PostItem[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("import_examples_user_idx").on(t.userId, t.createdAt)],
+);
