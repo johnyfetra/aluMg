@@ -949,6 +949,7 @@ export const mg: Messages = {
   "pp.zonesPh": "Faritra, tanàna na fokontany…",
   "pp.zonesQuick": "Haingana:",
   "pp.wholeCountry": "Madagasikara manontolo",
+  "pp.wholeCountryNote": "Voafaoka ny firenena manontolo: tsy ilaina ny manampy faritra hafa.",
   "tags.more": "Hanampy…",
   "pp.bioCount": "Litera {n} / {min} farafahakeliny",
   "pp.step.logo": "Ampidiro ny logo-nao",

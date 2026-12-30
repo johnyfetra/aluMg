@@ -8,8 +8,9 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 // Champ à badges : chaque valeur est un badge dans le champ, la saisie filtre les suggestions et Entrée (ou la virgule) ajoute
 // la suggestion en surbrillance, ou le texte tapé s'il n'y en a pas (valeur libre : un quartier, une ville). Retour arrière retire le dernier badge.
 // `quick` : choix fréquents affichés en badges sous le champ, ajoutés d'un clic.
-export default function TagInput({ id, value, onChange, suggestions, quick = [], quickLabel, max = 10, placeholder, "aria-describedby": describedBy }: {
-  id: string; value: string[]; onChange: (v: string[]) => void; suggestions: readonly string[]; quick?: readonly { value: string; label: string }[]; quickLabel?: string; max?: number; placeholder?: string; "aria-describedby"?: string;
+// `all` : valeur qui couvre toutes les autres (« Madagascar ») : choisie, elle les remplace et le champ n'en propose plus.
+export default function TagInput({ id, value, onChange, suggestions, quick = [], quickLabel, all, allNote, max = 10, placeholder, "aria-describedby": describedBy }: {
+  id: string; value: string[]; onChange: (v: string[]) => void; suggestions: readonly string[]; quick?: readonly { value: string; label: string }[]; quickLabel?: string; all?: string; allNote?: string; max?: number; placeholder?: string; "aria-describedby"?: string;
 }) {
   const { t } = useI18n();
   const uid = useId();
@@ -18,7 +19,8 @@ export default function TagInput({ id, value, onChange, suggestions, quick = [],
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const full = value.length >= max;
+  const covered = !!all && value.some((v) => fold(v) === fold(all));
+  const full = value.length >= max || covered;
   const shown = useMemo(() => {
     const q = fold(text.trim());
     return suggestions.filter((s) => !value.some((v) => fold(v) === fold(s)) && (!q || fold(s).includes(q)));
@@ -26,7 +28,8 @@ export default function TagInput({ id, value, onChange, suggestions, quick = [],
 
   const add = (raw: string) => {
     const v = raw.trim().slice(0, 60);
-    if (v && !full && !value.some((x) => fold(x) === fold(v))) onChange([...value, v]);
+    if (all && fold(v) === fold(all)) onChange([all]);
+    else if (v && !full && !value.some((x) => fold(x) === fold(v))) onChange([...value, v]);
     setText("");
     setActive(0);
   };
@@ -87,6 +90,7 @@ export default function TagInput({ id, value, onChange, suggestions, quick = [],
           ))}
         </div>
       )}
+      {covered && allNote && <p className="mt-1.5 text-xs font-medium text-ok">{allNote}</p>}
       <p className="sr-only" aria-live="polite">{value.length} / {max}</p>
     </div>
   );

@@ -947,6 +947,7 @@ export const en: Messages = {
   "pp.zonesPh": "Region, town or neighbourhood…",
   "pp.zonesQuick": "Quick:",
   "pp.wholeCountry": "All of Madagascar",
+  "pp.wholeCountryNote": "The whole country is covered: no need to add other areas.",
   "tags.more": "Add…",
   "pp.bioCount": "{n} / {min} characters minimum",
   "pp.step.logo": "Add your logo",

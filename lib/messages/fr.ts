@@ -947,6 +947,7 @@ export const fr = {
   "pp.zonesPh": "Région, ville ou quartier…",
   "pp.zonesQuick": "Rapide :",
   "pp.wholeCountry": "Tout Madagascar",
+  "pp.wholeCountryNote": "Tout le pays est couvert : inutile d'ajouter d'autres zones.",
   "tags.more": "Ajouter…",
   "pp.bioCount": "{n} / {min} caractères au minimum",
   "pp.step.logo": "Ajoutez votre logo",

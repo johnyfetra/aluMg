@@ -93,7 +93,7 @@ function Form({ initial }: { initial: Profile }) {
           <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
             <Field htmlFor="pp-zones" label={t("pp.zones")} hint={t("pp.zonesHint")}>
               <TagInput id="pp-zones" value={p.zones} onChange={(zones) => set({ zones })} suggestions={[WHOLE_COUNTRY, ...MG_CITIES, ...MG_REGIONS]} placeholder={t("pp.zonesPh")}
-                quickLabel={t("pp.zonesQuick")} quick={[{ value: WHOLE_COUNTRY, label: t("pp.wholeCountry") }, ...MG_CITIES.slice(0, 6).map((c) => ({ value: c, label: c }))]} />
+                all={WHOLE_COUNTRY} allNote={t("pp.wholeCountryNote")} quickLabel={t("pp.zonesQuick")} quick={[{ value: WHOLE_COUNTRY, label: t("pp.wholeCountry") }, ...MG_CITIES.slice(0, 6).map((c) => ({ value: c, label: c }))]} />
             </Field>
             <Field htmlFor="pp-since" label={t("pp.sinceYear")}>
               <input id="pp-since" type="number" className="input" min={1950} max={new Date().getFullYear()} value={p.sinceYear ?? ""} onChange={(e) => set({ sinceYear: e.target.value ? Number(e.target.value) : null })} />
