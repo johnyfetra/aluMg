@@ -44,7 +44,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
   const news = post.author.role === "admin"; // publication de l'équipe AluMg (actualité, tuto) : pas une demande, on n'y répond pas par un devis
   const open = post.status === "open";
   const joiner = viewer.role === "menuisier" && !post.own && !news;
-  const admin = viewer.role === "admin"; // lecture seule : ni réaction, ni connaissance, ni commentaire
+  const admin = viewer.role === "admin"; // réagit et commente sous le profil AluMg ; ne « fait pas connaissance »
   const changed = () => { void refresh(); onChange(); };
   const toggle = () => setPanel((cur) => (cur === "talk" ? "none" : "talk"));
   // pas encore de devis : invitation à compléter le profil (logo, présentation…) pour répondre en pro ; on peut répondre quand même
@@ -131,7 +131,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-1 border-t border-line pt-2">
-        <ReactionPicker counts={post.reactions} mine={post.mine} disabled={post.status === "closed" || admin} onReact={(k) => void react(k)} t={t} />
+        <ReactionPicker counts={post.reactions} mine={post.mine} disabled={post.status === "closed"} onReact={(k) => void react(k)} t={t} />
         <button type="button" aria-expanded={panel === "talk"} onClick={toggle} aria-label={t("feed.comments")} title={t("feed.comments")} className="flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums text-muted hover:bg-surface-2 hover:text-ink">
           <MessageSquare size={20} aria-hidden />
           {post.comments > 0 && post.comments}
@@ -152,7 +152,7 @@ export default function PostCard({ post, viewer, onChange }: { post: PostView; v
       {panel === "talk" && detail && (
         <div className="space-y-4 border-t border-line pt-4">
           {!news && <PostQuotes quotes={detail.quoteList} own={post.own} t={t} />}
-          <Comments postId={post.id} comments={detail.commentList} canWrite={post.status !== "closed" && !admin} t={t} onSent={changed} />
+          <Comments postId={post.id} comments={detail.commentList} canWrite={post.status !== "closed"} t={t} onSent={changed} />
         </div>
       )}
     </article>

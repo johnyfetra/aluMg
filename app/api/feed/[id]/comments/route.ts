@@ -5,8 +5,9 @@ import { addComment, FEED_STATUS } from "@/lib/feed";
 import { commentInputSchema } from "@/lib/feed-model";
 
 export async function POST(req: Request, { params }: RouteContext<"/api/feed/[id]/comments">) {
-  const user = await requireViewer(req, "client", "menuisier");
+  const user = await requireViewer(req, "client", "menuisier", "admin");
   if (isResponse(user)) return user;
+  if (user.role === "admin" && !("mfa" in user && user.mfa)) return fail(403, "mfa_required"); // comme toute action de l'administration
   const blocked = await limited({ key: `comment:${user.id}`, limit: 30, windowSec: 60 });
   if (blocked) return blocked;
   const { id } = await params;

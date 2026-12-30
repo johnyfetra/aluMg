@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm";
+import { BRAND } from "./chat";
 import { getDb, schema } from "./db";
 import { draftFromPost } from "./feed-draft";
 import { ADMIN_POST_MIME, type Acquaintance, type Audience, type Author, type CommentInput, POST_FILES, POST_MIME, type PostDetail, type PostInput, type PostQuote, type PostView, type QuoteStatus, type Reaction } from "./feed-model";
@@ -35,8 +36,10 @@ async function authors(ids: string[]): Promise<Map<string, Author & { verified: 
     .from(schema.users)
     .leftJoin(schema.menuisierProfiles, eq(schema.menuisierProfiles.userId, schema.users.id))
     .where(inArray(schema.users.id, uniq));
-  return new Map(rows.map((r) => {
+  return new Map<string, Author & { verified: boolean }>(rows.map((r) => {
     const joiner = r.role === "menuisier";
+    // l'administration parle sous le profil de la plateforme (comme dans la messagerie), jamais sous le compte de l'administrateur
+    if (r.role === "admin") return [r.id, { id: r.id, name: BRAND.name, avatar: BRAND.logo, role: r.role, slug: "", city: "", verified: true }];
     return [r.id, { id: r.id, name: (joiner && r.pname) || r.name, avatar: joiner && r.logo ? imageSrc(r.slug ?? "", "logo", r.logo) : r.avatar, role: r.role, slug: joiner ? (r.slug ?? "") : "", city: r.city ?? "", verified: !!r.verified }];
   }));
 }

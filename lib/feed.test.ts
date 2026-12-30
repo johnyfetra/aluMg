@@ -155,4 +155,18 @@ describe("faire connaissance", () => {
       expect(only.every((p) => p.author.role === "client")).toBe(true);
     }
   });
+
+  it("l'administration réagit et commente sous le profil AluMg, jamais sous son compte", async () => {
+    const a = (await repo.createUser("fadm2@ex.mg", "Rakoto Admin", "h", "admin", "034 57 777 77"))!;
+    const admin = { id: a, role: "admin" as const };
+    const p = await feed.createPost(admin, { body: "Nouveauté", items: [], city: "", files: [] });
+    if (!p.ok) throw new Error(p.error);
+    expect(await feed.react(admin, p.id, "love")).toBe(true);
+    expect((await feed.addComment(admin, p.id, { body: "Merci à tous" })).ok).toBe(true);
+    const d = (await feed.getPost(client(c1), p.id))!;
+    expect(d.author).toMatchObject({ name: "AluMg", avatar: "/brand/mark.svg" });
+    expect(d.commentList[0].author.name).toBe("AluMg");
+    expect(JSON.stringify(d)).not.toContain("Rakoto");
+    expect(d.reactions).toEqual({ love: 1 });
+  });
 });

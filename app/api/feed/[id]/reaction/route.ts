@@ -5,8 +5,9 @@ import { react } from "@/lib/feed";
 import { reactionInputSchema } from "@/lib/feed-model";
 
 export async function PUT(req: Request, { params }: RouteContext<"/api/feed/[id]/reaction">) {
-  const user = await requireViewer(req, "client", "menuisier");
+  const user = await requireViewer(req, "client", "menuisier", "admin");
   if (isResponse(user)) return user;
+  if (user.role === "admin" && !("mfa" in user && user.mfa)) return fail(403, "mfa_required"); // comme toute action de l'administration
   const blocked = await limited({ key: `react:${user.id}`, limit: 120, windowSec: 60 });
   if (blocked) return blocked;
   const { id } = await params;
