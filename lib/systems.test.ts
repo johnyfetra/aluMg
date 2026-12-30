@@ -87,3 +87,11 @@ describe("révision des prix", () => {
     expect(out.acc[0].price).toBe(4400);
   });
 });
+
+describe("barres sans prix", () => {
+  it("une barre à 0 Ar n'est jamais choisie : le plan prend la barre au vrai prix", () => {
+    const market = { ...DEFAULT_SETTINGS.market, offers: { ...DEFAULT_SETTINGS.market.offers, "pf.dormant": [{ length: 6000, price: 85000 }, { length: 6000, price: 0 }, { length: 4000, price: 0 }] } };
+    const g = procure(allPieces([base]), market).groups.find((x) => x.profile === "pf.dormant")!;
+    expect(g.bars.every((b) => b.price === 85000)).toBe(true);
+  });
+});

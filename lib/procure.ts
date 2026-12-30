@@ -36,7 +36,8 @@ export function offersOf(market: Market, profile: string): Offer[] {
 // Prix d'une offre pour une gamme et une couleur données (majorations du marché appliquées) ; une barre de gamme a déjà le prix de sa série.
 export function priced(offers: Offer[], market: Market, range: string, finish: string, own = false): Offer[] {
   const pct = (range === "europeen" && !own ? market.rangeMarkup : 0) + finishMarkup(market, finish as FinishId);
-  return offers.filter((o) => o.length > 0 && !o.off).map((o) => ({ length: o.length, price: Math.round(o.price * (1 + pct / 100)) }));
+  // une barre sans prix est ignorée : à 0 Ar, elle passerait pour la moins chère et fausserait le prix de revient
+  return offers.filter((o) => o.length > 0 && o.price > 0 && !o.off).map((o) => ({ length: o.length, price: Math.round(o.price * (1 + pct / 100)) }));
 }
 
 // Remplit des barres de longueur `len` (first-fit decreasing), puis ramène chaque barre à l'offre la moins chère qui contient ses coupes.
