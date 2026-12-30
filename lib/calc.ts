@@ -1,12 +1,14 @@
 import type { Messages } from "./messages/fr";
+import { sysProfileKey, systemParts } from "./systems";
 import { type AccessoryKey, CW_ROWS_SPEC, CW_STOREY, type Line, FINISHES, PATTERN_GLASSES, type TariffKey, type TariffUnit, type Tariffs, OPENINGS_BY_CATEGORY, SLATS_ROULANT, SLATS_RIDEAU, SLAT_PITCH, hasLeafConfig, leafMotion, leavesSpec, splitOf } from "./model";
 
 type Label = keyof Messages;
+export type Part = Label | `@${string}`; // profilé ou élément d'une gamme du menuisier : son propre nom (voir partName)
 
 // Une coupe : quel profilé (section achetée en barres) sert à quel élément de l'ouvrage.
-export type Piece = { profile: Label; element: Label; len: number; qty: number; line?: number; range?: Line["range"]; finish?: Line["finish"] };
+export type Piece = { profile: Part; element: Part; len: number; qty: number; line?: number; range?: Line["range"]; finish?: Line["finish"] };
 export type Pane = { w: number; h: number; qty: number };
-export type Dims = Pick<Line, "category" | "opening" | "leaves" | "shutter" | "guard" | "infill" | "width" | "height"> & Partial<Pick<Line, "box" | "slat" | "battement" | CwKeys>>;
+export type Dims = Pick<Line, "category" | "opening" | "leaves" | "shutter" | "guard" | "infill" | "width" | "height"> & Partial<Pick<Line, "box" | "slat" | "battement" | "sys" | CwKeys>>;
 type CwKeys = "rows" | "cwSystem" | "cwColW" | "cwRowH" | "cwVents";
 
 // Naco : des lames de verre de 100 mm empilées entre deux montants ; leur nombre découle de la hauteur (40 mm de jeu en haut et en bas), jamais saisi.
@@ -53,10 +55,15 @@ export function normalize(l: Line): Line {
   return next;
 }
 
-const P = (profile: Label, element: Label, len: number, qty: number): Piece => ({ profile, element, len, qty });
+const P = (profile: Part, element: Part, len: number, qty: number): Piece => ({ profile, element, len, qty });
 
-// shortcut: formules de débit génériques (déductions fixes), à ajuster par série de profilés (voir docs/user-stories.md US-1.10).
+// Débit d'un ouvrage : les formules de sa gamme s'il en a une (lib/systems.ts), sinon les formules génériques (déductions fixes, à remplacer par une gamme).
 export function cutList(l: Dims) {
+  if (l.sys) {
+    const s = systemParts(l.sys, l);
+    const angle = (a: string) => (a === "90" ? "" : a === "45" ? " · 45°" : " · 45°/90°");
+    return { pieces: s.pieces.map((p) => P(sysProfileKey(l.sys!.id, p.ref), `@${p.element}${angle(p.angle)}`, p.len, p.qty)), glass: s.glass, panels: s.panels, acc: s.acc, errors: s.errors };
+  }
   const { category, opening, leaves: n, width: L, height: H } = l;
   const pieces: Piece[] = [];
   const glass: Pane[] = [];
@@ -192,7 +199,7 @@ export const cwRef = (k: number, cols: number) => `${String.fromCharCode(65 + (k
 export const cwVentArea = (l: Pick<Dims, "leaves" | "width" | "height" | CwKeys>) => cwGrid(l).cells.reduce((s, c) => s + (c.vent ? (c.w * c.h) / 1e6 : 0), 0);
 
 // Pièces d'un même élément et d'une même longueur, regroupées pour le plan de coupe (voir lib/procure.ts).
-export type ElementUse = { element: Label; len: number; qty: number; lines: number[] };
+export type ElementUse = { element: Part; len: number; qty: number; lines: number[] };
 
 // ---------- Prix ----------
 export const tariffKey = (l: Pick<Line, "category" | "opening" | "shutter" | "guard"> & Partial<Pick<Line, "cwSystem">>): TariffKey =>

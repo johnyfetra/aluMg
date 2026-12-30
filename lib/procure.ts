@@ -1,15 +1,13 @@
-import { type ElementUse, type Piece, KERF, REUSE_MIN, accessoriesFor, allPieces, cutList, glassOf } from "./calc";
+import { type ElementUse, type Part, type Piece, KERF, REUSE_MIN, accessoriesFor, allPieces, cutList, glassOf } from "./calc";
 import { ACCESSORIES, type AccessoryKey, DEFAULT_MARKET, type FinishId, GLASS_PRICE_DEFAULTS, type Line, type Market, type Offer, finishMarkup, finishOn, profileOn, rangeOn } from "./model";
-import type { Messages } from "./messages/fr";
-
-type Label = keyof Messages;
+import { isSysKey } from "./systems";
 
 // Une barre achetée : quelle offre du marché, quelles coupes, ce qui reste.
 export type BuyBar = { length: number; price: number; cuts: number[]; left: number };
 export type Purchase = { length: number; price: number; count: number };
 export type GroupPlan = {
   key: string; // profilé + gamme + couleur : des barres de couleurs ou de gammes différentes ne se mélangent pas
-  profile: Label;
+  profile: Part;
   range: string;
   finish: string;
   elements: ElementUse[];
@@ -28,9 +26,16 @@ export type GroupPlan = {
   share: Record<number, { usedLen: number; cost: number }>; // part de chaque ouvrage (longueur coupée, coût avec sa part de chute)
 };
 
-// Prix d'une offre pour une gamme et une couleur données (majorations du marché appliquées).
-export function priced(offers: Offer[], market: Market, range: string, finish: string): Offer[] {
-  const pct = (range === "europeen" ? market.rangeMarkup : 0) + finishMarkup(market, finish as FinishId);
+// Barres en vente d'un profilé : générique (« pf.* ») ou d'une gamme du menuisier (« @gamme:profilé », prix propre à la série).
+export function offersOf(market: Market, profile: string): Offer[] {
+  if (!isSysKey(profile)) return market.offers[profile] ?? [];
+  const [id, ref] = [profile.slice(1, profile.indexOf(":")), profile.slice(profile.indexOf(":") + 1)];
+  return market.systems?.find((s) => s.id === id)?.profiles.find((p) => p.ref === ref)?.offers ?? [];
+}
+
+// Prix d'une offre pour une gamme et une couleur données (majorations du marché appliquées) ; une barre de gamme a déjà le prix de sa série.
+export function priced(offers: Offer[], market: Market, range: string, finish: string, own = false): Offer[] {
+  const pct = (range === "europeen" && !own ? market.rangeMarkup : 0) + finishMarkup(market, finish as FinishId);
   return offers.filter((o) => o.length > 0 && !o.off).map((o) => ({ length: o.length, price: Math.round(o.price * (1 + pct / 100)) }));
 }
 
@@ -98,7 +103,7 @@ export function procure(pieces: Piece[], market: Market, kerf = KERF): Procureme
 
   const groups: GroupPlan[] = [...byKey].map(([key, list]) => {
     const { profile, range = "asiatique", finish = "blanc" } = list[0];
-    const offers = profileOn(market, profile) ? priced(market.offers[profile] ?? [], market, range, finish) : [];
+    const offers = profileOn(market, profile) ? priced(offersOf(market, profile), market, range, finish, isSysKey(profile)) : [];
     const uses = new Map<string, ElementUse>();
     for (const p of list) {
       const k = `${p.element}|${p.len}`;
@@ -158,7 +163,7 @@ export const initSim = (market: Market): Sim => ({ market, range: "", finish: ""
 // Plan d'achat des profilés du devis sous les hypothèses : gamme et couleur imposées à tous les ouvrages, prix du marché majorés de pct %.
 // Accessoires et verre d'un devis : quantités calculées par ouvrage (× quantité du devis), prix du catalogue (× variation éventuelle).
 export type Extras = {
-  acc: { key: AccessoryKey; qty: number; price: number; cost: number }[];
+  acc: { key: AccessoryKey | `@${string}`; unit: "piece" | "ml"; qty: number; price: number; cost: number }[]; // « @nom » : quincaillerie d'une gamme du menuisier
   accCost: number;
   glass: { id: string; area: number; price: number; cost: number }[];
   glassArea: number;
@@ -172,19 +177,32 @@ export function extrasCost(lines: Line[], market: Market, pct = 0): Extras {
   const area = new Map<string, { area: number; weighted: number }>();
   const waste = 1 + (market.glassWaste ?? DEFAULT_MARKET.glassWaste ?? 0) / 100; // le verre et les panneaux se commandent en plaques : la chute de découpe se paie
   let panelArea = 0;
+  const own = new Map<string, { unit: "piece" | "ml"; qty: number; price: number }>();
   for (const l of lines) {
-    panelArea += cutList(l).panels.reduce((s, p) => s + (p.w * p.h * p.qty) / 1e6, 0) * l.qty;
-    for (const a of accessoriesFor(l)) qty.set(a.key, (qty.get(a.key) ?? 0) + a.qty * l.qty);
+    const parts = cutList(l);
+    panelArea += parts.panels.reduce((s, p) => s + (p.w * p.h * p.qty) / 1e6, 0) * l.qty;
+    // gamme avec sa propre quincaillerie : au prix du catalogue actuel de la gamme, sinon au prix copié dans l'ouvrage
+    if (l.sys?.acc.length) {
+      const cat = market.systems?.find((s) => s.id === l.sys!.id)?.acc;
+      for (const a of parts.acc ?? []) {
+        const cur = own.get(a.name) ?? { unit: a.unit, qty: 0, price: cat?.find((x) => x.name === a.name)?.price ?? a.price };
+        own.set(a.name, { ...cur, qty: cur.qty + a.qty * l.qty });
+      }
+    } else for (const a of accessoriesFor(l)) qty.set(a.key, (qty.get(a.key) ?? 0) + a.qty * l.qty);
     const g = glassOf(l);
     if (g.area > 0) {
       const cur = area.get(g.id) ?? { area: 0, weighted: 0 };
       area.set(g.id, { area: cur.area + g.area * l.qty, weighted: cur.weighted + g.weighted * l.qty });
     }
   }
-  const acc = ACCESSORIES.filter((a) => qty.has(a.key)).map((a) => {
+  const acc: Extras["acc"] = ACCESSORIES.filter((a) => qty.has(a.key)).map((a) => {
     const price = Math.round((market.accessories?.[a.key] ?? a.def) * k);
-    return { key: a.key, qty: Math.round(qty.get(a.key)! * 10) / 10, price, cost: Math.round(qty.get(a.key)! * price) };
+    return { key: a.key, unit: a.unit, qty: Math.round(qty.get(a.key)! * 10) / 10, price, cost: Math.round(qty.get(a.key)! * price) };
   });
+  for (const [name, a] of own) {
+    const price = Math.round(a.price * k);
+    acc.push({ key: `@${name}`, unit: a.unit, qty: Math.round(a.qty * 10) / 10, price, cost: Math.round(a.qty * price) });
+  }
   const glass = [...area].map(([id, v]) => {
     const price = Math.round((market.glass?.[id] ?? GLASS_PRICE_DEFAULTS[id] ?? 0) * k);
     return { id, area: Math.round(v.area * 100) / 100, price, cost: Math.round(v.weighted * waste * price) };

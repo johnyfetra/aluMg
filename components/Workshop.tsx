@@ -1,4 +1,5 @@
 "use client";
+import { partName } from "@/lib/systems";
 import { ArrowLeft, Printer } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { fmt, meters, REUSE_MIN } from "@/lib/calc";
 import { useQuoteCatalog, useQuotes, useSettings } from "@/lib/client";
 import { lineTitle } from "@/lib/describe";
 import { DATE_LOCALE, type T, useI18n } from "@/lib/i18n";
-import { ACCESSORIES, GLASSES, type Quote, type Settings } from "@/lib/model";
+import { GLASSES, type Quote, type Settings } from "@/lib/model";
 import { type Plan, initSim, simulate } from "@/lib/procure";
 import { activeLines } from "@/lib/totals";
 
@@ -106,7 +107,7 @@ function Order({ plan, t }: { plan: Plan; t: T }) {
           <tbody className="divide-y divide-slate-200">
             {rows.map(({ g, p }) => (
               <tr key={`${g.key}|${p.length}|${p.price}`} className="break-inside-avoid">
-                <td className={`${td} font-semibold`}>{t(g.profile)}</td>
+                <td className={`${td} font-semibold`}>{partName(t, g.profile)}</td>
                 <td className={td}>{t(`range.${g.range as "europeen" | "asiatique"}`)} · {t(`finish.${g.finish as "blanc"}`)}</td>
                 <td className={`${td} text-right tabular-nums`}>{meters(p.length)}</td>
                 <td className={`${td} text-right font-bold tabular-nums`}>{p.count}</td>
@@ -115,7 +116,7 @@ function Order({ plan, t }: { plan: Plan; t: T }) {
               </tr>
             ))}
             {plan.groups.filter((g) => g.noOffer || g.tooLong.length).map((g) => (
-              <tr key={`${g.key}|missing`}><td className={`${td} font-semibold text-red-700`} colSpan={6}>{t(g.profile)} : {t(g.noOffer ? "needsPage.noOffer" : "ws.tooLong")}</td></tr>
+              <tr key={`${g.key}|missing`}><td className={`${td} font-semibold text-red-700`} colSpan={6}>{partName(t, g.profile)} : {t(g.noOffer ? "needsPage.noOffer" : "ws.tooLong")}</td></tr>
             ))}
           </tbody>
           <tfoot className="border-t-2 border-slate-300 font-bold"><tr><td className={td} colSpan={3}>{t("needsPage.totalBars")}</td><td className={`${td} text-right`}>{plan.bars}</td><td /><td className={`${td} text-right tabular-nums`}>{fmt(plan.totalCost)} {cur}</td></tr></tfoot>
@@ -129,7 +130,7 @@ function Order({ plan, t }: { plan: Plan; t: T }) {
             <thead className="bg-slate-100"><tr><th className={th}>{t("budget.accessories")}</th><th className={`${th} text-right`}>{t("budget.qty")}</th><th className={`${th} text-right`}>{t("budget.unitPrice")}</th><th className={`${th} text-right`}>{t("budget.total")}</th></tr></thead>
             <tbody className="divide-y divide-slate-200">
               {plan.acc.map((a) => (
-                <tr key={a.key}><td className={td}>{t(a.key)}{ACCESSORIES.find((x) => x.key === a.key)?.unit === "ml" && ` (${t("unit.ml")})`}</td><td className={`${td} text-right font-bold tabular-nums`}>{fmt(a.qty)}</td><td className={`${td} text-right tabular-nums text-slate-500`}>{fmt(a.price)}</td><td className={`${td} text-right tabular-nums`}>{fmt(a.cost)}</td></tr>
+                <tr key={a.key}><td className={td}>{partName(t, a.key)}{a.unit === "ml" && ` (${t("unit.ml")})`}</td><td className={`${td} text-right font-bold tabular-nums`}>{fmt(a.qty)}</td><td className={`${td} text-right tabular-nums text-slate-500`}>{fmt(a.price)}</td><td className={`${td} text-right tabular-nums`}>{fmt(a.cost)}</td></tr>
               ))}
             </tbody>
             <tfoot className="border-t-2 border-slate-300 font-bold"><tr><td className={td} colSpan={3}>{t("budget.total")}</td><td className={`${td} text-right tabular-nums`}>{fmt(plan.accCost)} {cur}</td></tr></tfoot>
@@ -177,15 +178,15 @@ function Cuts({ plan, quote, kerf, t }: { plan: Plan; quote: Quote; kerf: number
       </section>
       {plan.groups.map((g) => {
         // une longueur coupée → les éléments qui ont cette longueur (souvent un seul)
-        const names = (len: number) => [...new Set(g.elements.filter((e) => e.len === len).map((e) => t(e.element)))].join(" / ");
+        const names = (len: number) => [...new Set(g.elements.filter((e) => e.len === len).map((e) => partName(t, e.element)))].join(" / ");
         return (
           <section key={g.key} className="space-y-2 break-inside-avoid">
-            <h2 className="font-bold">{t(g.profile)} <span className="font-normal text-slate-500">· {t(`range.${g.range as "europeen" | "asiatique"}`)} · {t(`finish.${g.finish as "blanc"}`)}</span></h2>
+            <h2 className="font-bold">{partName(t, g.profile)} <span className="font-normal text-slate-500">· {t(`range.${g.range as "europeen" | "asiatique"}`)} · {t(`finish.${g.finish as "blanc"}`)}</span></h2>
             <table className="w-full border-collapse">
               <thead className="bg-slate-100"><tr><th className={th}>{t("ws.piece")}</th><th className={`${th} text-right`}>{t("ws.length")}</th><th className={`${th} text-right`}>{t("budget.qty")}</th><th className={th}>{t("ws.forLines")}</th></tr></thead>
               <tbody className="divide-y divide-slate-200">
                 {[...g.elements].sort((a, b) => b.len - a.len).map((e) => (
-                  <tr key={`${e.element}|${e.len}`}><td className={td}>{t(e.element)}</td><td className={`${td} text-right font-bold tabular-nums`}>{e.len} mm</td><td className={`${td} text-right tabular-nums`}>{e.qty}</td><td className={td}>{e.lines.map((n) => `#${quoteNo(n)}`).join(" ")}</td></tr>
+                  <tr key={`${e.element}|${e.len}`}><td className={td}>{partName(t, e.element)}</td><td className={`${td} text-right font-bold tabular-nums`}>{fmt(e.len)} mm</td><td className={`${td} text-right tabular-nums`}>{e.qty}</td><td className={td}>{e.lines.map((n) => `#${quoteNo(n)}`).join(" ")}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -193,7 +194,7 @@ function Cuts({ plan, quote, kerf, t }: { plan: Plan; quote: Quote; kerf: number
               {g.bars.map((b, i) => (
                 <li key={i} className="flex flex-wrap items-center gap-1.5">
                   <span className="w-28 shrink-0 font-semibold">{t("ws.bar")} {i + 1} · {meters(b.length)}</span>
-                  {b.cuts.map((c, j) => <span key={j} title={names(c)} className="rounded border border-slate-300 px-1.5 py-0.5 tabular-nums">{c}</span>)}
+                  {b.cuts.map((c, j) => <span key={j} title={names(c)} className="rounded border border-slate-300 px-1.5 py-0.5 tabular-nums">{fmt(c)}</span>)}
                   <span className={`ml-1 text-xs ${b.left >= REUSE_MIN ? "font-semibold text-emerald-700" : "text-slate-500"}`}>{t(b.left >= REUSE_MIN ? "ws.keep" : "ws.scrap").replace("{n}", String(b.left))}</span>
                   <span aria-hidden className="ml-auto size-4 rounded border border-slate-400" />
                 </li>

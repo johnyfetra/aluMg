@@ -1,4 +1,5 @@
 "use client";
+import { partName } from "@/lib/systems";
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { FinishSwatch } from "../Swatch";
@@ -23,7 +24,7 @@ export default function GroupCard({ g, quoteId, lines, t, suppliersHref = "/four
       <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 font-semibold">
           <FinishSwatch id={g.finish as FinishId} size={16} />
-          {t(g.profile)}
+          {partName(t, g.profile)}
           <span className="text-xs font-normal text-muted">
             {t(`range.${g.range as "europeen" | "asiatique"}`)} · {t(`finish.${g.finish as "blanc"}`)}
           </span>
@@ -80,10 +81,10 @@ export default function GroupCard({ g, quoteId, lines, t, suppliersHref = "/four
         <tbody>
           {g.elements.map((e) => (
             <tr key={`${e.element}|${e.len}`} className="border-t border-line">
-              <td className="py-1.5">{t(e.element)}</td>
+              <td className="py-1.5">{partName(t, e.element)}</td>
               <td className="py-1.5 text-muted">{e.lines.map((n) => `#${n}`).join(" ")}</td>
               <td className="py-1.5 text-right font-medium">
-                {e.qty} × {e.len} mm
+                {e.qty} × {fmt(e.len)} mm
               </td>
             </tr>
           ))}

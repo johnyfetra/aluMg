@@ -1,4 +1,5 @@
 "use client";
+import { partName } from "@/lib/systems";
 import { FinishSwatch } from "./Swatch";
 import { ArrowLeft, ArrowRight, Box, ClipboardList, Coins, PackageCheck, Percent, Scissors, Settings2 } from "lucide-react";
 import Link from "next/link";
@@ -294,7 +295,7 @@ function LineView({ quote, idx, plan, t }: { quote: Quote; idx: number; plan: Re
                 <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="flex items-center gap-2 font-semibold">
                     {dot(g.finish)}
-                    {t(g.profile)}
+                    {partName(t, g.profile)}
                   </h3>
                   <span className="font-bold">
                     {fmt(s?.cost ?? 0)} {cur}
@@ -304,9 +305,9 @@ function LineView({ quote, idx, plan, t }: { quote: Quote; idx: number; plan: Re
                   <tbody>
                     {mineEls.map((e) => (
                       <tr key={`${e.element}|${e.len}`} tabIndex={0} onMouseEnter={() => setHl(e.element)} onMouseLeave={() => setHl(null)} onFocus={() => setHl(e.element)} onBlur={() => setHl(null)} className="cursor-default border-t border-line outline-offset-[-2px] first:border-0 hover:bg-surface-2 focus-visible:bg-surface-2">
-                        <td className="py-1.5 pl-1">{t(e.element)}</td>
+                        <td className="py-1.5 pl-1">{partName(t, e.element)}</td>
                         <td className="py-1.5 text-right font-medium">
-                          {e.qty} × {e.len} mm
+                          {e.qty} × {fmt(e.len)} mm
                         </td>
                       </tr>
                     ))}

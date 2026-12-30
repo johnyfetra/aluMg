@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { dataImage } from "./image-schema";
+import { profileSystemSchema, type ProfileSystem, systemRulesSchema } from "./systems";
 import type { Messages } from "./messages/fr";
 
 type Label = keyof Messages;
@@ -325,6 +326,7 @@ export const lineSchema = z.object({
   note: text(300).optional(), // remarque libre sur l'ouvrage (visible du client)
   battement: z.boolean().optional(), // battement central entre deux vantaux battants : posé seulement si le menuisier le choisit
   splitAt: z.number().min(0.25).max(0.75).optional(), // position du séparateur (traverse) en fraction de la hauteur du vantail depuis le haut ; absent : milieu (traverse) ou 60 % (demi-vitrée)
+  sys: systemRulesSchema.optional(), // gamme du menuisier choisie pour l'ouvrage (copie de ses règles de débit, voir lib/systems.ts) ; absent : formules génériques
   series: z.string().trim().max(24).optional(), // série du profilé chez le fournisseur (K56, T55 Max…) : les clients demandent « prix m² K56 », elle figure sur le devis
   ref: z.string().max(64).optional(), // même ouvrage demandé à plusieurs menuisiers : posé par le serveur à la demande, il relie les devis d'une même demande
   rate: z.number().min(0).max(1e9).optional(), // prix au m² (ou au ml) propre à cet ouvrage : prime sur les tarifs des réglages et le prix de revient, même si les cotes changent
@@ -527,6 +529,7 @@ export type Market = {
   priceDate?: string; // date (AAAA-MM-JJ) de la dernière mise à jour des prix : un prix ancien est signalé
   items?: CatalogItem[]; // articles ajoutés par le menuisier
   off?: { ranges?: Line["range"][]; finishes?: FinishId[]; profiles?: string[] }; // ce que les fournisseurs n'ont pas (tout est disponible par défaut)
+  systems?: ProfileSystem[]; // gammes du menuisier : profilés, barres et formules de débit (lib/systems.ts)
 };
 
 // Disponibilité et majoration lues dans le catalogue des fournisseurs.
@@ -575,7 +578,8 @@ export const marketSchema = z.object({
   priceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   finishPct: z.partialRecord(z.enum(FINISH_IDS), z.number().min(-90).max(500)).optional(),
   items: z.array(z.object({ id: z.string().min(1).max(64), tab: z.enum(ITEM_TABS), name: text(120), unit: z.enum(ITEM_UNITS), price: z.number().min(0).max(1e8), length: z.number().int().min(100).max(12000).optional(), supplier: text(120).optional(), of: z.string().max(40).optional() })).max(100).optional(),
-  off: z.object({ ranges: z.array(z.enum(RANGES)).max(RANGES.length).optional(), finishes: z.array(z.enum(FINISH_IDS)).max(FINISHES.length).optional(), profiles: z.array(z.string().max(40)).max(40).optional() }).optional(),
+  off: z.object({ ranges: z.array(z.enum(RANGES)).max(RANGES.length).optional(), finishes: z.array(z.enum(FINISH_IDS)).max(FINISHES.length).optional(), profiles: z.array(z.string().max(120)).max(200).optional() }).optional(),
+  systems: z.array(profileSystemSchema).max(30).optional(),
 });
 
 
@@ -613,6 +617,7 @@ export function reviseMarket(m: Market, pct: number, today: string): Market {
     glass: m.glass && reviseAll(m.glass, pct),
     panel: m.panel === undefined ? undefined : revise(m.panel, pct),
     items: m.items?.map((x) => ({ ...x, price: revise(x.price, pct) })),
+    systems: m.systems?.map((x) => ({ ...x, profiles: x.profiles.map((p) => ({ ...p, offers: p.offers.map((o) => ({ ...o, price: revise(o.price, pct) })) })), acc: x.acc.map((a) => ({ ...a, price: revise(a.price, pct) })) })),
     priceDate: today,
   };
 }
@@ -769,5 +774,6 @@ export const withDefaults = (s: Partial<Settings> | null | undefined): Settings 
     priceDate: s?.market?.priceDate,
     items: s?.market?.items,
     off: s?.market?.off,
+    systems: s?.market?.systems,
   },
 });

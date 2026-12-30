@@ -1,9 +1,10 @@
 import { FinishSwatch } from "./Swatch";
+import { partName } from "@/lib/systems";
 import { Banknote, Layers, PackageCheck, PiggyBank } from "lucide-react";
 import { fmt, meters } from "@/lib/calc";
 import { marginBasis, quoteMargin } from "@/lib/costing";
 import type { T } from "@/lib/i18n";
-import { ACCESSORIES, type FinishId, GLASSES, type Quote, type Settings } from "@/lib/model";
+import { type FinishId, GLASSES, type Quote, type Settings } from "@/lib/model";
 import type { Plan } from "@/lib/procure";
 import { totals } from "@/lib/totals";
 
@@ -96,7 +97,7 @@ export default function Budget({ quote, plan, settings, t }: { quote: Quote; pla
                 <tr key={g.key}>
                   <td className="px-4 py-2.5">
                     <FinishSwatch id={g.finish as FinishId} size={16} className="mr-2 align-middle" />
-                    {t(g.profile)} <span className="text-xs text-muted">{t(`range.${g.range as "europeen" | "asiatique"}`)} · {t(`finish.${g.finish as "blanc"}`)}</span>
+                    {partName(t, g.profile)} <span className="text-xs text-muted">{t(`range.${g.range as "europeen" | "asiatique"}`)} · {t(`finish.${g.finish as "blanc"}`)}</span>
                   </td>
                   <td className="px-2 py-2.5 tabular-nums">{g.noOffer ? "-" : g.purchase.map((p) => `${p.count} × ${meters(p.length)}`).join(" + ")}</td>
                   <td className="px-2 py-2.5 text-right tabular-nums">{meters(g.usedLen)}</td>
@@ -130,7 +131,7 @@ export default function Budget({ quote, plan, settings, t }: { quote: Quote; pla
             <tbody className="divide-y divide-line">
               {plan.acc.map((a) => (
                 <tr key={a.key}>
-                  <td className="px-4 py-2.5">{t(a.key)}{ACCESSORIES.find((x) => x.key === a.key)?.unit === "ml" && <span className="text-xs text-muted"> ({t("unit.ml")})</span>}</td>
+                  <td className="px-4 py-2.5">{partName(t, a.key)}{a.unit === "ml" && <span className="text-xs text-muted"> ({t("unit.ml")})</span>}</td>
                   <td className="px-2 py-2.5 text-right tabular-nums">{fmt(a.qty)}</td>
                   <td className="px-2 py-2.5 text-right tabular-nums text-muted">{fmt(a.price)}</td>
                   <td className="px-4 py-2.5 text-right font-semibold tabular-nums">{fmt(a.cost)} {cur}</td>
