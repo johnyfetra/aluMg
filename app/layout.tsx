@@ -15,14 +15,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef3f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1722" },
-  ],
+  themeColor: "#eef3f8",
 };
 
 // Applique le thème (et le menu plié) avant le premier rendu pour éviter un flash.
-const themeInit = `try{var t=localStorage.getItem('alumg.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;if(localStorage.getItem('alumg.nav')==='mini')document.documentElement.dataset.nav='mini'}catch(e){}`;
+const themeInit = `try{var t=localStorage.getItem('alumg.theme');if(t!=='dark')t='light';document.documentElement.dataset.theme=t;if(localStorage.getItem('alumg.nav')==='mini')document.documentElement.dataset.nav='mini'}catch(e){document.documentElement.dataset.theme='light'}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
