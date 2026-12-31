@@ -12,9 +12,10 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const user = await requireRole("client", "admin");
+  // client depuis l'application (jeton) ou le site ; l'administration, seulement par le site
+  const user = req.headers.has("authorization") ? await requireViewer(req, "client") : await requireRole("client", "admin");
   if (isResponse(user)) return user;
-  if (user.role === "admin" && !user.mfa) return fail(403, "mfa_required"); // comme toute action de l'administration
+  if (user.role === "admin" && !("mfa" in user && user.mfa)) return fail(403, "mfa_required"); // comme toute action de l'administration
   const blocked = await limited({ key: `post:${user.id}`, limit: 10, windowSec: 3600 });
   if (blocked) return blocked;
   const p = await parseBody(req, postInputSchema, BODY_LIMIT_FILES);

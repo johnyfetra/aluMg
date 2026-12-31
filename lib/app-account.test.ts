@@ -26,9 +26,14 @@ describe("compte de l'application locale", () => {
     expect(((await requireViewer(req(await createAppSession(ok)), "client")) as Response).status).toBe(403);
     expect(((await requireViewer(req("y".repeat(43)), "menuisier")) as Response).status).toBe(401);
   });
-  it("le jeton d'un client n'ouvre pas l'application", async () => {
+  it("le jeton d'un client ouvre son espace dans l'application, jamais celui d'un administrateur", async () => {
     const c = (await repo.createUser("cl@ex.mg", "Client", "h", "client", "034 22 222 22", { verified: true }))!;
-    expect(await appUser(req(await createAppSession(c)))).toBeNull();
+    expect(await appUser(req(await createAppSession(c)))).toMatchObject({ id: c, role: "client" });
+    expect((await appAccount(c)).role).toBe("client");
+    expect(await requireViewer(req(await createAppSession(c)), "client")).toEqual({ id: c, role: "client" });
+    expect(((await requireViewer(req(await createAppSession(c)), "menuisier")) as Response).status).toBe(403);
+    const a = (await repo.createUser("ad@ex.mg", "Admin", "h", "admin", "034 22 222 23", { verified: true }))!;
+    expect(await appUser(req(await createAppSession(a)))).toBeNull();
   });
   it("compte : entête reprise du compte, formule gratuite tant que l'abonnement n'est pas en cours", async () => {
     const u = (await repo.createUser("pay@ex.mg", "Alu Sud", "h", "menuisier", "034 33 333 33", { verified: true }))!;

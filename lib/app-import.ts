@@ -14,12 +14,13 @@ export const importSchema = z.object({
 
 const dummy = hashPassword("dummy-password"); // même temps de réponse que le compte existe ou non (comme la connexion)
 
-export async function appLogin(identifier: string, password: string) {
+// roles : comptes admis ; la reprise des devis (app-import) reste au menuisier, la connexion de l'app admet aussi le client.
+export async function appLogin(identifier: string, password: string, roles: string[] = ["menuisier"]) {
   const user = await findUserByIdentifier(identifier.toLowerCase());
   const ok = await verifyPassword(password, user?.passwordHash ?? (await dummy));
   if (!user || !ok) return "invalid_credentials" as const;
   if (user.suspendedAt) return "suspended" as const;
-  if (user.role !== "menuisier") return "not_menuisier" as const;
+  if (!roles.includes(user.role)) return "not_menuisier" as const;
   return user;
 }
 

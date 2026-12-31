@@ -18,6 +18,7 @@ describe("reprise des devis de l'application locale", () => {
     await repo.createUser("c@ex.mg", "Client", await hashPassword("secret-123"), "client", "034 66 666 66", { verified: true });
     expect(await appLogin("m@ex.mg", "mauvais")).toBe("invalid_credentials");
     expect(await appLogin("C@EX.MG", "secret-123")).toBe("not_menuisier");
+    expect(typeof (await appLogin("C@EX.MG", "secret-123", ["menuisier", "client"]))).toBe("object"); // connexion de l'app : le client aussi
     expect(typeof (await appLogin("034 55 555 55", "secret-123"))).toBe("object");
   });
   it("devis repris en brouillon et renumérotés, sans doublon au second envoi ; réglages seulement sur un compte vierge", async () => {

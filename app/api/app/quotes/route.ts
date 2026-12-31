@@ -7,6 +7,7 @@ import { syncQuote, syncSchema } from "@/lib/app-sync";
 export async function POST(req: Request) {
   const user = await appUser(req);
   if (!user) return fail(401, "unauthorized");
+  if (user.role !== "menuisier") return fail(403, "forbidden");
   const blocked = await limited({ key: `app-sync:${user.id}`, limit: 60, windowSec: 600 });
   if (blocked) return blocked;
   const p = await parseBody(req, syncSchema, 4_000_000);

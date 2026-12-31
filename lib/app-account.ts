@@ -22,7 +22,7 @@ export async function createAppSession(userId: string) {
   return token;
 }
 
-// Menuisier désigné par l'en-tête « Authorization: Bearer <jeton> » : session en cours, compte actif. null sinon.
+// Menuisier ou client désigné par l'en-tête « Authorization: Bearer <jeton> » : session en cours, compte actif. null sinon.
 export async function appUser(req: Request) {
   const token = /^Bearer (\S{20,200})$/.exec(req.headers.get("authorization") ?? "")?.[1];
   if (!token) return null;
@@ -33,7 +33,7 @@ export async function appUser(req: Request) {
     .from(schema.sessions)
     .innerJoin(u, eq(u.id, schema.sessions.userId))
     .where(and(eq(schema.sessions.id, sha(token)), gt(schema.sessions.expiresAt, new Date()), isNull(u.suspendedAt)));
-  if (!row || row.role !== "menuisier") return null;
+  if (!row || row.role === "admin") return null; // l'administration exige le second facteur : jamais par le jeton de l'app
   await db.update(schema.sessions).set({ lastSeenAt: new Date() }).where(eq(schema.sessions.id, sha(token)));
   return { id: row.id, role: row.role, verified: isVerified(row) };
 }
@@ -42,10 +42,11 @@ export async function appUser(req: Request) {
 export async function appAccount(userId: string, now = new Date()) {
   const db = await getDb();
   const u = schema.users;
-  const [[user], s] = await Promise.all([db.select({ name: u.name, email: u.email, phone: u.phone, paidUntil: u.paidUntil }).from(u).where(eq(u.id, userId)), getSettings(userId)]);
+  const [[user], s] = await Promise.all([db.select({ name: u.name, email: u.email, phone: u.phone, role: u.role, paidUntil: u.paidUntil }).from(u).where(eq(u.id, userId)), getSettings(userId)]);
   return {
     id: userId, // l'app range les devis et réglages de chaque compte à part dans le téléphone
     name: user.name,
+    role: user.role === "client" ? ("client" as const) : ("menuisier" as const), // l'app montre l'espace du client ou celui du menuisier
     email: user.email ?? "",
     phone: user.phone,
     company: { company: s.company || user.name, address: s.address, phone: s.phone || user.phone, email: s.email || (user.email ?? ""), nif: s.nif, stat: s.stat },
@@ -56,7 +57,7 @@ export async function appAccount(userId: string, now = new Date()) {
 }
 export type AppAccount = Awaited<ReturnType<typeof appAccount>>;
 
-// Route appelée par l'application AluMg Devis (jeton) ou par le site (cookie de session) : mêmes droits, le jeton ne vaut que pour un menuisier.
+// Route appelée par l'application AluMg Devis (jeton) ou par le site (cookie de session) : mêmes droits, le jeton vaut pour un menuisier ou un client.
 export async function requireViewer(req: Request, ...roles: SessionUser["role"][]): Promise<{ id: string; role: SessionUser["role"] } | NextResponse> {
   if (!req.headers.has("authorization")) return requireRole(...roles);
   const app = await appUser(req);
