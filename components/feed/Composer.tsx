@@ -20,11 +20,19 @@ type Pending = { key: string; name: string; mime: string; size: number; data: st
 const b64 = (dataUrl: string) => dataUrl.split(",")[1] ?? "";
 const readAsDataUrl = (file: Blob) => new Promise<string>((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result)); r.onerror = () => reject(r.error); r.readAsDataURL(file); });
 
+type Send = (body: { body: string; items: PostItem[]; city: string; files: { name: string; mime: string; data: string }[]; audience?: Audience }) => Promise<unknown>;
+
 // Demande de devis d'un client ; pour l'administration (admin) : publication libre (actualité, tuto, lien, vidéo) avec le public choisi.
 export default function Composer({ onPosted, admin = false }: { onPosted: () => void; admin?: boolean }) {
+  const { data: me } = useMe();
+  return <ComposerForm onPosted={onPosted} admin={admin} author={me} send={(b) => request("POST", "/api/feed", b)} />;
+}
+
+// Formulaire seul : le site l'envoie avec la session, l'application AluMg Devis avec son jeton (send) ; erreurs attendues en ApiError.
+export function ComposerForm({ onPosted, admin = false, author, send }: { onPosted: () => void; admin?: boolean; author?: { name: string; avatar?: string }; send: Send }) {
   const { t } = useI18n();
   const toast = useToast();
-  const { data: me } = useMe();
+  const me = author;
   const [body, setBody] = useState("");
   const [items, setItems] = useState<PostItem[]>([]);
   const [city, setCity] = useState("");
@@ -81,7 +89,7 @@ export default function Composer({ onPosted, admin = false }: { onPosted: () => 
     setBusy(true);
     setError("");
     try {
-      await request("POST", "/api/feed", { body, items, city, files: files.map(({ name, mime, data }) => ({ name, mime, data })), ...(admin ? { audience } : {}) });
+      await send({ body, items, city, files: files.map(({ name, mime, data }) => ({ name, mime, data })), ...(admin ? { audience } : {}) });
       setBody(""); setItems([]); setFiles([]); setNotice("");
       toast.success(t(admin ? "feed.adminPublished" : "feed.published"), t(admin ? "feed.adminPublishedText" : "feed.publishedText"));
       onPosted();
