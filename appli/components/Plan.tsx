@@ -3,7 +3,7 @@ import { Crown } from "lucide-react";
 import { useEffect } from "react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { DATE_LOCALE, useI18n } from "@/lib/i18n";
-import { unlimited, useAccount, WEB_UPGRADE } from "../lib/account";
+import { isClient, unlimited, useAccount, WEB_UPGRADE } from "../lib/account";
 import { go } from "../lib/route";
 import { type Licence, licenceState, markWarned, useLicenceCache } from "../lib/licence";
 
@@ -41,7 +41,8 @@ export function useTrialNotice() {
   const ask = useConfirm();
   const cache = useLicenceCache();
   const plan = usePlan();
-  const show = !!cache?.enforced && !cache.warned && plan.state !== "paid";
+  const client = isClient(useAccount()); // l'abonnement ne concerne que le menuisier
+  const show = !client && !!cache?.enforced && !cache.warned && plan.state !== "paid";
   useEffect(() => {
     if (!show) return;
     markWarned();

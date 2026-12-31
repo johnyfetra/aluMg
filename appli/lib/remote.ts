@@ -19,7 +19,7 @@ export async function api<T>(method: "GET" | "POST" | "PUT", path: string, body?
   }
   if (r.status >= 400) {
     const code = (r.data as { error?: string } | null)?.error;
-    throw new Error(code === "closed" || code === "blocked" || code === "too_big" || code === "unverified" ? code : r.status === 404 ? "not_found" : "error");
+    throw new Error(code === "closed" || code === "blocked" || code === "too_big" || code === "bad_file" || code === "unverified" || code === "quote_changed" || code === "invalid_transition" ? code : r.status === 404 ? "not_found" : "error");
   }
   return r.data as T;
 }

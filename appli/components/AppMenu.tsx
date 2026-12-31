@@ -9,7 +9,8 @@ import { logout, useAccount } from "../lib/account";
 import { href } from "../lib/route";
 
 // Menu de la barre du haut : le compte, le profil de l'entreprise (entête des devis), la configuration et la déconnexion.
-export default function AppMenu() {
+// Client : son compte, l'aide et la déconnexion seulement.
+export default function AppMenu({ client = false }: { client?: boolean }) {
   const { t } = useI18n();
   const saved = useAccount();
   const ask = useConfirm();
@@ -41,16 +42,22 @@ export default function AppMenu() {
               <p className="min-w-0 flex-1 truncate text-sm font-semibold">{saved ? saved.account.name : t("app.menu.guest")}</p>
               <button type="button" onClick={() => setOpen(false)} aria-label={t("viewer.close")} className="grid size-8 place-items-center rounded-full text-muted"><X size={18} aria-hidden /></button>
             </div>
-            <a href={href("profil")} className={item}><Building2 size={19} aria-hidden className="text-muted" />{t("app.menu.profile")}</a>
-            <a href={href("fournisseurs")} className={item}><Truck size={19} aria-hidden className="text-muted" />{t("app.tab.suppliers")}</a>
-            <a href={href("reglages")} className={item}><Settings2 size={19} aria-hidden className="text-muted" />{t("app.menu.config")}</a>
+            {client ? (
+              <a href={href("compte")} className={item}><UserRound size={19} aria-hidden className="text-muted" />{t("nav.account")}</a>
+            ) : (
+              <>
+                <a href={href("profil")} className={item}><Building2 size={19} aria-hidden className="text-muted" />{t("app.menu.profile")}</a>
+                <a href={href("fournisseurs")} className={item}><Truck size={19} aria-hidden className="text-muted" />{t("app.tab.suppliers")}</a>
+                <a href={href("reglages")} className={item}><Settings2 size={19} aria-hidden className="text-muted" />{t("app.menu.config")}</a>
+              </>
+            )}
             <div className="my-1 h-px bg-line" />
             {/* support à un toucher : WhatsApp direct ; message à l'équipe et Messenger dans Configuration › Application */}
             <a href={supportUrl(t("support.msg"))} target="_blank" rel="noopener" className={item}>
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><MessageCircle size={15} aria-hidden /></span>
               <span className="min-w-0"><span className="block">{t("support.contact")}</span><span className="block text-xs text-muted">{t("support.via")} · {SUPPORT_PHONE_DISPLAY}</span></span>
             </a>
-            <a href={href("reglages", { tab: "app" })} className={item}><LifeBuoy size={19} aria-hidden className="text-muted" />{t("app.menu.help")}</a>
+            {!client && <a href={href("reglages", { tab: "app" })} className={item}><LifeBuoy size={19} aria-hidden className="text-muted" />{t("app.menu.help")}</a>}
             <div className="my-1 h-px bg-line" />
             {saved ? (
               <button

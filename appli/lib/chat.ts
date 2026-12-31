@@ -14,6 +14,7 @@ export const listConversations = () => api<ConversationView[]>("GET", "/api/conv
 export const readMessages = (id: string, after?: string) => api<MessageView[]>("GET", `/api/conversations/${id}/messages${after ? `?after=${encodeURIComponent(after)}` : ""}`);
 export const sendMessage = (id: string, body: string, files: { name: string; mime: string; data: string }[] = []) => api<MessageView>("POST", `/api/conversations/${id}/messages`, { body, files });
 export const openSupport = () => api<{ id: string }>("POST", "/api/conversations", { support: true });
+export const openWith = (menuisierId: string) => api<{ id: string }>("POST", "/api/conversations", { menuisierId }); // client : le menuisier d'un de ses devis
 export const attachmentSrc = (id: string, mime: string) => fileSrc(`/api/attachments/${id}`, mime);
 
 let conversations: ConversationView[] | null = null;

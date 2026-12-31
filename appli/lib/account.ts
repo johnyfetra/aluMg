@@ -45,6 +45,8 @@ export const useAccount = () => useSyncExternalStore(subscribe, getSaved, () => 
 export const accountScope = () => getSaved()?.account.id ?? "";
 export { subscribe as subscribeAccount };
 export const appToken = () => getSaved()?.token ?? "";
+// Espace du compte : client (demandes et devis reçus) ou menuisier ; un compte gardé avant l'arrivée du rôle est un menuisier (seul admis alors).
+export const isClient = (s: Saved | null | undefined) => s?.account.role === "client";
 const getGuest = () => (cache.guest === undefined ? (cache.guest = read<boolean>(GUEST) === true) : cache.guest);
 export const useGuest = () => useSyncExternalStore(subscribe, getGuest, () => false);
 // Essayer sans compte : ni internet, ni inscription ; le compte n'est demandé que pour activer l'abonnement.

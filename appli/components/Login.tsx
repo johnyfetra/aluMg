@@ -11,7 +11,7 @@ import { SUPPORT_PHONE_DISPLAY, supportUrl } from "@/lib/support";
 
 const ERRORS = ["invalid_credentials", "not_menuisier", "suspended", "rate_limited", "offline", "invalid_code"] as const;
 
-// Connexion au compte AluMg menuisier, demandée une seule fois au premier lancement (il faut internet) ; ensuite tout marche hors ligne.
+// Connexion au compte AluMg (menuisier, ou client qui retrouve son espace), demandée une seule fois au premier lancement (il faut internet) ; ensuite tout marche hors ligne.
 // Elle rattache aussi l'abonnement payé sur le site. Les devis du téléphone sont gardés.
 // Pas encore de compte : l'inscription s'ouvre sur le site, qui rouvre ensuite l'app déjà connectée (lien mg.alumg.devis://, voir lib/account.ts).
 export default function Login() {

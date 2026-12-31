@@ -12,7 +12,7 @@ import { RichText } from "@/components/feed/RichText";
 import { type PostDetail, type PostView, type Reaction, youtubeIds } from "@/lib/feed-model";
 import { type T, useI18n } from "@/lib/i18n";
 import type { Quote, Settings } from "@/lib/model";
-import { WEB_HOME, useAccount } from "../lib/account";
+import { WEB_HOME, isClient, useAccount } from "../lib/account";
 import { useFeedAlerts } from "../lib/alerts";
 import { comment, type Filter, loadFeed, loadPost, postFile, quoteFromPost, react } from "../lib/feed";
 import { avatarSrc } from "../lib/remote";
@@ -149,7 +149,9 @@ function Post({ post, offline, settings, canCreate, onChange }: { post: PostView
   const { t, locale } = useI18n();
   const toast = useToast();
   const ask = useConfirm();
-  const me = useAccount()?.account.name ?? "";
+  const account = useAccount();
+  const me = account?.account.name ?? "";
+  const client = isClient(account); // un client ne répond pas aux demandes par un devis
   const { quotes, save } = useQuotes();
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(false);
@@ -270,7 +272,7 @@ function Post({ post, offline, settings, canCreate, onChange }: { post: PostView
             {n > 0 && n}
           </span>
         )}
-        {!news && !post.own && (local || post.myQuote || post.status === "open") && (
+        {!news && !post.own && !client && (local || post.myQuote || post.status === "open") && (
           post.myQuote && !local ? (
             // devis fait sur le site : il se suit sur le site
             <a href={`${WEB_HOME}/devis/${post.myQuote.id}`} target="_blank" rel="noopener" className="btn-secondary ml-auto !min-h-10 !rounded-full !px-3.5"><FilePen size={16} aria-hidden />{t("feed.followQuote")}</a>

@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, Building2, MessageCircle, Moon, Newspaper, Sun, FileText, Plus, RotateCw } from "lucide-react";
+import { ArrowLeft, Building2, ClipboardList, MessageCircle, Moon, Newspaper, Sun, FileText, Plus, RotateCw, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -10,7 +10,7 @@ import { setTheme, useTheme } from "@/lib/theme";
 import type { WorkType } from "@/lib/model";
 import { go, href, useRoute } from "../lib/route";
 import { fillFromAccount, useQuotes, useSettings } from "../lib/store";
-import { loginWithLink, refreshAccount, useAccount, useGuest } from "../lib/account";
+import { isClient, loginWithLink, refreshAccount, useAccount, useGuest } from "../lib/account";
 import { refreshLicence, seeNow } from "../lib/licence";
 import { appReady, checkUpdate, installNow } from "../lib/update";
 import Editor from "./Editor";
@@ -31,6 +31,7 @@ import WorkPicker, { lineOf } from "@/components/quote/WorkPicker";
 import WorkshopScreen from "./WorkshopScreen";
 import Login from "./Login";
 import AppMenu from "./AppMenu";
+import { ClientAccount, ClientQuoteScreen, ClientRequests, NewRequest } from "./ClientSpace";
 import { PlanChip, useQuoteGate, useTrialNotice } from "./Plan";
 
 // Cadre de l'application, organisé comme un réseau social : le fil en accueil, barre d'onglets en bas (pouce) avec la création au centre.
@@ -72,10 +73,13 @@ export default function AppShell() {
   }, []);
   // messages relevés tant que l'application tourne, notification Android pour un nouveau message (lib/chat.ts)
   const connected = !!saved;
+  const client = isClient(saved); // compte client : son espace (demandes, devis reçus), pas les écrans de travail du menuisier
   useEffect(() => (connected ? startInbox((c) => go("messages", { id: c })) : undefined), [connected]);
-  // demandes de devis du fil : nouvelle demande, relance d'une demande sans devis (lib/alerts.ts) ; vues dès que le fil est à l'écran
-  useEffect(() => (connected ? startAlerts((k) => t(`notif.${k}` as keyof Messages), () => go("fil")) : undefined), [connected]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (screen === "fil" && feedAlerts) readAlerts(); }, [screen, feedAlerts]);
+  // menuisier : demandes de devis du fil (nouvelle, relance sans devis), vues dès que le fil est à l'écran ;
+  // client : nouvelles de ses devis, vues dès que ses demandes sont à l'écran (lib/alerts.ts)
+  useEffect(() => (connected ? startAlerts((k) => t(`notif.${k}` as keyof Messages), (x) => (client && x.quote ? go("demande", { id: x.quote }) : go("fil")), client) : undefined), [connected, client]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alertsScreen = client ? screen === "demandes" || screen === "demande" : screen === "fil";
+  useEffect(() => { if (alertsScreen && feedAlerts) readAlerts(); }, [alertsScreen, feedAlerts]);
   // retour du site après inscription (mg.alumg.devis://connexion?code=…) : app déjà ouverte (appUrlOpen) ou lancée par le lien (getLaunchUrl)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -127,16 +131,23 @@ export default function AppShell() {
     }
   };
   const quote = quotes.find((q) => q.id === id);
-  const needsQuote = screen === "devis" || screen === "atelier" || screen === "apercu";
+  const needsQuote = !client && (screen === "devis" || screen === "atelier" || screen === "apercu");
   const thread = screen === "messages" && !!id; // discussion ouverte : plein écran, sans barre d'onglets
   // configuration et fournisseurs : dans le menu du haut
-  const tabs = [
+  const tabs = client ? ([
+    { to: "fil", label: t("app.tab.feed"), Icon: Newspaper, on: screen === "fil", badge: 0 },
+    { to: "demandes", label: t("app.cl.tabRequests"), Icon: ClipboardList, on: screen === "demandes" || screen === "demande", badge: alertsScreen ? 0 : feedAlerts },
+    { to: "demander", label: t("app.cl.tabAsk"), Icon: Plus, on: screen === "demander", badge: 0 },
+    { to: "messages", label: t("app.tab.messages"), Icon: MessageCircle, on: screen === "messages", badge: unread },
+    { to: "compte", label: t("app.cl.tabAccount"), Icon: UserRound, on: screen === "compte", badge: 0 },
+  ] as const) : ([
     { to: "fil", label: t("app.tab.feed"), Icon: Newspaper, on: screen === "fil" || screen === "connexion", badge: screen === "fil" ? 0 : feedAlerts },
     { to: "list", label: t("nav.quotes"), Icon: FileText, on: screen === "list", badge: 0 },
     { to: "nouveau", label: t("app.tab.create"), Icon: Plus, on: screen === "nouveau", badge: 0 },
     { to: "messages", label: t("app.tab.messages"), Icon: MessageCircle, on: screen === "messages", badge: unread },
     { to: "profil", label: t("app.menu.profileShort"), Icon: Building2, on: screen === "profil", badge: 0 },
-  ] as const;
+  ] as const);
+  const center = client ? "demander" : "nouveau"; // bouton en relief au centre : créer un devis, ou demander un devis
 
   return (
     // Barres en verre liquide (.liquid) qui flottent au-dessus du contenu : capsule en haut, capsule d'onglets en bas.
@@ -150,16 +161,24 @@ export default function AppShell() {
           <LogoMark size={19} />
           <span className="truncate text-sm font-bold">AluMg <span className="font-medium text-muted">Devis</span></span>
         </a>
-        <PlanChip />
+        {client ? <span className="ml-auto" /> : <PlanChip />}
         <button type="button" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label={t("theme.toggle")} title={t("theme.toggle")} className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2/70">
           {theme === "dark" ? <Sun size={17} aria-hidden /> : <Moon size={17} aria-hidden />}
         </button>
-        <AppMenu />
+        <AppMenu client={client} />
         </div>
       </header>
       {/* écrans d'un devis (édition, atelier, aperçu) : pas de barre d'onglets, l'éditeur a sa propre barre d'actions en bas */}
       <main className={`mx-auto w-full max-w-3xl flex-1 px-2.5 pt-3 ${thread ? "" : needsQuote && screen !== "devis" ? "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+5rem)]"}`}>
-        {needsQuote && !quote ? (
+        {client ? (
+          screen === "demandes" ? <ClientRequests />
+            : screen === "demande" ? <ClientQuoteScreen key={id} id={id} />
+            : screen === "demander" ? <NewRequest />
+            : screen === "compte" ? <ClientAccount />
+            : screen === "messages" ? <MessagesScreen id={id} />
+            : screen === "connexion" ? <Login />
+            : <FeedScreen settings={settings} canCreate={gate} />
+        ) : needsQuote && !quote ? (
           <p className="card">
             {t("editor.notFound")}{" "}
             <a href={href("list")} className="text-primary underline">{t("common.back")}</a>
@@ -212,9 +231,9 @@ export default function AppShell() {
       {/* barre d'onglets collée au bas de l'écran, sur toute la largeur, comme une application mobile */}
       {!needsQuote && !thread && <nav aria-label={t("nav.main")} className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] transition-transform duration-300 ease-out will-change-transform motion-reduce:transition-none print:hidden ${tabsHidden ? "translate-y-full" : ""}`}>
         {tabs.map(({ to, label, Icon, on, badge }) =>
-          to === "nouveau" ? (
+          to === center ? (
             // création d'un devis au centre, en relief, comme la publication sur un réseau social
-            <a key={to} href={href(to)} aria-current={on ? "page" : undefined} aria-label={t("nav.new")} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted">
+            <a key={to} href={href(to)} aria-current={on ? "page" : undefined} aria-label={client ? t("app.cl.ask") : t("nav.new")} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted">
               <span className="grid h-9 w-12 place-items-center rounded-2xl bg-primary text-on-primary shadow-[0_6px_16px_-6px_rgb(0_0_0/0.45)] transition-transform active:scale-95"><Icon size={22} strokeWidth={2.5} aria-hidden /></span>
               {label}
             </a>
