@@ -21,9 +21,9 @@ export default function MobileTabs({ nav, onMenu, menuOpen, menuRef }: { nav: Na
   const bar = "absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-primary";
   const hidden = useHideOnScroll(path);
   return (
-    // repliée en descendant, rouverte en remontant : plus de place pour le contenu sur un téléphone
-    <div aria-hidden={hidden || undefined} inert={hidden || undefined} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none lg:hidden ${hidden ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]"}`}>
-    <div className="overflow-hidden">
+    // glissée sous la barre en descendant, rouverte en remontant ; par transformation seulement : replier sa hauteur décalait la page,
+    // le navigateur recalait le défilement et les onglets se rouvraient aussitôt (clignotement)
+    <div aria-hidden={hidden || undefined} inert={hidden || undefined} className={`transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none lg:hidden ${hidden ? "pointer-events-none -translate-y-[calc(100%+0.75rem)] opacity-0" : "pointer-events-auto"}`}>
     <nav aria-label={t("nav.group.main")} className="mt-2 flex liquid rounded-2xl px-1">
       {tabs.map((i) => {
         const on = i.match(path);
@@ -40,7 +40,6 @@ export default function MobileTabs({ nav, onMenu, menuOpen, menuRef }: { nav: Na
         <span>{t("nav.menu")}</span>
       </button>
     </nav>
-    </div>
     </div>
   );
 }

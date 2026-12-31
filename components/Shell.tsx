@@ -132,9 +132,9 @@ export default function Shell({ children }: { children: ReactNode }) {
       <SearchProvider>
       {/* --head : hauteur de la barre flottante, sous laquelle se collent les onglets d'un ouvrage (LineCard) */}
       <div id="scroller" className="min-w-0 lg:h-dvh lg:overflow-y-auto lg:overscroll-contain" style={{ "--head": "4.75rem" } as React.CSSProperties}>
-        {/* la barre flotte : un fondu du fond masque le contenu qui défile au-dessus d'elle */}
-        <div className="sticky top-0 z-20 bg-linear-to-b from-bg from-60% to-transparent px-3 pt-3 sm:px-6 xl:px-8">
-        <header id="topbar" className="relative z-10 flex h-16 items-center gap-2 liquid rounded-[1.25rem] px-2 sm:gap-3 sm:px-4">
+        {/* la barre flotte : un fondu du fond masque le contenu qui défile au-dessus d'elle ; hors de la barre et des onglets, les touchers passent au contenu */}
+        <div className="pointer-events-none sticky top-0 z-20 bg-linear-to-b from-bg from-60% to-transparent px-3 pt-3 sm:px-6 xl:px-8">
+        <header id="topbar" className="pointer-events-auto relative z-10 flex h-16 items-center gap-2 liquid rounded-[1.25rem] px-2 sm:gap-3 sm:px-4">
           {/* téléphone : le logo à gauche, comme une application ; le menu est dans les onglets sous la barre */}
           <Link href={nav.home} className="flex shrink-0 items-center gap-2 pl-1 lg:hidden" aria-label="AluMg">
             <Brand compact />
