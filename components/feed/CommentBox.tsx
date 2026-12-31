@@ -21,14 +21,15 @@ export default function CommentBox({ name, avatar, value, onChange, onSubmit, bu
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (can) onSubmit(); }} className="flex items-start gap-2">
       <Avatar name={name} src={avatar} size={32} round />
-      <div className="relative min-w-0 flex-1 rounded-2xl bg-surface-2 px-3 pb-1.5 pt-2">
+      {/* focus sur toute la bulle (texte, emojis, envoi) : liseré fin et halo léger, comme les champs (.input), pas le contour épais du texte seul */}
+      <div className="relative min-w-0 flex-1 rounded-2xl border border-transparent bg-surface-2 px-3 pb-1.5 pt-2 transition-[border-color,box-shadow] focus-within:border-[color-mix(in_srgb,var(--text)_28%,var(--border))] focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--text)_6%,transparent)]">
         <textarea
           ref={area}
           rows={1}
           maxLength={1000}
           aria-label={t("feed.commentPh")}
           placeholder={t("feed.commentAs").replace("{name}", name)}
-          className="block max-h-40 w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted [field-sizing:content]"
+          className="bare-focus block max-h-40 w-full resize-none bg-transparent text-sm outline-none placeholder:text-muted [field-sizing:content]"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) onSubmit(); } }}
